@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.5
+
+- La til prinsippskjema for separate nettstrømforsyninger og JAB6 J21 uten batteri, og oppdaterte manualen med produsentreferanser.
+- Fjernet også volumoverlegget når gjeldende skjerm blir slått av i innstillingene, og testet skjermbytte.
+
 ## 0.9.4
 
 - Fjernet batteriskjermen og tilhørende simulerte målinger og ladekontroller. Eksisterende skjermvalg beholdes med stabile ID-er; tidligere batterivalg erstattes trygt.

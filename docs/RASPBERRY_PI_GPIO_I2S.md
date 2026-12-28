@@ -20,6 +20,12 @@ Kontroller alle andre enheter og Pi-ens pinnefunksjoner først: GPIO 7–9 kan v
 
 JAB6 J6: Pi GPIO18/fysisk 12 → BCLK, GPIO19/fysisk 35 → LRCLK, GPIO21/fysisk 40 → DATA, og GND/fysisk 6 → J6 GND. I Sure Electronics' dokumenterte MAT-ADAU1701-oppsett settes SW2 til S/slave; Pi skal levere klokke. J6 MCLK og +5 V brukes ikke i dette oppsettet. Pi og JAB6 har separate egnede strømforsyninger. Kontroller fysisk rekkefølge og kortrevisjon mot [JAB6 I²S-manualen](https://manuals.plus/m/f1579f6891361eaaef505c2ccbcf038ca03e11580acfe3c8015af2577690ae83.pdf), særlig side 6. Skjemaet i Radionette-manualen angir signaler, ikke kontaktorientering. Bekreft effekt, høyttalere, sikring, jording og kjøling før forsterkeren spenningssettes. La fagperson gjennomgå strøm- og effektkoblinger.
 
+### Strøm uten batteri
+
+Se [strømoversikten](images/strom_oversikt.png) og [J21-prinsippskjemaet](images/jab6_strom_j21.png). Pi 5 får strøm via USB-C fra en egnet forsyning, for eksempel den [offisielle 27 W-forsyningen](https://www.raspberrypi.com/products/27w-power-supply/). JAB6 AA-JA33288 har egen DC-forsyning til J21. [Sure Electronics' tilkoblingsveiledning](https://www.audiophonics.fr/en/index.php?controller=attachment&id_attachment=100136), side 7, angir 32–48 V DC og at begge plusslederne og begge minuslederne skal kobles parallelt til hver sin pol. Identifiser faktisk J21-pinnekart, kabel og polaritet etter produsentens dokumentasjon for kortet som brukes; figurene viser funksjon, ikke fysisk rekkefølge.
+
+Valg av JAB6-forsyningens effekt, strømkapasitet, sikring, kabler, kontakter og kjøling må dimensjoneres etter det ferdige anlegget. Skjermens forsyning avhenger av skjermmodellen. Bruk innkapslede, egnede strømforsyninger. Strømforsyningens høyspenningsside og innbygging må håndteres av kvalifisert person. Ikke koble JAB6s DC-forsyning til Pi eller GPIO. I²S-jord er signalreferanse, ikke en erstatning for JAB6s strømretur. Ingen batteri- eller ladekrets inngår. Dette er en plan og er ikke fysisk testet; kontrollert avslutning av Pi før strømbrudd er ikke ferdig implementert.
+
 ## 2. Installer GPIO-avhengighetene på Pi
 
 På Raspberry Pi OS 64-bit med nettforbindelse og grafisk skrivebord, installer GPIO Zero og lgpio som beskrevet i [GPIO Zeros installasjonsveiledning](https://gpiozero.readthedocs.io/en/stable/installing.html). En mulig løsning er operativsystemets pakker og et virtuelt miljø som ser disse pakkene:

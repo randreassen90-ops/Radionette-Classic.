@@ -237,6 +237,12 @@ class Radio(QObject):
         self._until = time.monotonic() + 3
         self.overlayChanged.emit()
 
+    def _clear_overlay(self):
+        if self._overlay:
+            self._overlay = ""
+            self._until = 0
+            self.overlayChanged.emit()
+
     @Slot(str, "QVariant")
     def setValue(self, key, value):
         if isinstance(value, QJSValue):
@@ -290,10 +296,8 @@ class Radio(QObject):
         old_mode = self.state["mode"]
         if key == "mode" and value not in self.state["enabled_modes"]:
             return
-        if key == "mode" and value != old_mode and self._overlay:
-            self._overlay = ""
-            self._until = 0
-            self.overlayChanged.emit()
+        if key == "mode" and value != old_mode:
+            self._clear_overlay()
         if key == "mode" and old_mode == 8 and value != 8:
             self.home.close()
             self._ha.stopPreview()
@@ -305,6 +309,7 @@ class Radio(QObject):
         if key in ("eq_gains", "eq_qs", "eq_enabled", "bass", "treble"):
             self._sync_audio_eq()
         if key == "enabled_modes" and self.state["mode"] not in value:
+            self._clear_overlay()
             if self.state["mode"] == 8:
                 self.home.close()
                 self._ha.stopPreview()

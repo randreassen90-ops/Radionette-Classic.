@@ -79,6 +79,13 @@ class EqControlTests(unittest.TestCase):
             self.assertEqual(self.radio.state["eq_gains"][1], .5)
             QTest.keyClick(window, Qt.Key.Key_E)
             self.assertFalse(self.radio.state["eq_enabled"])
+            QTest.keyClick(window, Qt.Key.Key_Right)
+            self.assertTrue(self.radio.overlay.startswith("VOLUME|"))
+            self.radio.tick()
+            self.assertTrue(self.radio.overlay.startswith("VOLUME|"))
+            QTest.keyClick(window, Qt.Key.Key_Down)
+            self.assertNotEqual(self.radio.state["mode"], 9)
+            self.assertEqual(self.radio.overlay, "")
         finally:
             window.close()
 
@@ -104,6 +111,11 @@ class EqControlTests(unittest.TestCase):
         radio.encoderEvent(1, "rotate", 1)
         self.assertTrue(radio.overlay.startswith("VOLUME|"))
         radio.setValue("mode", 9)
+        self.assertEqual(radio.overlay, "")
+        radio.encoderEvent(1, "rotate", 1)
+        self.assertTrue(radio.overlay.startswith("VOLUME|"))
+        radio.setValue("enabled_modes", [0, 8])
+        self.assertEqual(radio.state["mode"], 0)
         self.assertEqual(radio.overlay, "")
 
 if __name__ == "__main__": unittest.main()
