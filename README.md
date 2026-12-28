@@ -4,11 +4,13 @@ A Windows development prototype for Robert Andreassen's restored Radionette. The
 
 ## Norsk installasjons- og tilkoblingsmanual
 
-[Åpne PDF-manualen](output/pdf/Radionette_installasjon_og_tilkobling_v09.pdf) for Windows, Raspberry Pi 5, tilkoblingsforslag for Bourns PEC11R-4215F-S0024 og WONDOM JAB6, Home Assistant, Hue, Reolink og testing. Manualen inneholder skjematiske illustrasjoner og en konseptillustrasjon basert på det opplastede Radionette-kabinettet. Maskinvareforslaget er ikke verifisert på fysisk utstyr. Manualen kan oppdateres med `docs/build_manual.py` på Windows med ReportLab og Pillow installert separat; de skjematiske bildene genereres av `docs/build_wiring_images.py`.
+[Åpne PDF-manualen](output/pdf/Radionette_installasjon_og_tilkobling_v10.pdf) for Windows, Raspberry Pi 5, tilkoblingsforslag for Bourns PEC11R-4215F-S0024 og WONDOM JAB6, Home Assistant, Hue, Reolink og testing. Manualen inneholder skjematiske illustrasjoner og en konseptillustrasjon basert på det opplastede Radionette-kabinettet. Maskinvareforslaget er ikke verifisert på fysisk utstyr. Manualen kan oppdateres med `docs/build_manual.py` på Windows med ReportLab og Pillow installert separat; de skjematiske bildene genereres av `docs/build_wiring_images.py`.
 
 En valgfri Pi 5 GPIO-driver for fem encodere og et eksperimentelt I²S-testoppsett er forberedt. [Pi-veiledningen](docs/RASPBERRY_PI_GPIO_I2S.md) beskriver installasjon, eksplisitt aktivering og tester. Ingen pinner åpnes ved vanlig oppstart. Løsningen er testet med simulerte GPIO-enheter, ikke på fysisk Raspberry Pi eller JAB6. Uten aktivert lokal lydadapter er appens lyd- og volumfunksjoner simulert.
 
 En valgfri adapter spiller lokale lydfiler via en valgt Qt-lydutgang, med programvarestyrt volum fra volumencoderen. Avspillingen starter pauset på volum 0. Se [lydveiledningen](docs/LYDAVSPILLING.md) for oppsett og testing. Funksjonen er testet på Windows med stille testutgang, men ikke på fysisk Raspberry Pi, I²S eller JAB6.
+
+For å prøve selv: Dobbeltklikk `run-windows.bat`, trykk **F12**, velg lydutgang og **Velg lydfil(er)**, og trykk **Klargjør lyd**. Trykk **Spill** og øk volumet forsiktig. Lukk panelet med × og bla til Equalizer med pil opp/ned. Q/A velger bånd, W/S justerer, E slår EQ på/av og R nullstiller. Ingen avspilling starter automatisk.
 
 Den lokale lydstrømmen går gjennom en ti-bånds digital equalizer og separate bass- og diskantfiltre. EQ-skjermen betjenes uten berøring og har profiler og tre brukerplasser. Etter oppdatering, installer nye avhengigheter med `python -m pip install -r requirements.txt` i prosjektets virtuelle miljø. Se [equalizerveiledningen](docs/EQUALIZER.md) for kontroller, signalvei, kilder og begrensninger. Pi-ytelse og lyd på faktisk JAB6 er ikke verifisert.
 

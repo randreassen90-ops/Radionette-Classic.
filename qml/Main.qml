@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Window
 import QtMultimedia
 
@@ -13,6 +14,12 @@ Window {
     property real signatureCover: 1
     property real bottomCover: 1
     property string smartPage: "Lys"
+    FileDialog {
+        id: audioFileDialog; objectName: "audioFileDialog"
+        title: "Velg lokale lydfiler"; fileMode: FileDialog.OpenFiles
+        nameFilters: ["Lydfiler (*.wav *.mp3 *.flac *.ogg *.m4a *.aac)", "Alle filer (*)"]
+        onAccepted: radio.selectAudioFiles(selectedFiles)
+    }
     function syncCameraPage() {
         radio.ha.setCameraPageActive(!root.startupVisible && radio.stateMap.mode===8 && root.smartPage==="Kamera")
         radio.ha.lighting.setActive(!root.startupVisible && radio.stateMap.mode===8 && (root.smartPage==="Lys" || root.smartPage==="Scener"))
@@ -117,7 +124,7 @@ Window {
                 } else if(s.mode===9){
                     title("E Q U A L I Z E R")
                     txt(s.eq_profile+(s.eqDirty?" *":"")+"   ·   "+(s.eq_enabled?"PÅ":"AV"),600,112,20,bright,"sans-serif")
-                    txt(s.audioActive?"LOKAL LYD · DIGITAL SIGNALBEHANDLING":"INGEN LYDKILDE · INNSTILLINGER LAGRES",600,157,12,dim,"sans-serif")
+                    txt(s.audioActive?"LOKAL LYD · DIGITAL SIGNALBEHANDLING":"INGEN LYDKILDE · F12: VELG LYD",600,157,12,dim,"sans-serif")
                     for(var j=0;j<=2;j++){var yy=225+j*90;line(122,yy,1078,yy,j===1?"#b98540":"#4b3219",j===1?1.5:1);txt(j===0?"+6":j===1?"0":"-6",94,yy,13,gold,"sans-serif")}
                     for(var i=0;i<10;i++){var x=165+i*97, y=315-s.eq_gains[i]*15, selected=i===s.eq_band;line(x,225,x,405,"#4b3219",2);ctx.fillStyle=selected?bright:"#a77435";ctx.fillRect(x-15,y-6,30,12);var f=s.eqFrequencies[i];txt(f>=1000?(f/1000)+"k":f,x,438,15,selected?bright:gold,"sans-serif");txt((s.eq_gains[i]>0?"+":"")+Number(s.eq_gains[i]).toFixed(1),x,468,13,selected?bright:dim,"sans-serif")}
                     txt((s.eqEditQ?"JUSTER Q":"JUSTER dB")+"   ·   Q "+Number(s.eq_qs[s.eq_band]).toFixed(1),600,505,14,gold,"sans-serif")
@@ -272,11 +279,36 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
         id: panel; visible: root.panelVisible; z: 20
         anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.margins: 18
         width: Math.min(320,root.width*.46); color: "#19110c"; border.color: "#805522"; border.width: 1
-        ScrollView { anchors.fill: parent; anchors.margins: 20; clip: true
+        ScrollView { anchors.fill: parent; anchors.margins: 20; clip: true; ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
             Column {
-                width: panel.width-50; spacing: 12
-                Row { spacing: 100; Label { text:"S I M U L A T O R"; color:"#ffd580"; font.pixelSize:14 } Button { text:"×"; onClicked:{root.panelVisible=false;keyTarget.forceActiveFocus()} } }
+                width: panel.width-65; spacing: 12
+                Row { spacing: 25; Label { text:"I N N S T I L L I N G E R"; color:"#ffd580"; font.pixelSize:14 } Button { text:"×"; onClicked:{root.panelVisible=false;keyTarget.forceActiveFocus()} } }
+                Label { text:"Lokal lyd og equalizer"; color:"#ffd580"; font.pixelSize:16 }
+                Label { width:parent.width; wrapMode:Text.Wrap; text:"Velg lydutgang og én eller flere lydfiler. Lyden går gjennom equalizeren."; color:"#eac48a" }
+                ComboBox {
+                    id: audioOutputChoice; objectName:"audioOutputChoice"; width:parent.width
+                    model: [{"id":"", "name":"Velg lydutgang"}].concat(radio.audioOutputs)
+                    textRole:"name"; valueRole:"id"
+                    currentIndex: {
+                        for (var i=0; i<model.length; i++) if (model[i].id===radio.selectedAudioOutput) return i
+                        return 0
+                    }
+                    onActivated: radio.selectAudioOutput(currentValue)
+                }
+                Button { text:"Oppdater lydutganger"; onClicked:radio.refreshAudioOutputs() }
+                Button { objectName:"chooseAudioFiles"; text:"Velg lydfil(er) …"; onClicked:audioFileDialog.open() }
+                Label { width:parent.width; wrapMode:Text.Wrap; text:radio.selectedAudioFiles.length ? radio.selectedAudioFiles.join("\n") : "Ingen filer valgt"; color:"#b58c58" }
+                Button { objectName:"prepareAudio"; text:"Klargjør lyd"; enabled:radio.selectedAudioOutput!=="" && radio.selectedAudioFiles.length>0; onClicked:radio.prepareAudio() }
+                Label { width:parent.width; wrapMode:Text.Wrap; text:radio.audioSetupStatus; color:"#eac48a" }
                 Label { visible:radio.stateMap.audioActive; width:parent.width; wrapMode:Text.Wrap; text:"Lokal lyd: " + radio.stateMap.audioStatus + " · maks strømnivå " + radio.stateMap.audioLimit + "%"; color:"#eac48a" }
+                Row {
+                    spacing: 8
+                    Button { objectName:"playAudio"; text:radio.stateMap.audioActive && radio.stateMap.playing?"Pause":"Spill"; enabled:radio.stateMap.audioAvailable; onClicked:radio.command("space") }
+                    Button { text:"Avslutt lyd"; enabled:radio.stateMap.audioActive; onClicked:radio.closeAudio() }
+                }
+                Label { text:radio.stateMap.audioActive ? "Volum: " + radio.stateMap.volume + "%" : "Volum: klar etter lydvalg"; color:"#eac48a" }
+                Slider { objectName:"audioVolume"; width:parent.width; from:0; to:100; stepSize:1; value:radio.stateMap.audioActive ? radio.stateMap.volume : 0; enabled:radio.stateMap.audioAvailable; onMoved:radio.setValue("volume",value) }
+                Label { width:parent.width; wrapMode:Text.Wrap; text:"Lukk panelet med ×. Bytt skjerm med pil opp/ned og juster EQ med Q/A og W/S."; color:"#b58c58" }
                 Label { text:"Home Assistant  ·  valgfritt"; color:"#ffd580" }
                 Label { width:parent.width; wrapMode:Text.Wrap; text:"Koble til Home Assistant. Du kan velge sikker lagring for automatisk tilkobling."; color:"#b58c58" }
                 TextField { id:haUrl; width:parent.width; text:radio.stateMap.ha_url; placeholderText:"Adresse til Home Assistant"; onEditingFinished:radio.setValue("ha_url",text) }

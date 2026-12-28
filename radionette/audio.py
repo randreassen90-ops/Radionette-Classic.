@@ -24,17 +24,17 @@ class LocalAudio(QObject):
                 raise ValueError(f"Lydfil finnes ikke: {path}")
             self.files.append(path)
         if not isinstance(device_hex, str) or not device_hex:
-            raise ValueError("Velg en lydutgang med --audio-device.")
+            raise ValueError("Velg en lydutgang.")
         try:
             selected_id = bytes.fromhex(device_hex)
         except ValueError:
-            raise ValueError("Lydutgangens ID må være hex fra --list-audio-devices.") from None
+            raise ValueError("Ugyldig lydutgang. Oppdater og velg på nytt.") from None
         if not selected_id or not 1 <= max_percent <= 100:
             raise ValueError("Ugyldig utgang eller maksimal lydstyrke (1–100).")
         devices = QMediaDevices.audioOutputs()
         match = next((device for device in devices if bytes(device.id()) == selected_id), None)
         if match is None:
-            raise ValueError("Valgt lydutgang er ikke tilgjengelig. List utgangene på nytt.")
+            raise ValueError("Valgt lydutgang er ikke tilgjengelig. Oppdater utgangene.")
         self.device_id = selected_id
         self.device_name = match.description()
         self.max_percent = max_percent

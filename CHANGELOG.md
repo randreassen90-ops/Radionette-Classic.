@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.2
+
+- La til valg av lokal lydfil og lydutgang, avspilling og volum i F12-panelet. Nye valg starter pauset med volum 0.
+- Testet QML-knappen og behandling av dekodet lyd på Windows med dempet utgang. Oppdaterte lydveiledning og PDF-manual.
+
 ## 0.9.1
 
 - Lukker volum- og andre midlertidige overlegg straks hovedskjermen byttes, samtidig som vanlig tidsavbrudd beholdes.

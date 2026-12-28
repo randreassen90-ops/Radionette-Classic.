@@ -10,6 +10,7 @@ from PySide6.QtCore import QObject, Property, QTimer, Signal, Slot, QUrl, Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine, QJSValue
 from PySide6.QtQuick import QQuickWindow
+from PySide6.QtMultimedia import QMediaDevices
 
 from .model import MODES, TRACKS, Settings, charge_estimate, clamp, demo_spectrum, oslo_clock, eq_values
 from .encoders import EncoderRouter, DEFAULT_BINDINGS
@@ -40,6 +41,14 @@ class Radio(QObject):
         self.encoders = EncoderRouter(self.encoder_action, self.state.get("encoder_bindings") or DEFAULT_BINDINGS)
         self.encoders.on_press = self._encoder_press
         self.audio = None
+        self._audio_files = []
+        self._audio_device = ""
+        self._audio_max_percent = 20
+        self._audio_outputs = []
+        self._audio_setup_status = "Velg lydutgang og minst én lokal lydfil."
+        self._audio_monitor = QMediaDevices(self)
+        self._audio_monitor.audioOutputsChanged.connect(self.refreshAudioOutputs)
+        self.refreshAudioOutputs()
         self.eq_edit_q = False
         self.started = time.monotonic()
         self.last_activity = self.started
@@ -70,6 +79,89 @@ class Radio(QObject):
     def ha(self):
         return self._ha
 
+    @Property("QVariantList", notify=changed)
+    def audioOutputs(self):
+        return self._audio_outputs
+
+    @Property(str, notify=changed)
+    def selectedAudioOutput(self):
+        return self._audio_device
+
+    @Property("QStringList", notify=changed)
+    def selectedAudioFiles(self):
+        return [Path(path).name for path in self._audio_files]
+
+    @Property(str, notify=changed)
+    def audioSetupStatus(self):
+        return self._audio_setup_status
+
+    @Slot()
+    def refreshAudioOutputs(self):
+        from .audio import list_outputs
+        self._audio_outputs = [{"id": device_id, "name": name} for device_id, name in list_outputs()]
+        if self._audio_device and not any(device["id"] == self._audio_device for device in self._audio_outputs):
+            self._audio_device = ""
+            self._audio_setup_status = "Lydutgangen er ikke tilgjengelig. Velg en utgang på nytt."
+        self.changed.emit()
+
+    @Slot(str)
+    def selectAudioOutput(self, device_id):
+        self._audio_device = device_id if any(device["id"] == device_id for device in self._audio_outputs) else ""
+        self._audio_setup_status = "Trykk Klargjør lyd for å bruke valgene."
+        self.changed.emit()
+
+    @Slot("QVariant")
+    def selectAudioFiles(self, urls):
+        if isinstance(urls, QJSValue):
+            urls = urls.toVariant()
+        paths = []
+        for item in urls or []:
+            url = item if isinstance(item, QUrl) else QUrl(str(item))
+            if not url.isLocalFile() or not Path(url.toLocalFile()).is_file():
+                self._audio_setup_status = "Velg eksisterende lokale lydfiler."
+                self.changed.emit()
+                return
+            paths.append(str(Path(url.toLocalFile()).resolve()))
+        if paths:
+            self._audio_files = paths
+            self._audio_setup_status = "Trykk Klargjør lyd for å bruke valgene."
+            self.changed.emit()
+
+    def configure_audio(self, files, device_id, max_percent=20):
+        from .audio import LocalAudio
+        candidate = LocalAudio(files, device_id, max_percent, self)
+        if self.audio:
+            self.audio.changed.disconnect(self.changed)
+            self.audio.close()
+            self.audio.deleteLater()
+        self.audio = candidate
+        self._audio_files = [str(path) for path in candidate.files]
+        self._audio_device = device_id
+        self._audio_max_percent = max_percent
+        self.state["volume"] = 0
+        self._sync_audio_eq()
+        self.audio.changed.connect(self.changed)
+        self._audio_setup_status = "Klar, pauset og med volum 0. Trykk Spill og øk volumet."
+        self.changed.emit()
+
+    @Slot()
+    def prepareAudio(self):
+        try:
+            self.configure_audio(self._audio_files, self._audio_device, self._audio_max_percent)
+        except (ValueError, OSError) as exc:
+            self._audio_setup_status = str(exc)
+            self.changed.emit()
+
+    @Slot()
+    def closeAudio(self):
+        if self.audio:
+            self.audio.changed.disconnect(self.changed)
+            self.audio.close()
+            self.audio.deleteLater()
+            self.audio = None
+        self._audio_setup_status = "Lokal lyd er avsluttet. Simulering er aktiv."
+        self.changed.emit()
+
     @Property("QVariantMap", notify=changed)
     def stateMap(self):
         result = dict(self.state)
@@ -77,7 +169,7 @@ class Radio(QObject):
         result["home"] = self.home.snapshot()
         result["encoder_bindings"] = self.encoders.bindings
         result["trackInfo"] = list(TRACKS[result["track"] % len(TRACKS)])
-        result.update(audioActive=bool(self.audio), audioProgress=0.0, audioDuration="3:24", audioStatus="Simulert avspilling", audioLimit=0)
+        result.update(audioActive=bool(self.audio), audioAvailable=bool(self.audio and self.audio.available), audioProgress=0.0, audioDuration="3:24", audioStatus="Simulert avspilling", audioLimit=0)
         result["eqFrequencies"] = list(FREQUENCIES)
         result["eqEditQ"] = self.eq_edit_q
         result["eqDirty"] = self.state["eq_dirty"]
@@ -394,16 +486,12 @@ def main():
     radio = Radio(store)
     if args.audio_file:
         try:
-            from .audio import LocalAudio
-            radio.audio = LocalAudio(args.audio_file, args.audio_device, args.audio_max_percent, radio)
-            radio.state["volume"] = 0
-            radio._sync_audio_eq()
-            radio.audio.changed.connect(radio.changed)
-            app.aboutToQuit.connect(radio.audio.close)
+            radio.configure_audio(args.audio_file, args.audio_device, args.audio_max_percent)
         except (ValueError, OSError) as exc:
             print(f"Kunne ikke starte lyd: {exc}", file=sys.stderr)
             store.close()
             return 2
+    app.aboutToQuit.connect(radio.closeAudio)
     app.aboutToQuit.connect(radio.ha.disconnectFrom)
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("radio", radio)

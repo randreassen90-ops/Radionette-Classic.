@@ -10,6 +10,12 @@ Bruk en lokal lydfil som du har tilgang til; appen henter ikke musikk fra nett. 
 
 ## Velg lydutgang og start
 
+På Windows: Dobbeltklikk `run-windows.bat` i prosjektmappen. Etter oppstartsbildet trykker du **F12** og velger ønsket lydutgang i listen. Trykk **Velg lydfil(er)** og velg én eller flere lokale filer. Trykk **Klargjør lyd**, deretter **Spill**, og øk volumet forsiktig med glidebryteren. Lukk panelet med × og bruk pil opp/ned til Equalizer. Q/A velger bånd, W/S justerer, E slår EQ på/av og R nullstiller. Når du trenger panelet igjen, trykk F12. Filene behandles av den samme EQ-motoren som ved kommandolinjevalg. Velg utgangen som faktisk er tilkoblet; bruk Oppdater lydutganger dersom den ikke vises.
+
+Ved bytte av fil eller utgang trer nye valg i kraft først når du trykker **Klargjør lyd**. Dette stopper den gamle strømmen og starter den nye pauset med volum 0. Ingen fil eller utgang velges automatisk ved neste programstart. Filformatstøtte avhenger av Qt og systemets kodeker. Dersom en fil ikke kan dekodes, viser panelet lydfeilen.
+
+### Alternativt: kommandolinje
+
 Med grafisk skrivebord startet og virtuelt miljø aktivert, kjør fra prosjektmappen:
 
 ```sh
@@ -23,7 +29,7 @@ På Windows kan du i stedet åpne PowerShell i prosjektmappen og bruke:
 .\run-windows.bat --audio-device UTGANGENS_HEX_ID --audio-file "C:\sti\til\lydfil.wav"
 ```
 
-Erstatt hex-ID og filsti med en utgang fra listen og en lokal fil. Deretter kan du åpne Equalizer med pil opp/ned. Dobbeltklikk på `run-windows.bat` uten parametere åpner simulatoren, der EQ-innstillinger kan prøves uten faktisk lyd.
+Erstatt hex-ID og filsti med en utgang fra listen og en lokal fil. Deretter kan du åpne Equalizer med pil opp/ned. Starter du uten parametere, kan lokal lyd aktiveres i F12-panelet.
 
 Finn den faktiske utgangen som er koblet via I²S til JAB6, og kopier dens lange hex-ID. Undersøk rutingen i lydsystemet på Pi; et generisk navn eller et lydkort med navnet HiFiBerry er ikke bevis for at JAB6 er riktig koblet. Start deretter appen, og erstatt plassholderne med dine egne verdier:
 
@@ -42,7 +48,7 @@ Programvolumet 0-100 skaleres til maksimalt **20 % av Qt-lydstrømmens lineære 
 
 1. Kontroller at riktig utgang vises i Qt-listen og er rutet til JAB6. Bekreft JAB6s inngangsvalg, strøm og høyttalertilkoblinger med strøm frakoblet før endringer.
 2. Start med en kjent lokal fil og appens volum 0. Start avspilling, øk forsiktig og kontroller at lyd følger volumencoderen. Kontroller også pause og filbytte.
-3. Ved en lydfeil eller hvis den valgte utgangen forsvinner, skal adapteren dempe og stoppe avspillingen. Velg utgangen på nytt og start appen igjen; automatisk gjenopptakelse er ikke implementert. Dette må verifiseres på aktuell Pi og lydserver.
+3. Ved en lydfeil eller hvis den valgte utgangen forsvinner, skal adapteren dempe og stoppe avspillingen. Velg utgangen på nytt i F12-panelet og trykk Klargjør lyd; automatisk gjenopptakelse er ikke implementert. Dette må verifiseres på aktuell Pi og lydserver.
 4. Test etter omstart, ved feil fil, uteblitt lyd, frakoblet lydutgang og ulike filformater. Kontroller faktisk I²S-klokke og 24-bit/48 kHz-kompatibilitet ved behov. Avspillingsstatus i Qt er ikke bevis for at lyd når høyttaleren.
 
-Når lokal lyd er aktiv, behandles strømmen av digital EQ, bass og diskant, og spektrum og VU viser den behandlede strømmen før utgangsgrensen. Uten lokal lyd er disse visningene simulert. Se [equalizerveiledningen](EQUALIZER.md). JAB6s DSP, Bluetooth, nettradio og Spotify styres ikke av denne adapteren. Musikkfilen og valgt lydutgang aktiveres bare via eksplisitte oppstartsvalg; ingen avspilling starter automatisk.
+Når lokal lyd er aktiv, behandles strømmen av digital EQ, bass og diskant, og spektrum og VU viser den behandlede strømmen før utgangsgrensen. Uten lokal lyd er disse visningene simulert. Se [equalizerveiledningen](EQUALIZER.md). JAB6s DSP, Bluetooth, nettradio og Spotify styres ikke av denne adapteren. Musikkfilen og lydutgangen aktiveres bare etter eksplisitt valg i appen eller ved oppstart; ingen avspilling starter automatisk.
