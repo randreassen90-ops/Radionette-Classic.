@@ -7,7 +7,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickWindow
 from PySide6.QtTest import QTest
 from radionette.app import Radio, ROOT
-from radionette.model import Settings, MODES
+from radionette.model import Settings, MODES, MODE_IDS
 from radionette.encoders import DEFAULT_BINDINGS
 
 class UiTests(unittest.TestCase):
@@ -56,7 +56,7 @@ class UiTests(unittest.TestCase):
         self.radio.encoderEvent(1, "rotate", 1)
         self.assertEqual(self.radio.state["volume"], min(100, old + 2))
         self.assertEqual(self.store.load()["enabled_modes"], [0, 7, 8])
-        self.radio.setValue("enabled_modes", list(range(len(MODES))))
+        self.radio.setValue("enabled_modes", list(MODE_IDS))
         self.window.assignEncoder(2, "rotate", "volume")
         self.assertEqual(self.radio.encoders.bindings["2"]["rotate"], "volume")
         self.assertEqual(self.radio.encoders.bindings["1"]["rotate"], "bass")
@@ -109,7 +109,7 @@ class UiTests(unittest.TestCase):
         mode=self.radio.state["mode"]
         QTest.keyClick(self.window,Qt.Key_Down)
         QTest.qWait(100)
-        self.assertEqual(self.radio.state["mode"],(mode+1)%len(MODES))
+        self.assertEqual(self.radio.state["mode"], MODE_IDS[(MODE_IDS.index(mode)+1)%len(MODE_IDS)])
         QTest.keyClick(self.window,Qt.Key_F12)
         QTest.qWait(100)
         self.assertTrue(self.window.property("panelVisible"))
@@ -125,6 +125,26 @@ class UiTests(unittest.TestCase):
         QTest.keyClick(self.window,Qt.Key_F5)
         QTest.qWait(100)
         self.assertTrue(self.window.property("startupVisible"))
+
+    def test_removed_battery_screen_is_skipped_and_cannot_be_selected(self):
+        self.radio.setValue("enabled_modes", list(range(len(MODES))))
+        self.assertEqual(self.radio.state["enabled_modes"], list(MODE_IDS))
+        self.radio.setValue("mode", 4)
+        self.radio.navigate(1)
+        self.assertEqual(self.radio.state["mode"], 6)
+        self.radio.navigate(-1)
+        self.assertEqual(self.radio.state["mode"], 4)
+        self.radio.setValue("mode", 5)
+        self.radio.setValue("default_mode", 5)
+        self.assertNotEqual(self.radio.state["mode"], 5)
+        self.assertNotEqual(self.radio.state["default_mode"], 5)
+        self.assertFalse(any(item["name"] == "Battery" for item in self.radio.availableModes))
+        self.radio.setValue("mode", 8)
+        self.assertEqual(self.window.findChild(QObject, "displayModeChoice").property("currentIndex"), MODE_IDS.index(8))
+        self.radio.setValue("default_mode", 9)
+        self.assertEqual(self.window.findChild(QObject, "defaultModeChoice").property("currentIndex"), MODE_IDS.index(9))
+        self.radio.setValue("mode", 0)
+        self.radio.setValue("default_mode", 0)
 
 if __name__ == "__main__":
     unittest.main()

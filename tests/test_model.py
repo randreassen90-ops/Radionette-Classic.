@@ -3,7 +3,7 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 import numpy as np
-from radionette.model import Settings, charge_estimate, demo_spectrum, oslo_clock
+from radionette.model import Settings, MODE_IDS, demo_spectrum, oslo_clock
 
 class ModelTests(unittest.TestCase):
     def test_persistence(self):
@@ -27,9 +27,22 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(oslo_clock(datetime(2025, 7, 1, 12, 0, tzinfo=timezone.utc))[0], "14:00")
         self.assertEqual(oslo_clock(datetime(2025, 1, 1, 12, 0, tzinfo=timezone.utc))[0], "13:00")
 
-    def test_battery_is_bounded(self):
-        self.assertEqual(charge_estimate(20), 0)
-        self.assertEqual(charge_estimate(29), 100)
+    def test_removed_battery_mode_migrates_without_renumbering(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Settings(Path(tmp) / "settings.db")
+            state = db.load()
+            state.update(mode=5, default_mode=5, enabled_modes=[0, 5, 8, 9], eq_profile="Rock", volume=37)
+            db.save(state)
+            loaded = db.load()
+            self.assertEqual(loaded["enabled_modes"], [0, 8, 9])
+            self.assertEqual((loaded["mode"], loaded["default_mode"]), (0, 0))
+            self.assertEqual((loaded["eq_profile"], loaded["volume"]), ("Rock", 37))
+            loaded["mode"] = 8
+            loaded["default_mode"] = 9
+            db.save(loaded)
+            self.assertEqual((db.load()["mode"], db.load()["default_mode"]), (8, 9))
+            self.assertNotIn(5, MODE_IDS)
+            db.close()
 
 if __name__ == "__main__":
     unittest.main()

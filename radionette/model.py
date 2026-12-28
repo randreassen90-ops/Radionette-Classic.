@@ -8,9 +8,11 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 
-MODES = ("Clock", "Spectrum", "Now playing", "Radio scale", "VU meters", "Battery", "System", "Weather", "Smart home", "Equalizer")
+MODES = ("Clock", "Spectrum", "Now playing", "Radio scale", "VU meters", None, "System", "Weather", "Smart home", "Equalizer")
+# Keep saved screen IDs stable; slot 5 was the battery screen.
+MODE_IDS = tuple(i for i, name in enumerate(MODES) if name is not None)
 TRACKS = (("Nordlys", "SENJA", "Northern Lights"), ("Hav og Himmel", "SENJA", "Coastal sketches"), ("Midnight Sun", "SENJA", "Northern Lights"))
-DEFAULTS = dict(mode=0, volume=55, bass=0, treble=0, voltage=25.4, current=1.2, light=55, temperature=42, charging=False, connected=False, playing=True, bands=48, track=0, enabled_modes=list(range(len(MODES))), brightness=100, night_mode=False, auto_brightness=False, location="Silsand", language="no", encoder_bindings=None, weather_temp=4.2, weather_wind=4.0, standby_seconds=0, default_mode=0, home_pages=["Lys","Kamera","Klima","Energi","Sensorer","Scener"], ha_last_camera="", ha_url="http://127.0.0.1:8123", ha_remember=False, ha_saved_url="", eq_enabled=True, eq_gains=[0.0]*10, eq_qs=[1.4]*10, eq_band=0, eq_profile="Flat", eq_user_profiles={}, eq_migrated=False, eq_dirty=False)
+DEFAULTS = dict(mode=0, volume=55, bass=0, treble=0, light=55, temperature=42, connected=False, playing=True, bands=48, track=0, enabled_modes=list(MODE_IDS), brightness=100, night_mode=False, auto_brightness=False, location="Silsand", language="no", encoder_bindings=None, weather_temp=4.2, weather_wind=4.0, standby_seconds=0, default_mode=0, home_pages=["Lys","Kamera","Klima","Energi","Sensorer","Scener"], ha_last_camera="", ha_url="http://127.0.0.1:8123", ha_remember=False, ha_saved_url="", eq_enabled=True, eq_gains=[0.0]*10, eq_qs=[1.4]*10, eq_band=0, eq_profile="Flat", eq_user_profiles={}, eq_migrated=False, eq_dirty=False)
 
 def eq_values(value, default, low, high):
     if not isinstance(value, list) or len(value) != 10:
@@ -25,9 +27,6 @@ def eq_values(value, default, low, high):
 
 def clamp(value, lower, upper):
     return min(upper, max(lower, value))
-
-def charge_estimate(voltage):
-    return round(clamp((voltage - 23.6) / 2.4 * 100, 0, 100))
 
 def oslo_clock(now=None):
     d = (now or datetime.now(ZoneInfo("Europe/Oslo"))).astimezone(ZoneInfo("Europe/Oslo"))
@@ -72,7 +71,7 @@ class Settings:
         values["mode"] = int(clamp(int(values["mode"]), 0, len(MODES) - 1))
         values["bands"] = values["bands"] if values["bands"] in (32, 48, 64) else 48
         enabled = values.get("enabled_modes")
-        values["enabled_modes"] = [v for v in enabled if isinstance(v, int) and 0 <= v < len(MODES)] if isinstance(enabled, list) else list(range(len(MODES)))
+        values["enabled_modes"] = [v for v in enabled if type(v) is int and v in MODE_IDS] if isinstance(enabled, list) else list(MODE_IDS)
         if not values.get("eq_migrated"):
             if 9 not in values["enabled_modes"]:
                 values["enabled_modes"].append(9)
@@ -100,6 +99,8 @@ class Settings:
                     values["eq_user_profiles"][name] = {"gains": eq_values(profile.get("gains"), 0, -6, 6), "qs": eq_values(profile.get("qs"), 1.4, .5, 3), "bass": tone("bass"), "treble": tone("treble")}
         if not values["enabled_modes"]:
             values["enabled_modes"] = [0]
+        if values.get("default_mode") not in MODE_IDS:
+            values["default_mode"] = values["enabled_modes"][0]
         if values["mode"] not in values["enabled_modes"]:
             values["mode"] = values["enabled_modes"][0]
         return values

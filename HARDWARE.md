@@ -1,6 +1,6 @@
 # Hardware
 
-The application uses simulated readings. An opt-in Pi 5 encoder input driver is implemented, but Raspberry Pi, DAC, amplifier, controls, battery sensors and power controller remain physically unverified. The Pi has no analogue input; ADC selection and electrical interfaces are pending. Independent battery protection and a power controller that maintains Pi power during shutdown are required. Software estimates are not safety protection. The charging indicator needs independent hardware if it must operate while the Pi is off.
+The application uses simulated readings. An opt-in Pi 5 encoder input driver is implemented, but Raspberry Pi, digital audio, amplifier and controls remain physically unverified. The radio is planned without a battery; Pi and amplifier need suitable supplies, and the Pi must shut down cleanly before power is removed.
 
 Raspberry Pi support remains planned: the QML is platform-neutral, but package installation, graphics performance, OS integration, hardware adapters and startup have not been tested on the Pi.
 

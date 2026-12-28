@@ -12,7 +12,7 @@ from PySide6.QtQml import QQmlApplicationEngine, QJSValue
 from PySide6.QtQuick import QQuickWindow
 from PySide6.QtMultimedia import QMediaDevices
 
-from .model import MODES, TRACKS, Settings, charge_estimate, clamp, demo_spectrum, oslo_clock, eq_values
+from .model import MODES, MODE_IDS, TRACKS, Settings, clamp, demo_spectrum, oslo_clock, eq_values
 from .encoders import EncoderRouter, DEFAULT_BINDINGS
 from .equalizer import FREQUENCIES, PROFILE_NAMES, PRESETS
 from .smarthome import SimulatedHome
@@ -78,6 +78,10 @@ class Radio(QObject):
     @Property(QObject, constant=True)
     def ha(self):
         return self._ha
+
+    @Property("QVariantList", constant=True)
+    def availableModes(self):
+        return [{"id": i, "name": MODES[i]} for i in MODE_IDS]
 
     @Property("QVariantList", notify=changed)
     def audioOutputs(self):
@@ -183,8 +187,6 @@ class Radio(QObject):
             result["audioStatus"] = self.audio.status
             result["audioLimit"] = self.audio.max_percent
             result["vuLevels"] = [float(clamp((20*math.log10(float(v)+1e-7)+50)/50, 0, 1)) for v in self.audio.eq.rms]
-        result["estimate"] = charge_estimate(result["voltage"])
-        result["runtime"] = round(7.2 * result["estimate"] / 100 / result["current"], 1) if result["current"] > .05 else None
         result["clock"], result["date"] = oslo_clock()
         return result
 
@@ -239,17 +241,19 @@ class Radio(QObject):
     def setValue(self, key, value):
         if isinstance(value, QJSValue):
             value = value.toVariant()
-        limits = {"mode": (0, len(MODES)-1), "brightness": (5, 100), "standby_seconds": (0, 3600), "default_mode": (0, len(MODES)-1), "weather_temp": (-50., 50.), "weather_wind": (0., 80.), "volume": (0, 100), "bass": (-10, 10), "treble": (-10, 10), "voltage": (20., 29.), "current": (0., 5.), "light": (0, 100), "temperature": (10, 90), "track": (0, 2)}
+        limits = {"mode": (0, len(MODES)-1), "brightness": (5, 100), "standby_seconds": (0, 3600), "default_mode": (0, len(MODES)-1), "weather_temp": (-50., 50.), "weather_wind": (0., 80.), "volume": (0, 100), "bass": (-10, 10), "treble": (-10, 10), "light": (0, 100), "temperature": (10, 90), "track": (0, 2)}
         if key in limits:
             value = clamp(float(value), *limits[key])
-            if key not in ("voltage", "current", "weather_temp", "weather_wind"):
+            if key not in ("weather_temp", "weather_wind"):
                 value = int(value)
-        elif key in ("charging", "connected", "playing", "night_mode", "auto_brightness", "eq_enabled"):
+            if key in ("mode", "default_mode") and value not in MODE_IDS:
+                return
+        elif key in ("connected", "playing", "night_mode", "auto_brightness", "eq_enabled"):
             value = bool(value)
         elif key in ("eq_gains", "eq_qs"):
             value = eq_values(value, 0 if key == "eq_gains" else 1.4, -6 if key == "eq_gains" else .5, 6 if key == "eq_gains" else 3)
         elif key == "enabled_modes":
-            value = sorted(set(int(v) for v in value if isinstance(v, (int, float)) and 0 <= int(v) < len(MODES)))
+            value = sorted(set(int(v) for v in value if isinstance(v, (int, float)) and int(v) in MODE_IDS))
             if not value:
                 return
         elif key == "home_pages":
@@ -442,10 +446,9 @@ class Radio(QObject):
             else:
                 self.setValue("track", (s["track"] + (1 if key == "n" else -1)) % len(TRACKS))
             self.setValue("mode", 2)
-        elif key in ("b", "c"):
-            control = "connected" if key == "b" else "charging"
-            self.setValue(control, not s[control])
-            self.flash("Bluetooth" if key == "b" else "Charging", "On" if s[control] else "Off")
+        elif key == "b":
+            self.setValue("connected", not s["connected"])
+            self.flash("Bluetooth", "On" if s["connected"] else "Off")
 
 class GpioBridge(QObject):
     rotated = Signal(int, str, int)
@@ -528,10 +531,10 @@ def main():
         radio.timer.stop()
         index = [0]
         def capture_next():
-            n = index[0]
-            if n == len(MODES):
+            if index[0] == len(MODE_IDS):
                 app.quit()
                 return
+            n = MODE_IDS[index[0]]
             radio.state["mode"] = n
             radio.elapsed = 2.0
             radio._spectrum = demo_spectrum(2.0, radio.state["bands"])

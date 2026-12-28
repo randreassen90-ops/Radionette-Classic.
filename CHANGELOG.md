@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.4
+
+- Fjernet batteriskjermen og tilhørende simulerte målinger og ladekontroller. Eksisterende skjermvalg beholdes med stabile ID-er; tidligere batterivalg erstattes trygt.
+
 ## 0.9.3
 
 - La til syv musikkprofiler for equalizeren og beholdt eksisterende profiler og brukerinnstillinger. Testet lagring og faktisk påvirkning på digitale lydprøver.

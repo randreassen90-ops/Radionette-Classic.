@@ -14,6 +14,11 @@ Window {
     property real signatureCover: 1
     property real bottomCover: 1
     property string smartPage: "Lys"
+    function modeIndex(id) {
+        for (var i=0; i<radio.availableModes.length; i++)
+            if (radio.availableModes[i].id===id) return i
+        return 0
+    }
     FileDialog {
         id: audioFileDialog; objectName: "audioFileDialog"
         title: "Velg lokale lydfiler"; fileMode: FileDialog.OpenFiles
@@ -68,7 +73,7 @@ Window {
             else {
                 var map = {}
                 map[Qt.Key_Left]="left"; map[Qt.Key_Right]="right"; map[Qt.Key_Up]="up"; map[Qt.Key_Down]="down"; map[Qt.Key_Space]="space"
-                map[Qt.Key_Q]="q"; map[Qt.Key_A]="a"; map[Qt.Key_W]="w"; map[Qt.Key_S]="s"; map[Qt.Key_N]="n"; map[Qt.Key_P]="p"; map[Qt.Key_B]="b"; map[Qt.Key_C]="c"
+                map[Qt.Key_Q]="q"; map[Qt.Key_A]="a"; map[Qt.Key_W]="w"; map[Qt.Key_S]="s"; map[Qt.Key_N]="n"; map[Qt.Key_P]="p"; map[Qt.Key_B]="b"
                 map[Qt.Key_E]="eq_toggle"; map[Qt.Key_R]="eq_flat"; map[Qt.Key_T]="eq_edit"; map[Qt.Key_Y]="eq_save"
                 if (map[k]) radio.command(map[k]); else return
             }
@@ -129,10 +134,6 @@ Window {
                     for(var i=0;i<10;i++){var x=165+i*97, y=315-s.eq_gains[i]*15, selected=i===s.eq_band;line(x,225,x,405,"#4b3219",2);ctx.fillStyle=selected?bright:"#a77435";ctx.fillRect(x-15,y-6,30,12);var f=s.eqFrequencies[i];txt(f>=1000?(f/1000)+"k":f,x,438,15,selected?bright:gold,"sans-serif");txt((s.eq_gains[i]>0?"+":"")+Number(s.eq_gains[i]).toFixed(1),x,468,13,selected?bright:dim,"sans-serif")}
                     txt((s.eqEditQ?"JUSTER Q":"JUSTER dB")+"   ·   Q "+Number(s.eq_qs[s.eq_band]).toFixed(1),600,505,14,gold,"sans-serif")
                     foot("BASS: BÅND / PROFIL · DISKANT: NIVÅ / Q · LANGT TRYKK: LAGRE / FLAT · MEDIA LANGT: PÅ/AV")
-                } else if(s.mode===5){
-                    title("B A T T E R Y");txt(Number(s.voltage).toFixed(1)+" V",600,195,80,bright,"sans-serif");txt(s.charging?"CHARGING":"BATTERY POWER",600,259,14,gold,"sans-serif")
-                    var labs=["CURRENT","POWER","ESTIMATED CHARGE","ESTIMATED RUNTIME"], values=[Number(s.current).toFixed(1)+" A",(s.current*s.voltage).toFixed(1)+" W",s.estimate+" %",s.runtime===null?"—":s.runtime+" h"]
-                    for(var i=0;i<4;i++){txt(labs[i],210+i*260,350,11,dim,"sans-serif");txt(values[i],210+i*260,387,27,gold,"sans-serif")}foot("SIMULERT BATTERI  ·  ESTIMAT KREVER KALIBRERING")
                 } else if(s.mode===7){
                     title("V Æ R S T A S J O N");txt(String(s.location).toUpperCase(),600,125,18,gold,"sans-serif")
                     txt(Number(s.weather_temp).toFixed(1)+" °C",600,240,90,bright,"sans-serif")
@@ -327,8 +328,6 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                 Label { text:"Development controls"; color:"#b58c58" }
                 Repeater {
                     model: [
-                        {name:"Battery voltage", key:"voltage", min:20, max:29, step:.1, unit:" V"},
-                        {name:"Current consumption", key:"current", min:0, max:5, step:.1, unit:" A"},
                         {name:"Ambient light", key:"light", min:0, max:100, step:1, unit:" %"},
                         {name:"Temperature", key:"temperature", min:10, max:90, step:1, unit:" °C"}
                     ]
@@ -338,10 +337,9 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                         Slider { width:parent.width; from:parent.modelData.min; to:parent.modelData.max; stepSize:parent.modelData.step; value:radio.stateMap[parent.modelData.key]; onMoved:radio.setValue(parent.modelData.key,value) }
                     }
                 }
-                CheckBox { text:"Charging"; checked:radio.stateMap.charging; onToggled:radio.setValue("charging",checked); palette.windowText:"#eac48a" }
                 CheckBox { text:"Bluetooth connected"; checked:radio.stateMap.connected; onToggled:radio.setValue("connected",checked); palette.windowText:"#eac48a" }
                 Label { text:"Display mode"; color:"#eac48a" }
-                ComboBox { width:parent.width; model:["Clock","Spectrum","Now playing","Radio scale","VU meters","Battery","System","Weather","Smart home","Equalizer"]; currentIndex:radio.stateMap.mode; onActivated:radio.setValue("mode",currentIndex) }
+                ComboBox { objectName:"displayModeChoice"; width:parent.width; model:radio.availableModes; textRole:"name"; valueRole:"id"; currentIndex:root.modeIndex(radio.stateMap.mode); onActivated:radio.setValue("mode",currentValue) }
                 Label { text:"Spectrum bands"; color:"#eac48a" }
                 ComboBox { width:parent.width; model:["32","48","64"]; currentIndex:radio.stateMap.bands===32?0:radio.stateMap.bands===48?1:2; onActivated:radio.setValue("bands",Number(currentText)) }
                 Label { text:"Aktive smarthjemfunksjoner"; color:"#ffd580" }
@@ -402,13 +400,13 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                 CheckBox { text:"Simulert nettverk tilgjengelig"; checked:radio.stateMap.home.online; onToggled:radio.homeCommand("network",checked); palette.windowText:"#eac48a" }
                 Label { text:"Aktive skjermbilder"; color:"#ffd580" }
                 Repeater {
-                    model:["Clock","Spectrum","Now playing","Radio scale","VU meters","Battery","System","Weather","Smart home","Equalizer"]
+                    model:radio.availableModes
                     delegate: CheckBox {
-                        required property int index; required property string modelData
-                        text:modelData; checked:radio.stateMap.enabled_modes.indexOf(index)>=0; palette.windowText:"#eac48a"
+                        required property var modelData
+                        text:modelData.name; checked:radio.stateMap.enabled_modes.indexOf(modelData.id)>=0; palette.windowText:"#eac48a"
                         onClicked: {
-                            var modes=radio.stateMap.enabled_modes.slice(); var at=modes.indexOf(index)
-                            if (checked && at<0) modes.push(index)
+                            var modes=radio.stateMap.enabled_modes.slice(); var at=modes.indexOf(modelData.id)
+                            if (checked && at<0) modes.push(modelData.id)
                             else if (!checked && at>=0) modes.splice(at,1)
                             if (modes.length) radio.setValue("enabled_modes",modes)
                             else checked=true
@@ -422,7 +420,7 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                 Label { text:"Retur til standardskjerm (sekunder)"; color:"#eac48a" }
                 SpinBox { from:0; to:3600; stepSize:30; value:radio.stateMap.standby_seconds; onValueModified:radio.setValue("standby_seconds",value) }
                 Label { text:"Standardskjerm"; color:"#eac48a" }
-                ComboBox { width:parent.width; model:["Clock","Spectrum","Now playing","Radio scale","VU meters","Battery","System","Weather","Smart home","Equalizer"]; currentIndex:radio.stateMap.default_mode; onActivated:radio.setValue("default_mode",currentIndex) }
+                ComboBox { objectName:"defaultModeChoice"; width:parent.width; model:radio.availableModes; textRole:"name"; valueRole:"id"; currentIndex:root.modeIndex(radio.stateMap.default_mode); onActivated:radio.setValue("default_mode",currentValue) }
                 Label { text:"Simulerte vær- og sensordata"; color:"#ffd580" }
                 Label { text:"Sted"; color:"#eac48a" }
                 TextField { width:parent.width; text:radio.stateMap.location; onEditingFinished:radio.setValue("location",text) }
@@ -435,7 +433,7 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                 Label { text:"Strømforbruk  "+Number(radio.stateMap.home.power).toFixed(1)+" kW"; color:"#eac48a" }
                 Slider { width:parent.width; from:0; to:10; stepSize:.1; value:radio.stateMap.home.power; onMoved:radio.homeCommand("simulate_power",value) }
                 CheckBox { text:"Simulert dør åpen"; checked:radio.stateMap.home.door==="Åpen"; onToggled:radio.homeCommand("simulate_door",checked); palette.windowText:"#eac48a" }
-                Label { width:parent.width; wrapMode:Text.Wrap; text:radio.stateMap.audioActive?"Lokal lyd bruker digital EQ, bass og diskant. Spektrum og VU viser behandlet signal.":"Målinger og avspilling er simulert. Batteriestimat krever kalibrering."; color:"#ab8553" }
+                Label { width:parent.width; wrapMode:Text.Wrap; text:radio.stateMap.audioActive?"Lokal lyd bruker digital EQ, bass og diskant. Spektrum og VU viser behandlet signal.":"Målinger og avspilling er simulert."; color:"#ab8553" }
             }
         }
     }
