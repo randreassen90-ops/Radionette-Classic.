@@ -16,8 +16,17 @@ Den nye værskjermen og alle smarthjemdata er simulerte. Qt-tegnet mørklegging 
 
 ## Home Assistant 0.4
 
-`home_assistant.py` bruker Qt Network asynkront og leser kameraentiteter og autentiserte stillbilder via Home Assistant. Klienten starter ingen trafikk før brukeren velger tilkobling, avviser omdirigering, begrenser svarstørrelse og tid, og sender nøkkel i HTTP-header. HTTP tillates kun til loopback; andre adresser krever sertifikatverifisert HTTPS. Ingen nøkkel skrives til database eller filer. Et utilgjengelig oppsett prøves igjen etter 30 sekunder, men 401/403 og omdirigering retries ikke automatisk. Kameraforhåndsvisning stoppes og tømmes ved navigasjon bort.
+`home_assistant.py` bruker Qt Network asynkront og leser kameraentiteter og autentiserte stillbilder via Home Assistant. Klienten starter ingen trafikk før brukeren velger tilkobling, avviser omdirigering, begrenser svarstørrelse og tid, og sender nøkkel i HTTP-header. HTTP tillates kun til loopback; andre adresser krever sertifikatverifisert HTTPS. Ingen tilgangsnøkkel skrives til SQLite eller prosjektfiler; valgfri lagring i operativsystemets nøkkellager ble lagt til i versjon 0.5. Et utilgjengelig oppsett prøves igjen etter 30 sekunder, men 401/403 og omdirigering retries ikke automatisk. Kameraforhåndsvisning stoppes og tømmes ved navigasjon bort.
 
 `deploy/homeassistant` inneholder valgfri Compose-konfigurasjon og separate start-/stoppeskript. Ingenting er installert på Pi eller aktivert som en del av radiooppstarten. Docker starter eventuelt containeren ved senere omstart etter første manuelle oppstart. Home Assistants data ligger i en separat, Git-ignorert mappe.
 
 Testserveren kontrollerer autentisering, API-oppdagelse, avvisning av omdirigering, gjentilkobling, Qt-bildevisning og avslutning. Livevideo, sikker varig nøkkellagring, faktisk maskinvare og Container-konfigurasjon på Pi gjenstår.
+
+
+## Kamera og automatisk tilkobling 0.5
+
+`live_camera.py` autentiserer mot Home Assistants WebSocket og ber om HLS for valgt kamera. Kun relative HLS-stier med forventet format godtas. `stream_proxy.py` gir Qt en kortlivet loopback-adresse, slik at Home Assistants midlertidige strømmetilgang ikke sendes til avspilleren eller dens logger. Mellomleddet begrenser responsstørrelse og samtidighet, avviser omdirigeringer og utrygge spillelisteadresser og stenger når visningen forlates. Qt kan likevel logge den midlertidige lokale proxyadressen. Filmen er lydløs i Radionette, og ved feil vises stillbilder med periodiske forsøk på video.
+
+Ved eksplisitt samtykke lagrer `credential_vault.py` nøkkelen i plattformens nøkkellager via `keyring`. Det finnes ingen klartekstreserve. Nøkkellageroperasjoner utføres på en bakgrunnstråd, uten å skrive unntak eller nøkkel til logg. SQLite inneholder bare adresse, kameravalg og valget om å huske, ikke tilgangsnøkkelen. Manglende eller låst nøkkellager medfører manuell innlogging.
+
+Windows-testene bruker falsk Home Assistant, falskt nøkkellager og en lokalt generert lydløs HLS-testvideo. De kontrollerer faktisk Qt-dekoding og lukking, men verifiserer ikke Home Assistants eller Reolinks reelle HLS-varianter eller Raspberry Pi-ytelse.

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Window
+import QtMultimedia
 
 Window {
     id: root
@@ -12,6 +13,12 @@ Window {
     property real signatureCover: 1
     property real bottomCover: 1
     property string smartPage: "Lys"
+    function syncCameraPage() {
+        radio.ha.setCameraPageActive(!root.startupVisible && radio.stateMap.mode===8 && root.smartPage==="Kamera")
+    }
+    onSmartPageChanged: syncCameraPage()
+    onStartupVisibleChanged: syncCameraPage()
+    Connections { target:radio; function onChanged() { root.syncCameraPage() } }
     function assignEncoder(number, kind, action) {
         var bindings=JSON.parse(JSON.stringify(radio.stateMap.encoder_bindings))
         var key=String(number), previous=bindings[key][kind]
@@ -30,6 +37,7 @@ Window {
         if (startupVisible) { intro.start() }
         else { display.opacity = 1 }
         keyTarget.forceActiveFocus()
+        syncCameraPage()
     }
     SequentialAnimation {
         id: intro
@@ -116,7 +124,7 @@ Window {
                     txt("Nedbør  0 mm     ·     Lufttrykk  1012 hPa",600,417,16,gold,"sans-serif")
                     foot("S I M U L E R T E   V Æ R D A T A")
                 } else if(s.mode===6){
-                    title("I D E N T I F I C A T I O N");txt("R A D I O N E T T E",600,150,38,bright,"sans-serif");line(380,205,460,205,gold);line(740,205,820,205,gold);txt("Classic Edition",600,205,27,gold,"serif");txt("Rebuilt by",600,272,20,gold,"serif");txt("SENJA  ·  NORWAY",600,427,14,gold,"sans-serif");txt("SERIAL NO. 001",600,462,12,gold,"sans-serif");foot("Version 0.4.0")
+                    title("I D E N T I F I C A T I O N");txt("R A D I O N E T T E",600,150,38,bright,"sans-serif");line(380,205,460,205,gold);line(740,205,820,205,gold);txt("Classic Edition",600,205,27,gold,"serif");txt("Rebuilt by",600,272,20,gold,"serif");txt("SENJA  ·  NORWAY",600,427,14,gold,"sans-serif");txt("SERIAL NO. 001",600,462,12,gold,"sans-serif");foot("Version 0.5.0")
                 }
                 if(radio.overlay!==""){var parts=radio.overlay.split("|");ctx.fillStyle="rgba(5,4,3,.94)";ctx.fillRect(345,165,510,275);scale(600,367,150,32);txt(parts[0],600,246,14,gold,"sans-serif");txt(parts[1],600,306,48,bright,"sans-serif")}
             }
@@ -126,6 +134,13 @@ Window {
             visible: radio.stateMap.mode===8
             width: Math.min(display.width,display.height*2); height: width/2; anchors.centerIn: parent
             property real unit: width / 1200
+            MediaPlayer {
+                id: cameraPlayer
+                source: radio.ha.streamUrl
+                videoOutput: cameraVideo
+                onSourceChanged: { if (radio.ha.streamUrl !== "") play(); else stop() }
+                onErrorOccurred: { if (radio.ha.streamUrl !== "") radio.ha.videoFailed() }
+            }
             Column {
                 anchors.fill: parent; anchors.margins: 35*smartView.unit; spacing: 13*smartView.unit
                 Text { width:parent.width; text:"S M A R T H J E M"; color:"#ffd580"; font.pixelSize:22*smartView.unit; horizontalAlignment:Text.AlignHCenter }
@@ -177,6 +192,13 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                                     } }
                                 }
                             }
+                        }
+                        VideoOutput {
+                            id: cameraVideo; objectName:"haVideo"
+                            visible:root.smartPage==="Kamera" && radio.ha.streamUrl!==""
+                            width:450*smartView.unit; height:210*smartView.unit
+                            fillMode:VideoOutput.PreserveAspectFit
+                            Component.onCompleted: radio.ha.bindVideoSink(videoSink)
                         }
                         Image {
                             objectName:"haPreview"; property bool imageReady: status===Image.Ready
@@ -238,16 +260,20 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                 width: panel.width-50; spacing: 12
                 Row { spacing: 100; Label { text:"S I M U L A T O R"; color:"#ffd580"; font.pixelSize:14 } Button { text:"×"; onClicked:{root.panelVisible=false;keyTarget.forceActiveFocus()} } }
                 Label { text:"Home Assistant  ·  valgfritt"; color:"#ffd580" }
-                Label { width:parent.width; wrapMode:Text.Wrap; text:"Koble til Home Assistant og velg kamera. Nøkkelen lagres bare mens programmet kjører."; color:"#b58c58" }
-                TextField { id:haUrl; width:parent.width; text:"http://127.0.0.1:8123"; placeholderText:"Adresse til Home Assistant" }
+                Label { width:parent.width; wrapMode:Text.Wrap; text:"Koble til Home Assistant. Du kan velge sikker lagring for automatisk tilkobling."; color:"#b58c58" }
+                TextField { id:haUrl; width:parent.width; text:radio.stateMap.ha_url; placeholderText:"Adresse til Home Assistant"; onEditingFinished:radio.setValue("ha_url",text) }
                 TextField { id:haToken; width:parent.width; echoMode:TextInput.Password; placeholderText:"Langvarig tilgangsnøkkel" }
+                CheckBox { id:rememberToken; text:"Lagre nøkkelen sikkert"; checked:radio.stateMap.ha_remember; palette.windowText:"#eac48a" }
                 Row {
                     spacing:4
-                    Button { text:"Koble til"; onClicked:{ radio.ha.connectTo(haUrl.text,haToken.text); haToken.clear() } }
+                    Button { text:"Koble til"; onClicked:{ radio.ha.connectRemember(haUrl.text,haToken.text,rememberToken.checked); haToken.clear() } }
                     Button { text:"Oppdater"; onClicked:radio.ha.refresh() }
                     Button { text:"Koble fra"; onClicked:radio.ha.disconnectFrom() }
                 }
                 Label { width:parent.width; wrapMode:Text.Wrap; text:radio.ha.status; color:"#eac48a" }
+                Label { width:parent.width; wrapMode:Text.Wrap; visible:text!==""; text:radio.ha.vaultStatus; color:"#b58c58" }
+                Button { text:"Glem lagret nøkkel"; onClicked:radio.ha.forgetCredentials() }
+                CheckBox { text:"Prøv direktevideo"; checked:radio.ha.liveEnabled; onClicked:radio.ha.setLiveEnabled(checked); palette.windowText:"#eac48a" }
                 Label { text:"Development controls"; color:"#b58c58" }
                 Repeater {
                     model: [

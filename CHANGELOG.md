@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- Forberedte HLS-video via Home Assistant, med stillbilder og senere nytt forsøk ved feil.
+- La til lokalt videomellomledd, automatisk valg av tilgjengelig kamera og valgfri sikker nøkkellagring.
+- Testet videoforhandling, faktisk Qt-avspilling av en lydløs lokal testvideo, nøkkellager og feilscenarier.
+- Ekte Home Assistant, Reolink og Raspberry Pi er fortsatt ikke testet.
+
 ## 0.4.0
 
 - Forberedte valgfri Home Assistant Container for senere Raspberry Pi-testing.

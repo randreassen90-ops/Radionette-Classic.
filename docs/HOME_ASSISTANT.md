@@ -1,13 +1,14 @@
 # Home Assistant og Reolink – valgfri funksjon
 
-Status: Forberedt og testet på Windows mot en lokal testserver. **Ikke installert på Raspberry Pi og ikke testet med Home Assistant eller Reolink-maskinvare ennå.** Det er ikke en ferdig plug-and-play-integrasjon.
+Status: HLS-videoforhandling, Qt-avspilling og automatisk innlogging er testet på Windows med lokale testtjenester og en syntetisk, lydløs testvideo. **Ikke installert på Raspberry Pi og ikke testet mot en ekte Home Assistant-instans eller Reolink-kamera ennå.** Det er ikke en ferdig plug-and-play-integrasjon.
 
 ## Hva som er lagt til
 
 - En valgfri [Home Assistant Container](https://www.home-assistant.io/installation/linux/) som kan kjøres ved siden av Radionette på Raspberry Pi OS 64-bit. Den starter ikke når Radionette installeres eller åpnes; man må selv starte den første gang.
-- En valgfri klient i Radionette. Den henter kameraentiteter fra Home Assistants [REST-API](https://developers.home-assistant.io/docs/api/rest/) og viser stillbilder fra et valgt kamera. Det er **ikke direktestrømming**; bildet oppdateres omtrent hvert femte sekund mens kameravisningen er åpen. Kameraene opprettes og konfigureres først i Home Assistant.
+- En valgfri klient som henter kameraentiteter fra Home Assistants [REST-API](https://developers.home-assistant.io/docs/api/rest/), ber om en HLS-strøm via WebSocket og spiller av video når strøm og kodek støttes. Kameraet må først konfigureres i Home Assistant. Hvis forhandling eller avspilling mislykkes, vises stillbilder omtrent hvert femte sekund og video forsøkes på nytt etter omtrent ett minutt. Ulike kameraer og HLS-formater kan oppføre seg forskjellig. Ingen lyd spilles fra kameraet.
 - Lokal simulator fungerer fremdeles uten Home Assistant. Radioen er ikke avhengig av at containeren kjører. Nettverksforespørsler er asynkrone og avbrytes ved tidsavbrudd; et feilet tilkoblingsforsøk forsøkes igjen etter 30 sekunder. Avvist tilgang og omdirigering forsøkes ikke automatisk om igjen.
-- Kamerabildet fjernes og nye bildeforespørsler stoppes når man forlater kameravisningen, velger en annen side eller kobler fra.
+- Radionette stopper videoavspilling, lokalt videomellomledd, stillbilder og nye forsøk når man forlater kameravisningen, velger en annen side eller kobler fra. Home Assistant kan holde sin egen kameratilkobling åpen til dens interne tidsavbrudd; dette må kontrolleres for batterikameraer.
+- Sist valgte kamera huskes uten å lagre bilde eller kameranøkkel i SQLite. Dersom nøyaktig ett kamera er tilgjengelig, velges det automatisk når kamerafanen åpnes. Har man flere, velges sist valgte tilgjengelige kamera; ellers velger brukeren selv. Kameraer åpnes ikke bare fordi appen starter.
 
 ## Først når Raspberry Pi er klar
 
@@ -35,10 +36,12 @@ Home Assistant Container har ikke Home Assistant OS sin innebygde appbutikk/Supe
 1. Fullfør kameraets nettverksoppsett i Reolinks app, og kontroller modell og eventuelt behov for Home Hub/NVR i [Reolinks integrasjonsdokumentasjon](https://www.home-assistant.io/integrations/reolink/).
 2. I Home Assistant: **Innstillinger → Enheter og tjenester → Legg til integrasjon → Reolink**. Følg veiledningen og kontroller at kameraet faktisk vises i Home Assistant. Kameraet kan i noen tilfeller bli oppdaget automatisk.
 3. Opprett en langvarig tilgangsnøkkel i Home Assistants **brukerprofil → Sikkerhet**, som beskrevet i [Home Assistants autentiseringsdokumentasjon](https://www.home-assistant.io/docs/authentication/). Behandle nøkkelen som et passord. Ikke send den i chat, legg den i filer eller commit den.
-4. Åpne Radionette, trykk **F12**, og finn «Home Assistant · valgfritt» øverst. Bruk `http://127.0.0.1:8123` når begge programmene kjører på samme Pi. Skriv inn nøkkelen og velg **Koble til**. Bruk **Oppdater** etter at nye kameraer er lagt til.
-5. Åpne **Smarthjem → Kamera** med skjermvelgeren. Velg et kamera fra listen. Ekte kameraer og stillbildevisning er merket med Home Assistant; hvis du kobler fra, er simulatoren tilgjengelig igjen.
+4. Åpne Radionette, trykk **F12**, og finn «Home Assistant · valgfritt» øverst. Bruk `http://127.0.0.1:8123` når begge programmene kjører på samme Pi. Skriv inn nøkkelen og velg **Koble til**. Kryss eventuelt av for **Lagre nøkkelen sikkert** først. Bruk **Oppdater** etter at nye kameraer er lagt til.
+5. Åpne **Smarthjem → Kamera** med skjermvelgeren. Velg et kamera hvis det ikke velges automatisk. Status angir om video eller stillbilder vises; hvis du kobler fra, er simulatoren tilgjengelig igjen.
 
-Nøkkelen holdes bare i programmets minne og må oppgis igjen etter omstart. Den lagres ikke i prosjektets SQLite-innstillinger eller Git. Automatisk innlogging og sikker systembasert nøkkellagring gjenstår. Ingen påstand om full automatisk oppdagelse eller kompatibilitet kan gis før den aktuelle kameramodellen er testet.
+Uten avkrysning holdes nøkkelen bare i minnet og må oppgis etter omstart. Med avkrysning forsøker programmet å lagre den i Windows Credential Locker, Linux Secret Service eller macOS Keychain via [keyring](https://keyring.readthedocs.io/en/stable/), først etter vellykket pålogging. Ved senere oppstart forsøkes automatisk tilkobling. Nøkkelen lagres ikke i SQLite eller Git, og det finnes ingen reserve i klartekst. Hvis nøkkellageret ikke finnes, er låst eller feiler, varsles brukeren og tilkoblingen gjelder bare denne økten. På Raspberry Pi må Secret Service og en opplåst nøkkelring være tilgjengelig i den grafiske brukerøkten; dette er ikke testet på Pi.
+
+Bruk **Glem lagret nøkkel** i F12-panelet for å stoppe tilkoblingen og slette den fra nøkkellageret. Hvis slettingen feiler, gis beskjed og automatisk innlogging slås av; prøv slettingen igjen når nøkkellageret er tilgjengelig. Glem først gammel nøkkel før lagret tilkoblingsadresse endres. Man kan ikke garantere automatisk oppdagelse eller kompatibilitet før den aktuelle kameramodellen er testet.
 
 ## Stoppe eller fjerne funksjonen
 
@@ -49,6 +52,8 @@ cd deploy/homeassistant
 sh stop.sh
 ```
 
-Radionette kan fortsatt brukes som før. Ikke slett `data/` dersom oppsettet skal beholdes; ta en sikkerhetskopi av den separat på et beskyttet sted. For å deaktivere kameratilkoblingen i Radionette, velg **Koble fra** i F12-panelet. Prosjektets lokale simuleringsdata påvirkes ikke.
+Radionette kan fortsatt brukes som før. Ikke slett `data/` dersom oppsettet skal beholdes; ta en sikkerhetskopi av den separat på et beskyttet sted. For å stanse kameratilkoblingen i Radionette, velg **Koble fra** i F12-panelet. En lagret nøkkel huskes fortsatt; velg **Glem lagret nøkkel** hvis automatisk tilkobling og lagret nøkkel også skal fjernes. Prosjektets lokale simuleringsdata påvirkes ikke.
 
-Før produksjonsbruk gjenstår test på Pi 5 og aktuell Reolink-modell, ekte videostrøm, automatisk sikker pålogging, kameraoppsett fra produktets vanlige grensesnitt, og verifisering av kompatibilitet med batterikameraer, hub/NVR og nettverksbrudd.
+Før produksjonsbruk gjenstår ende-til-ende-test på Pi 5, Home Assistant og aktuell Reolink-modell, oppkobling av systemets nøkkellager ved kioskstart, kameraoppsett fra produktets vanlige grensesnitt, og verifisering av bildeforsinkelse, ytelse, batterikameraer, hub/NVR og nettverksbrudd.
+
+Videostrømmens Home Assistant-adresse inneholder en midlertidig tilgangssti. Radionette gir den ikke direkte til Qt-avspilleren: et kortlivet mellomledd lytter kun på 127.0.0.1, avviser omdirigering og utrygge spillelisteadresser, og lukkes når visningen avsluttes. Qt/FFmpeg kan likevel skrive mellomleddets midlertidige lokale adresse til prosessloggen. Andre lokale prosesser som får tilgang til adressen mens avspillingen pågår, kan potensielt se videoen; kioskbrukeren og tilgang til logger må derfor sikres. Ingen videostrøm, nøkkel eller opptak lagres av Radionette.

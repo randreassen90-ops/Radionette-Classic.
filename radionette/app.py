@@ -14,7 +14,7 @@ from PySide6.QtQuick import QQuickWindow
 from .model import MODES, TRACKS, Settings, charge_estimate, clamp, demo_spectrum, oslo_clock
 from .encoders import EncoderRouter, DEFAULT_BINDINGS
 from .smarthome import SimulatedHome
-from .home_assistant import HomeAssistant
+from .home_assistant import HomeAssistant, validate_base_url
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -29,6 +29,13 @@ class Radio(QObject):
         self.store, self.state = store, store.load()
         self.home = SimulatedHome()
         self._ha = HomeAssistant(self)
+        self._ha.setPreferredCamera(self.state.get("ha_last_camera", ""))
+        self._ha.cameraSelected.connect(self._remember_camera)
+        self._ha.rememberChanged.connect(self._remember_vault)
+        self._ha.setSavedBase(self.state.get("ha_saved_url", ""))
+        if self.state.get("ha_remember") and self.state.get("ha_saved_url"):
+            saved_url = self.state["ha_saved_url"]
+            QTimer.singleShot(0, lambda: self._ha.restoreSaved(saved_url))
         self.encoders = EncoderRouter(self.encoder_action, self.state.get("encoder_bindings") or DEFAULT_BINDINGS)
         self.started = time.monotonic()
         self.last_activity = self.started
@@ -41,6 +48,19 @@ class Radio(QObject):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
         self.timer.start(50)
+
+    @Slot(bool, str)
+    def _remember_vault(self, enabled, base):
+        self.state["ha_remember"] = enabled
+        self.state["ha_saved_url"] = base
+        self.store.save(self.state)
+        self.changed.emit()
+
+    @Slot(str)
+    def _remember_camera(self, entity):
+        self.state["ha_last_camera"] = entity
+        self.store.save(self.state)
+        self.changed.emit()
 
     @Property(QObject, constant=True)
     def ha(self):
@@ -131,6 +151,11 @@ class Radio(QObject):
             if rotates.count("volume") != 1 or rotates.count("display") != 1:
                 return
             self.encoders.bindings = value
+        elif key == "ha_url":
+            try:
+                value = validate_base_url(str(value))
+            except ValueError:
+                return
         elif key in ("location", "language"):
             value = str(value)[:80]
             if key == "language" and value not in ("no", "en"):
