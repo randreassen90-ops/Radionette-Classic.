@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0
+
+- La til ti-bånds parametriserbar EQ, bass-/diskantfilter, profiler, brukerplasser og lagring i SQLite.
+- Behandler dekodet lokal lyd før utgang; spektrum og RMS-visning bruker behandlet signal. Bruker fortsatt simulering uten lokal lydkilde.
+- La til glatting, digital headroom og sample-begrenser. Testet filterrespons, prøveflyt og kontroller på Windows; faktisk Pi, JAB6, ytelse og hørbar kvalitet er ikke testet.
+
 ## 0.8.0
 
 - La til valgfri avspilling av lokale lydfiler via en uttrykkelig valgt Qt-lydutgang, med programvarestyrt volum fra volumencoderen.

@@ -41,4 +41,8 @@ Windows-testene bruker falsk Home Assistant, falskt nøkkellager og en lokalt ge
 
 ## Lokal lyd 0.8
 
-`audio.py` spiller bare eksplisitt valgte lokale filer gjennom en uttrykkelig valgt Qt-lydutgang. Oppstarten er pauset med lydstrømmen på null og med en konfigurerbar maksimumsgrense. Volumencoderens eksisterende hendelser regulerer kun `QAudioOutput` for denne strømmen, ikke systemmikser eller JAB6-DSP. Appen demper og stopper ved rapportert feil eller tap av valgt utgang. Tilkobling via Pi 5 og JAB6 er ikke verifisert; bass, diskant, spektrum og VU er fortsatt simulert.
+I versjon 0.8 ble lokal filavspilling lagt til med en uttrykkelig valgt Qt-lydutgang, pauset oppstart, volum 0 og en konfigurerbar grense. Versjon 0.9 viderefører betjeningen og erstatter den direkte lydveien med den behandlede signalveien nedenfor. Systemmikseren og JAB6-DSP styres ikke.
+
+## Digital equalizer 0.9
+
+`audio.py` henter dekodet 48 kHz stereo PCM via `QAudioBufferOutput`. `QMediaPlayer` sin direkte utgang er dempet og brukes som klokke; `equalizer.py` filtrerer PCM før `QAudioSink` skriver det behandlede signalet til valgt utgang. Den begrensede køen avviser overflyt, og avspilling stoppes ved manglende dekoderdata eller feil. Filtrene har ti peaking-bånd med separat Q, bass-/diskanthyller, glatting, frekvensresponsbasert headroom og siste sample-begrensning. Dette er ikke true-peak- eller høyttalerbeskyttelse. Signalanalysen henter prøver etter programvolum og EQ, men før Qt-utgangens maksgrense. Lagring bruker nye SQLite-nøkler; migrering beholder tidligere verdier. Faktisk Pi-ytelse, avbruddsfri avspilling og JAB6 er ikke verifisert.

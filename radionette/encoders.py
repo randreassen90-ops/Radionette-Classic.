@@ -27,6 +27,7 @@ class EncoderRouter:
         self.sensitivity = max(1, int(sensitivity))
         self.pressed = {}
         self.last_edge = {}
+        self.on_press = None
 
     def rotate(self, encoder, delta):
         if encoder not in range(1, 6) or not delta:
@@ -48,7 +49,10 @@ class EncoderRouter:
         elif encoder in self.pressed:
             duration = now - self.pressed.pop(encoder)
             kind = "long" if duration >= self.long else "short"
-            self.press(encoder, kind)
+            if self.on_press:
+                self.on_press(encoder, kind)
+            else:
+                self.press(encoder, kind)
 
     def press(self, encoder, kind):
         if encoder not in range(1, 6) or kind not in ("short", "long"):

@@ -1,0 +1,124 @@
+"""Streaming stereo equalizer for the local PCM path.
+
+The filter runs on actual decoded samples. Hardware/DSP crossover protection is
+outside this module. Digital sample limiting is not a true-peak limiter.
+"""
+import math
+import numpy as np
+from scipy.signal import sosfilt, sosfreqz
+
+FREQUENCIES = (31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
+PROFILE_NAMES = ("Flat", "Varm", "Detaljert", "Tale", "Natt", "Egen 1", "Egen 2", "Egen 3")
+PRESETS = {
+    "Flat": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    "Varm": [2, 3, 3, 2, 1, 0, 0, -1, -1, -1],
+    "Detaljert": [-1, 0, 0, 0, 0, 1, 2, 3, 3, 2],
+    "Tale": [-3, -3, -2, -1, 1, 3, 4, 3, 0, -2],
+    "Natt": [-3, -2, -1, 0, 1, 1, 1, 0, -2, -3],
+}
+RATE = 48000
+
+def peaking(frequency, gain_db, q=1.4, rate=RATE):
+    a = 10 ** (gain_db / 40)
+    w = 2 * math.pi * frequency / rate
+    alpha = math.sin(w) / (2 * q)
+    c = math.cos(w)
+    a0 = 1 + alpha / a
+    return np.array([(1+alpha*a)/a0, -2*c/a0, (1-alpha*a)/a0, 1., -2*c/a0, (1-alpha/a)/a0])
+
+def shelf(frequency, gain_db, high=False, rate=RATE):
+    a = 10 ** (gain_db / 40)
+    w = 2 * math.pi * frequency / rate
+    c = math.cos(w)
+    beta = math.sqrt(2 * a) * math.sin(w)
+    if high:
+        b0 = a*((a+1)+(a-1)*c+beta); b1 = -2*a*((a-1)+(a+1)*c); b2 = a*((a+1)+(a-1)*c-beta)
+        a0 = (a+1)-(a-1)*c+beta; a1 = 2*((a-1)-(a+1)*c); a2 = (a+1)-(a-1)*c-beta
+    else:
+        b0 = a*((a+1)-(a-1)*c+beta); b1 = 2*a*((a-1)-(a+1)*c); b2 = a*((a+1)-(a-1)*c-beta)
+        a0 = (a+1)+(a-1)*c+beta; a1 = -2*((a-1)+(a+1)*c); a2 = (a+1)+(a-1)*c-beta
+    return np.array([b0/a0, b1/a0, b2/a0, 1., a1/a0, a2/a0])
+
+def coefficients(gains, bass=0., treble=0., q=1.4, rate=RATE):
+    widths = [q] * 10 if np.isscalar(q) else q
+    if len(gains) != 10 or len(widths) != 10:
+        raise ValueError("Ti bånd kreves")
+    return np.stack([shelf(120, bass, rate=rate), *[peaking(f, g, width, rate) for f, g, width in zip(FREQUENCIES, gains, widths)], shelf(8000, treble, high=True, rate=rate)])
+
+class Equalizer:
+    """Stateful two-channel IIR with smoothed controls and sample peak ceiling."""
+    def __init__(self, rate=RATE):
+        self.rate = rate
+        self.target = np.zeros(12, dtype=np.float64)
+        self.current = self.target.copy()
+        self.target_q = np.full(10, 1.4)
+        self.current_q = self.target_q.copy()
+        self.zi = np.zeros((12, 2, 2), dtype=np.float64)
+        self.volume = 0.0
+        self.target_volume = 0.0
+        self.preamp = 10 ** (-3 / 20)
+        self.analysis = np.zeros((0, 2), dtype=np.float32)
+        self.rms = np.zeros(2, dtype=np.float64)
+        self.spectrum = [0.0] * 64
+        self.limited = False
+        self._grid = 2 * np.pi * np.geomspace(10, self.rate * .499, 512) / self.rate
+
+    def configure(self, gains, enabled=True, bass=0, treble=0, q_values=None):
+        if len(gains) != 10 or not all(math.isfinite(float(v)) for v in gains):
+            raise ValueError("Equalizeren krever ti gyldige båndverdier")
+        if not math.isfinite(float(bass)) or not math.isfinite(float(treble)):
+            raise ValueError("Ugyldig bass eller diskant")
+        if q_values is not None:
+            if len(q_values) != 10 or not all(math.isfinite(float(v)) for v in q_values):
+                raise ValueError("Ti gyldige Q-verdier kreves")
+            self.target_q = np.clip(q_values, .5, 3).astype(np.float64)
+        self.target = np.array([np.clip(bass, -10, 10), *np.clip(gains if enabled else [0]*10, -6, 6), np.clip(treble, -10, 10)], dtype=np.float64)
+
+    def set_volume(self, percent):
+        self.target_volume = float(np.clip(percent, 0, 100)) / 100
+
+    def reset_stream(self):
+        self.zi.fill(0)
+        self.volume = 0.0
+        self.analysis = np.zeros((0, 2), dtype=np.float32)
+        self.rms.fill(0)
+        self.spectrum = [0.0] * 64
+
+    def process(self, samples):
+        x = np.asarray(samples, dtype=np.float64)
+        if x.ndim != 2 or x.shape[1] != 2:
+            raise ValueError("Forventet stereo PCM")
+        x = np.clip(np.nan_to_num(x, nan=0., posinf=0., neginf=0.), -4, 4)
+        result = np.empty_like(x)
+        self.limited = False
+        for start in range(0, len(x), 256):
+            chunk = x[start:start+256]
+            n = len(chunk)
+            smoothing = 1 - math.exp(-n / (0.05 * self.rate))
+            self.current += (self.target - self.current) * smoothing
+            self.current_q += (self.target_q - self.current_q) * smoothing
+            sos = coefficients(self.current[1:11], self.current[0], self.current[11], q=self.current_q, rate=self.rate)
+            # Dense logarithmic grid catches narrow low-frequency boosts.
+            _, response = sosfreqz(sos, worN=self._grid)
+            peak = max(1.0, float(np.max(np.abs(response))))
+            target_preamp = 10 ** (-3 / 20) / peak
+            filtered, self.zi = sosfilt(sos, chunk, axis=0, zi=self.zi)
+            ramp = 1 - np.exp(-np.arange(1, n+1) / (0.05 * self.rate))
+            preamps = self.preamp + (target_preamp - self.preamp) * ramp
+            volumes = self.volume + (self.target_volume - self.volume) * ramp
+            self.preamp, self.volume = float(preamps[-1]), float(volumes[-1])
+            output = filtered * (preamps * volumes)[:, None]
+            self.limited = self.limited or bool(np.any(np.abs(output) > .98))
+            result[start:start+n] = np.clip(output, -.98, .98)
+        out = result.astype(np.float32)
+        if len(out):
+            weight = math.exp(-len(out) / (self.rate * .3))
+            self.rms = weight*self.rms + (1-weight)*np.sqrt(np.mean(out.astype(np.float64)**2, axis=0))
+            self.analysis = np.concatenate((self.analysis, out))[-4096:]
+            if len(self.analysis) >= 2048:
+                mono = self.analysis.mean(axis=1)
+                fft = np.abs(np.fft.rfft(mono * np.hanning(len(mono)))) / (len(mono)/2)
+                freqs = np.fft.rfftfreq(len(mono), 1/self.rate)
+                edges = np.geomspace(20, 20000, 65)
+                self.spectrum = [float(np.clip((20*math.log10(float(np.max(fft[(freqs>=edges[i]) & (freqs<edges[i+1])], initial=0))+1e-7)+65)/60, 0, 1)) for i in range(64)]
+        return out

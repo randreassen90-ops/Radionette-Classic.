@@ -62,6 +62,7 @@ Window {
                 var map = {}
                 map[Qt.Key_Left]="left"; map[Qt.Key_Right]="right"; map[Qt.Key_Up]="up"; map[Qt.Key_Down]="down"; map[Qt.Key_Space]="space"
                 map[Qt.Key_Q]="q"; map[Qt.Key_A]="a"; map[Qt.Key_W]="w"; map[Qt.Key_S]="s"; map[Qt.Key_N]="n"; map[Qt.Key_P]="p"; map[Qt.Key_B]="b"; map[Qt.Key_C]="c"
+                map[Qt.Key_E]="eq_toggle"; map[Qt.Key_R]="eq_flat"; map[Qt.Key_T]="eq_edit"; map[Qt.Key_Y]="eq_save"
                 if (map[k]) radio.command(map[k]); else return
             }
             event.accepted = true
@@ -101,7 +102,7 @@ Window {
                     var vals=radio.spectrum, pk=radio.peaks, n=vals.length
                     for(var i=0;i<n;i++){var px=150+i*900/n, bw=900/n-3;for(var k=0;k<31;k++){if(k/31<vals[i]){ctx.fillStyle=k>24?bright:k>12?"#d99b42":"#8e5b24";ctx.fillRect(px,440-k*9,bw,6)}}ctx.fillStyle=bright;ctx.fillRect(px,440-pk[i]*279,bw,2)}
                     line(150,456,1050,456,gold,1);var labels=["20","50","100","200","500","1k","2k","5k","10k","20k"]
-                    for(var j=0;j<labels.length;j++)txt(labels[j],150+j*100,477,12,gold,"sans-serif");foot("S I M U L E R T   L Y D")
+                    for(var j=0;j<labels.length;j++)txt(labels[j],150+j*100,477,12,gold,"sans-serif");foot(s.audioActive?(s.signalLive?"FAKTISK SIGNAL · FØR UTGANGSGRENSE":"INGET AKTIVT LYDSIGNAL"):"S I M U L E R T   L Y D")
                 } else if(s.mode===2){
                     title("N O W  P L A Y I N G");ctx.fillStyle="#16100b";ctx.fillRect(220,169,250,250);ctx.strokeStyle="#815624";ctx.strokeRect(220,169,250,250);scale(345,340,80,30);txt("R",345,275,71,gold);txt("R A D I O N E T T E",345,375,10,gold,"sans-serif")
                     txt(s.trackInfo[0],520,222,35,bright,"sans-serif","left");txt(s.trackInfo[1],520,269,15,gold,"sans-serif","left");txt(s.trackInfo[2],520,303,15,"#9c7847","serif","left");txt(s.playing?"▶":"Ⅱ",535,374,22,bright,"sans-serif");line(575,374,990,374,"#60401f",4);line(575,374,575+415*(s.audioActive?s.audioProgress:(t%204)/204),374,bright,4);txt(s.audioDuration,990,406,12,dim,"sans-serif","right");foot(s.audioActive?s.audioStatus:"S I M U L E R T   A V S P I L L I N G")
@@ -112,7 +113,15 @@ Window {
                     var a=Math.PI+(.53+.12*Math.sin(t*.12))*Math.PI;line(600,500,600+Math.cos(a)*375,500+Math.sin(a)*375,bright,2);arc(600,499,45,0,Math.PI*2,gold);arc(600,499,29,0,Math.PI*2,dim);line(555,499,645,499,gold);line(600,454,600,544,gold)
                 } else if(s.mode===4){
                     title("S T E R E O")
-                    for(var i=0;i<2;i++){var px=340+i*520;ctx.fillStyle="#20180f";ctx.fillRect(px-205,180,410,260);ctx.strokeStyle="#b1803e";ctx.lineWidth=2;ctx.strokeRect(px-205,180,410,260);scale(px,410,155,36);var level=s.playing?.25+.5*Math.abs(Math.sin(t*(i?1.4:1.7))*.7+Math.sin(t*3.3)*.3):0;var a=Math.PI+level*Math.PI;line(px,410,px+Math.cos(a)*142,410+Math.sin(a)*142,bright,2);arc(px,410,7,0,7,gold,2);txt("VU",px,320,26,gold);txt(i?"RIGHT":"LEFT",px,460,12,gold,"sans-serif")}foot("S I M U L E R T   L Y D")
+                    for(var i=0;i<2;i++){var px=340+i*520;ctx.fillStyle="#20180f";ctx.fillRect(px-205,180,410,260);ctx.strokeStyle="#b1803e";ctx.lineWidth=2;ctx.strokeRect(px-205,180,410,260);scale(px,410,155,36);var level=s.audioActive?(s.signalLive?s.vuLevels[i]:0):(s.playing?.25+.5*Math.abs(Math.sin(t*(i?1.4:1.7))*.7+Math.sin(t*3.3)*.3):0);var a=Math.PI+level*Math.PI;line(px,410,px+Math.cos(a)*142,410+Math.sin(a)*142,bright,2);arc(px,410,7,0,7,gold,2);txt("VU",px,320,26,gold);txt(i?"RIGHT":"LEFT",px,460,12,gold,"sans-serif")}foot(s.audioActive?(s.signalLive?"FAKTISK RMS · FØR UTGANGSGRENSE":"INGET AKTIVT LYDSIGNAL"):"S I M U L E R T   L Y D")
+                } else if(s.mode===9){
+                    title("E Q U A L I Z E R")
+                    txt(s.eq_profile+(s.eqDirty?" *":"")+"   ·   "+(s.eq_enabled?"PÅ":"AV"),600,112,20,bright,"sans-serif")
+                    txt(s.audioActive?"LOKAL LYD · DIGITAL SIGNALBEHANDLING":"INGEN LYDKILDE · INNSTILLINGER LAGRES",600,157,12,dim,"sans-serif")
+                    for(var j=0;j<=2;j++){var yy=225+j*90;line(122,yy,1078,yy,j===1?"#b98540":"#4b3219",j===1?1.5:1);txt(j===0?"+6":j===1?"0":"-6",94,yy,13,gold,"sans-serif")}
+                    for(var i=0;i<10;i++){var x=165+i*97, y=315-s.eq_gains[i]*15, selected=i===s.eq_band;line(x,225,x,405,"#4b3219",2);ctx.fillStyle=selected?bright:"#a77435";ctx.fillRect(x-15,y-6,30,12);var f=s.eqFrequencies[i];txt(f>=1000?(f/1000)+"k":f,x,438,15,selected?bright:gold,"sans-serif");txt((s.eq_gains[i]>0?"+":"")+Number(s.eq_gains[i]).toFixed(1),x,468,13,selected?bright:dim,"sans-serif")}
+                    txt((s.eqEditQ?"JUSTER Q":"JUSTER dB")+"   ·   Q "+Number(s.eq_qs[s.eq_band]).toFixed(1),600,505,14,gold,"sans-serif")
+                    foot("BASS: BÅND / PROFIL · DISKANT: NIVÅ / Q · LANGT TRYKK: LAGRE / FLAT · MEDIA LANGT: PÅ/AV")
                 } else if(s.mode===5){
                     title("B A T T E R Y");txt(Number(s.voltage).toFixed(1)+" V",600,195,80,bright,"sans-serif");txt(s.charging?"CHARGING":"BATTERY POWER",600,259,14,gold,"sans-serif")
                     var labs=["CURRENT","POWER","ESTIMATED CHARGE","ESTIMATED RUNTIME"], values=[Number(s.current).toFixed(1)+" A",(s.current*s.voltage).toFixed(1)+" W",s.estimate+" %",s.runtime===null?"—":s.runtime+" h"]
@@ -125,7 +134,7 @@ Window {
                     txt("Nedbør  0 mm     ·     Lufttrykk  1012 hPa",600,417,16,gold,"sans-serif")
                     foot("S I M U L E R T E   V Æ R D A T A")
                 } else if(s.mode===6){
-                    title("I D E N T I F I C A T I O N");txt("R A D I O N E T T E",600,150,38,bright,"sans-serif");line(380,205,460,205,gold);line(740,205,820,205,gold);txt("Classic Edition",600,205,27,gold,"serif");txt("Rebuilt by",600,272,20,gold,"serif");txt("SENJA  ·  NORWAY",600,427,14,gold,"sans-serif");txt("SERIAL NO. 001",600,462,12,gold,"sans-serif");foot("Version 0.8.0")
+                    title("I D E N T I F I C A T I O N");txt("R A D I O N E T T E",600,150,38,bright,"sans-serif");line(380,205,460,205,gold);line(740,205,820,205,gold);txt("Classic Edition",600,205,27,gold,"serif");txt("Rebuilt by",600,272,20,gold,"serif");txt("SENJA  ·  NORWAY",600,427,14,gold,"sans-serif");txt("SERIAL NO. 001",600,462,12,gold,"sans-serif");foot("Version 0.9.0")
                 }
                 if(radio.overlay!==""){var parts=radio.overlay.split("|");ctx.fillStyle="rgba(5,4,3,.94)";ctx.fillRect(345,165,510,275);scale(600,367,150,32);txt(parts[0],600,246,14,gold,"sans-serif");txt(parts[1],600,306,48,bright,"sans-serif")}
             }
@@ -300,7 +309,7 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                 CheckBox { text:"Charging"; checked:radio.stateMap.charging; onToggled:radio.setValue("charging",checked); palette.windowText:"#eac48a" }
                 CheckBox { text:"Bluetooth connected"; checked:radio.stateMap.connected; onToggled:radio.setValue("connected",checked); palette.windowText:"#eac48a" }
                 Label { text:"Display mode"; color:"#eac48a" }
-                ComboBox { width:parent.width; model:["Clock","Spectrum","Now playing","Radio scale","VU meters","Battery","System","Weather","Smart home"]; currentIndex:radio.stateMap.mode; onActivated:radio.setValue("mode",currentIndex) }
+                ComboBox { width:parent.width; model:["Clock","Spectrum","Now playing","Radio scale","VU meters","Battery","System","Weather","Smart home","Equalizer"]; currentIndex:radio.stateMap.mode; onActivated:radio.setValue("mode",currentIndex) }
                 Label { text:"Spectrum bands"; color:"#eac48a" }
                 ComboBox { width:parent.width; model:["32","48","64"]; currentIndex:radio.stateMap.bands===32?0:radio.stateMap.bands===48?1:2; onActivated:radio.setValue("bands",Number(currentText)) }
                 Label { text:"Aktive smarthjemfunksjoner"; color:"#ffd580" }
@@ -361,7 +370,7 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                 CheckBox { text:"Simulert nettverk tilgjengelig"; checked:radio.stateMap.home.online; onToggled:radio.homeCommand("network",checked); palette.windowText:"#eac48a" }
                 Label { text:"Aktive skjermbilder"; color:"#ffd580" }
                 Repeater {
-                    model:["Clock","Spectrum","Now playing","Radio scale","VU meters","Battery","System","Weather","Smart home"]
+                    model:["Clock","Spectrum","Now playing","Radio scale","VU meters","Battery","System","Weather","Smart home","Equalizer"]
                     delegate: CheckBox {
                         required property int index; required property string modelData
                         text:modelData; checked:radio.stateMap.enabled_modes.indexOf(index)>=0; palette.windowText:"#eac48a"
@@ -381,7 +390,7 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                 Label { text:"Retur til standardskjerm (sekunder)"; color:"#eac48a" }
                 SpinBox { from:0; to:3600; stepSize:30; value:radio.stateMap.standby_seconds; onValueModified:radio.setValue("standby_seconds",value) }
                 Label { text:"Standardskjerm"; color:"#eac48a" }
-                ComboBox { width:parent.width; model:["Clock","Spectrum","Now playing","Radio scale","VU meters","Battery","System","Weather","Smart home"]; currentIndex:radio.stateMap.default_mode; onActivated:radio.setValue("default_mode",currentIndex) }
+                ComboBox { width:parent.width; model:["Clock","Spectrum","Now playing","Radio scale","VU meters","Battery","System","Weather","Smart home","Equalizer"]; currentIndex:radio.stateMap.default_mode; onActivated:radio.setValue("default_mode",currentIndex) }
                 Label { text:"Simulerte vær- og sensordata"; color:"#ffd580" }
                 Label { text:"Sted"; color:"#eac48a" }
                 TextField { width:parent.width; text:radio.stateMap.location; onEditingFinished:radio.setValue("location",text) }
@@ -394,7 +403,7 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                 Label { text:"Strømforbruk  "+Number(radio.stateMap.home.power).toFixed(1)+" kW"; color:"#eac48a" }
                 Slider { width:parent.width; from:0; to:10; stepSize:.1; value:radio.stateMap.home.power; onMoved:radio.homeCommand("simulate_power",value) }
                 CheckBox { text:"Simulert dør åpen"; checked:radio.stateMap.home.door==="Åpen"; onToggled:radio.homeCommand("simulate_door",checked); palette.windowText:"#eac48a" }
-                Label { width:parent.width; wrapMode:Text.Wrap; text:radio.stateMap.audioActive?"Lokal lyd er aktiv. Bass, diskant, spektrum og VU er fortsatt simulert.":"Målinger og avspilling er simulert. Batteriestimat krever kalibrering."; color:"#ab8553" }
+                Label { width:parent.width; wrapMode:Text.Wrap; text:radio.stateMap.audioActive?"Lokal lyd bruker digital EQ, bass og diskant. Spektrum og VU viser behandlet signal.":"Målinger og avspilling er simulert. Batteriestimat krever kalibrering."; color:"#ab8553" }
             }
         }
     }

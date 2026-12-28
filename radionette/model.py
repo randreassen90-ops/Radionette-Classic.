@@ -2,14 +2,26 @@
 import json
 import math
 import sqlite3
+from copy import deepcopy
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import numpy as np
 
-MODES = ("Clock", "Spectrum", "Now playing", "Radio scale", "VU meters", "Battery", "System", "Weather", "Smart home")
+MODES = ("Clock", "Spectrum", "Now playing", "Radio scale", "VU meters", "Battery", "System", "Weather", "Smart home", "Equalizer")
 TRACKS = (("Nordlys", "SENJA", "Northern Lights"), ("Hav og Himmel", "SENJA", "Coastal sketches"), ("Midnight Sun", "SENJA", "Northern Lights"))
-DEFAULTS = dict(mode=0, volume=55, bass=0, treble=0, voltage=25.4, current=1.2, light=55, temperature=42, charging=False, connected=False, playing=True, bands=48, track=0, enabled_modes=list(range(9)), brightness=100, night_mode=False, auto_brightness=False, location="Silsand", language="no", encoder_bindings=None, weather_temp=4.2, weather_wind=4.0, standby_seconds=0, default_mode=0, home_pages=["Lys","Kamera","Klima","Energi","Sensorer","Scener"], ha_last_camera="", ha_url="http://127.0.0.1:8123", ha_remember=False, ha_saved_url="")
+DEFAULTS = dict(mode=0, volume=55, bass=0, treble=0, voltage=25.4, current=1.2, light=55, temperature=42, charging=False, connected=False, playing=True, bands=48, track=0, enabled_modes=list(range(len(MODES))), brightness=100, night_mode=False, auto_brightness=False, location="Silsand", language="no", encoder_bindings=None, weather_temp=4.2, weather_wind=4.0, standby_seconds=0, default_mode=0, home_pages=["Lys","Kamera","Klima","Energi","Sensorer","Scener"], ha_last_camera="", ha_url="http://127.0.0.1:8123", ha_remember=False, ha_saved_url="", eq_enabled=True, eq_gains=[0.0]*10, eq_qs=[1.4]*10, eq_band=0, eq_profile="Flat", eq_user_profiles={}, eq_migrated=False, eq_dirty=False)
+
+def eq_values(value, default, low, high):
+    if not isinstance(value, list) or len(value) != 10:
+        return [default]*10
+    try:
+        values = [float(v) for v in value]
+        if not all(math.isfinite(v) for v in values):
+            raise ValueError()
+        return [clamp(v, low, high) for v in values]
+    except (TypeError, ValueError):
+        return [default]*10
 
 def clamp(value, lower, upper):
     return min(upper, max(lower, value))
@@ -50,7 +62,7 @@ class Settings:
         self.db.commit()
 
     def load(self):
-        values = {key: (value.copy() if isinstance(value, list) else value) for key, value in DEFAULTS.items()}
+        values = deepcopy(DEFAULTS)
         for key, raw in self.db.execute("SELECT name, value FROM settings"):
             if key in values:
                 try:
@@ -61,6 +73,31 @@ class Settings:
         values["bands"] = values["bands"] if values["bands"] in (32, 48, 64) else 48
         enabled = values.get("enabled_modes")
         values["enabled_modes"] = [v for v in enabled if isinstance(v, int) and 0 <= v < len(MODES)] if isinstance(enabled, list) else list(range(len(MODES)))
+        if not values.get("eq_migrated"):
+            if 9 not in values["enabled_modes"]:
+                values["enabled_modes"].append(9)
+            values["eq_migrated"] = True
+        values["eq_gains"] = eq_values(values.get("eq_gains"), 0, -6, 6)
+        values["eq_qs"] = eq_values(values.get("eq_qs"), 1.4, .5, 3)
+        values["eq_enabled"] = values.get("eq_enabled") if isinstance(values.get("eq_enabled"), bool) else True
+        values["eq_dirty"] = values.get("eq_dirty") if isinstance(values.get("eq_dirty"), bool) else False
+        values["eq_band"] = int(clamp(values.get("eq_band") if type(values.get("eq_band")) is int else 0, 0, 9))
+        from .equalizer import PROFILE_NAMES
+        if values.get("eq_profile") not in PROFILE_NAMES:
+            values["eq_profile"] = "Flat"
+        raw_profiles = values.get("eq_user_profiles")
+        values["eq_user_profiles"] = {}
+        if isinstance(raw_profiles, dict):
+            for name in PROFILE_NAMES[5:]:
+                profile = raw_profiles.get(name)
+                if isinstance(profile, dict):
+                    def tone(key):
+                        try:
+                            value = float(profile.get(key, 0))
+                            return clamp(value, -10, 10) if math.isfinite(value) else 0
+                        except (TypeError, ValueError):
+                            return 0
+                    values["eq_user_profiles"][name] = {"gains": eq_values(profile.get("gains"), 0, -6, 6), "qs": eq_values(profile.get("qs"), 1.4, .5, 3), "bass": tone("bass"), "treble": tone("treble")}
         if not values["enabled_modes"]:
             values["enabled_modes"] = [0]
         if values["mode"] not in values["enabled_modes"]:

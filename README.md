@@ -4,11 +4,13 @@ A Windows development prototype for Robert Andreassen's restored Radionette. The
 
 ## Norsk installasjons- og tilkoblingsmanual
 
-[Åpne PDF-manualen](output/pdf/Radionette_installasjon_og_tilkobling_v08.pdf) for Windows, Raspberry Pi 5, tilkoblingsforslag for Bourns PEC11R-4215F-S0024 og WONDOM JAB6, Home Assistant, Hue, Reolink og testing. Manualen inneholder skjematiske illustrasjoner og en konseptillustrasjon basert på det opplastede Radionette-kabinettet. Maskinvareforslaget er ikke verifisert på fysisk utstyr. Manualen kan oppdateres med `docs/build_manual.py` på Windows med ReportLab og Pillow installert separat; de skjematiske bildene genereres av `docs/build_wiring_images.py`.
+[Åpne PDF-manualen](output/pdf/Radionette_installasjon_og_tilkobling_v09.pdf) for Windows, Raspberry Pi 5, tilkoblingsforslag for Bourns PEC11R-4215F-S0024 og WONDOM JAB6, Home Assistant, Hue, Reolink og testing. Manualen inneholder skjematiske illustrasjoner og en konseptillustrasjon basert på det opplastede Radionette-kabinettet. Maskinvareforslaget er ikke verifisert på fysisk utstyr. Manualen kan oppdateres med `docs/build_manual.py` på Windows med ReportLab og Pillow installert separat; de skjematiske bildene genereres av `docs/build_wiring_images.py`.
 
 En valgfri Pi 5 GPIO-driver for fem encodere og et eksperimentelt I²S-testoppsett er forberedt. [Pi-veiledningen](docs/RASPBERRY_PI_GPIO_I2S.md) beskriver installasjon, eksplisitt aktivering og tester. Ingen pinner åpnes ved vanlig oppstart. Løsningen er testet med simulerte GPIO-enheter, ikke på fysisk Raspberry Pi eller JAB6. Uten aktivert lokal lydadapter er appens lyd- og volumfunksjoner simulert.
 
 En valgfri adapter spiller lokale lydfiler via en valgt Qt-lydutgang, med programvarestyrt volum fra volumencoderen. Avspillingen starter pauset på volum 0. Se [lydveiledningen](docs/LYDAVSPILLING.md) for oppsett og testing. Funksjonen er testet på Windows med stille testutgang, men ikke på fysisk Raspberry Pi, I²S eller JAB6.
+
+Den lokale lydstrømmen går gjennom en ti-bånds digital equalizer og separate bass- og diskantfiltre. EQ-skjermen betjenes uten berøring og har profiler og tre brukerplasser. Etter oppdatering, installer nye avhengigheter med `python -m pip install -r requirements.txt` i prosjektets virtuelle miljø. Se [equalizerveiledningen](docs/EQUALIZER.md) for kontroller, signalvei, kilder og begrensninger. Pi-ytelse og lyd på faktisk JAB6 er ikke verifisert.
 
 ## Home Assistant, Philips Hue og Reolink – valgfri funksjon 0.6
 
@@ -20,7 +22,7 @@ HLS-avspilling og innloggingsflyten er testet på Windows med lokale testtjenest
 
 ## Videreutvikling 0.3 – status
 
-Åpne programmet ved å dobbeltklikke `run-windows.bat`. De eksisterende radio- og oppstartsskjermene er beholdt. Pil opp/ned blar sirkulært gjennom ni skjermbilder; neste visning glir inn horisontalt. Volum er tilgjengelig med venstre/høyre også i smarthjemmet.
+Åpne programmet ved å dobbeltklikke `run-windows.bat`. De eksisterende radio- og oppstartsskjermene er beholdt. Pil opp/ned blar sirkulært gjennom ti skjermbilder; neste visning glir inn horisontalt. Volum er tilgjengelig med venstre/høyre også i smarthjemmet.
 
 Trykk **F12** for Windows-simulatoren. Rull ned til «Fem simulerte encodere» for å prøve rotasjon og korte/lange trykk og velge funksjoner. Utgangspunktet er encoder 1 volum, 2 bass, 3 diskant, 4 skjermvalg og 5 mediekontroll. Dette er endringsbare simuleringsvalg, ikke en fastlagt GPIO-fordeling. Endring av volum- eller skjermencoderen bytter plass med den tidligere funksjonen, slik at begge fortsatt er dedikerte. Panelet kan også aktivere/deaktivere skjermbilder og smarthjemsider, simulere nettverksfeil, endre vær og sensorer, og stille lysstyrke, nattmodus og automatisk retur til en standardskjerm. Null sekunder slår automatisk retur av.
 
@@ -54,7 +56,7 @@ To prepare for travel, on a connected machine of the same OS, architecture and P
 
 ## Controls
 
-Up/Down change display; Left/Right change volume; Q/A bass; W/S treble; Space play/pause; N/P next/previous; B Bluetooth simulation; C charging simulation; F11 fullscreen; F12 opens the developer simulator; Escape closes it; F5 replays the startup. The simulator panel also allows mouse adjustment of battery, current, ambient light, temperature, charging, Bluetooth state and band count. Settings are stored in SQLite at `%APPDATA%\Radionette\settings.sqlite3`.
+Up/Down change display; Left/Right change volume; Q/A bass; W/S treble; Space play/pause; N/P next/previous; B Bluetooth simulation; C charging simulation; F11 fullscreen; F12 opens the developer simulator; Escape closes it; F5 replays the startup. On the EQ screen Q/A selects a band, W/S adjusts, T changes dB/Q, N/P selects a profile, Y saves, E toggles EQ and R resets Flat. The simulator panel also allows mouse adjustment of battery, current, ambient light, temperature, charging, Bluetooth state and band count. Settings are stored in SQLite at `%APPDATA%\Radionette\settings.sqlite3`.
 
 ## Testing and visual review
 
@@ -63,12 +65,12 @@ Up/Down change display; Left/Right change volume; Q/A bass; W/S treble; Space pl
 .\capture-windows.bat
 ```
 
-The capture script generates screenshots of all nine screens at 16:9 and 8:3 aspect ratios, plus the startup. The command supports `--window-size WIDTHxHEIGHT`, `--capture-all DIRECTORY`, `--skip-startup`, and `--screenshot FILE --capture-delay MILLISECONDS`.
+The capture script generates screenshots of all ten screens at 16:9 and 8:3 aspect ratios, plus the startup. The command supports `--window-size WIDTHxHEIGHT`, `--capture-all DIRECTORY`, `--skip-startup`, and `--screenshot FILE --capture-delay MILLISECONDS`.
 
 ## Current scope and limitations
 
 The startup uses the supplied reference artwork, preserving its signature and proportions; the system screen reuses a transparent raster extraction of that signature. Its reveal is a left-to-right image mask, **not** a true stroke-by-stroke vector animation. A hand-traced vector and independently animated logo, scale and lettering are still needed. The other screens are original Qt renderings inspired by the reference, not exact reproductions. Typography depends on locally installed system fonts; licensed portable fonts have not yet been bundled. The clock is not as thin as the approved illustration. Album artwork is a placeholder. Screen changes do not yet crossfade.
 
-The spectrum is an FFT of generated test tones, not captured sound. VU meters, charging, Bluetooth and sensor readings remain simulated. An opt-in local playback adapter uses an explicitly selected output; without it, tracks and transport are simulated. Its volume control changes the selected software stream, while bass and treble remain simulated. GPIO and audio have not been verified on Raspberry Pi or JAB6. Battery percentage and runtime are illustrative estimates, not calibrated or suitable for safety decisions. Real audio analysis, Bluetooth, Spotify, and Raspberry Pi deployment remain future work.
+With local audio active, the spectrum and RMS-style VU displays analyze the processed signal before the output cap. Without the local audio adapter, the spectrum and VU are simulated. Charging, Bluetooth and sensor readings remain simulated. The opt-in local playback adapter uses an explicitly selected output; its EQ, bass and treble affect only this software stream. GPIO and audio have not been verified on Raspberry Pi or JAB6. Battery percentage and runtime are illustrative estimates, not calibrated or suitable for safety decisions. Bluetooth, Spotify, and Raspberry Pi deployment remain future work.
 
 The legacy browser files remain for comparison; they are not the primary application.

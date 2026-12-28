@@ -53,7 +53,7 @@ Start deretter fra samme grafiske brukerøkt:
 python -m radionette.app --gpio-config config/encoders.local.json
 ```
 
-GPIO er deaktivert uten `--gpio-config`. Ved manglende bibliotek, utilgjengelige pinner eller ugyldig konfigurasjon avsluttes oppstarten med feilmelding; standard oppstart uten flagget virker fremdeles. Fysiske knapper følger samme konfigurerbare handlinger som Windows-simulatoren. Knappetrykk klassifiseres ved slipp; kort/langt trykk og følsomhet må testes. Uten den valgfrie lydadapteren er lyd og volum simulert. For lokal lyd og programvarevolum, se [lydveiledningen](LYDAVSPILLING.md). Bass, diskant og spektrum er fortsatt simulert, og ingen funksjon styrer JAB6s DSP. Det er ingen fysisk strøm-/avslutningsdriver.
+GPIO er deaktivert uten `--gpio-config`. Ved manglende bibliotek, utilgjengelige pinner eller ugyldig konfigurasjon avsluttes oppstarten med feilmelding; standard oppstart uten flagget virker fremdeles. Fysiske knapper følger samme konfigurerbare handlinger som Windows-simulatoren. Knappetrykk klassifiseres ved slipp; kort/langt trykk og følsomhet må testes. Uten den valgfrie lydadapteren er lyd og volum simulert. For lokal lyd og programvarevolum, se [lydveiledningen](LYDAVSPILLING.md) og [equalizerveiledningen](EQUALIZER.md). EQ, bass og diskant påvirker lokal lyd, ikke JAB6s DSP. Det er ingen fysisk strøm-/avslutningsdriver.
 
 ## 4. Forbered og prøv I²S
 

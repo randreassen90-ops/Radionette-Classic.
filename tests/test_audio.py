@@ -1,13 +1,14 @@
 import tempfile
 import time
 import unittest
+import numpy as np
 from pathlib import Path
 from unittest.mock import patch
 
 from PySide6.QtCore import QEventLoop, QTimer
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtMultimedia import QAudioBufferOutput, QMediaPlayer
+from PySide6.QtMultimedia import QMediaPlayer
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtTest import QTest
 from radionette.audio import LocalAudio, list_outputs
@@ -43,13 +44,15 @@ class AudioTests(unittest.TestCase):
 
     def test_initially_paused_silent_and_volume_capped(self):
         self.assertFalse(self.audio.playing)
-        self.assertEqual(self.audio.output.volume(), 0)
+        self.assertEqual(self.audio.eq.target_volume, 0)
+        self.assertAlmostEqual(self.audio.output.volume(), .2, places=5)
         self.audio.set_volume(100)
         self.assertAlmostEqual(self.audio.output.volume(), .2, places=5)
+        self.assertEqual(self.audio.eq.target_volume, 1)
         self.audio.set_volume(50)
-        self.assertAlmostEqual(self.audio.output.volume(), .1, places=5)
+        self.assertEqual(self.audio.eq.target_volume, .5)
         self.audio.set_volume(-5)
-        self.assertEqual(self.audio.output.volume(), 0)
+        self.assertEqual(self.audio.eq.target_volume, 0)
 
     def test_missing_source_and_device_fail_closed(self):
         with self.assertRaises(ValueError): LocalAudio(["nonexistent.wav"], self.device_id)
@@ -77,18 +80,58 @@ class AudioTests(unittest.TestCase):
         self.audio.toggle()
         self.assertIn("Filen kunne ikke leses", self.audio.status)
 
+    def test_end_of_media_without_samples_fails_closed(self):
+        self.audio._started = True
+        self.audio._media_status(QMediaPlayer.MediaStatus.EndOfMedia)
+        self.assertFalse(self.audio.available)
+        self.assertEqual(self.audio.output.volume(), 0)
+        self.assertIn("Ingen dekodede", self.audio.status)
+        self.audio.toggle()
+        self.assertIn("Ingen dekodede", self.audio.status)
+
     def test_real_decoding_with_output_muted(self):
         received = []
-        sink = QAudioBufferOutput(self.audio)
-        sink.audioBufferReceived.connect(lambda buffer: received.append(buffer.frameCount()) if buffer.isValid() else None)
-        self.audio.player.setAudioBufferOutput(sink)
+        self.audio.output.setVolume(0)
+        self.audio.set_volume(100)
+        self.audio.processed.connect(lambda samples: received.append(samples))
         self.assertEqual(self.audio.output.volume(), 0)
         self.audio.toggle()
-        self.assertTrue(wait_until(lambda: any(received)), self.audio.player.errorString())
+        self.assertTrue(wait_until(lambda: bool(received)), self.audio.status)
+        self.assertGreater(max(abs(float(x)) for x in received[0].flat), 0)
         self.assertTrue(wait_until(lambda: self.audio.player.position() > 0))
+        self.assertTrue(wait_until(lambda: self.audio.written_bytes > 0))
         self.assertGreater(self.audio.player.duration(), 0)
         self.audio.toggle()
         self.assertTrue(wait_until(lambda: not self.audio.playing))
+
+    def test_eq_changes_the_actual_decoded_signal(self):
+        buffers=[]
+        self.audio.output.setVolume(0)
+        self.audio.set_volume(100)
+        self.audio.processed.connect(lambda samples: buffers.append(samples.copy()))
+        self.audio.toggle()
+        self.assertTrue(wait_until(lambda: len(buffers)>=9), self.audio.status)
+        flat=np.sqrt(np.mean(np.concatenate(buffers[-3:])**2))
+        gains=[0.0]*10; gains[4]=-6.0
+        self.audio.configure_equalizer(gains)
+        before=len(buffers)
+        self.assertTrue(wait_until(lambda: len(buffers)>=before+12), self.audio.status)
+        cut=np.sqrt(np.mean(np.concatenate(buffers[-3:])**2))
+        self.assertGreater(flat,0)
+        self.assertLess(cut, flat*.8)
+        self.assertGreater(cut, flat*.3)
+
+    def test_complete_short_file_reaches_processed_output_without_dropped_frames(self):
+        counts=[]
+        self.audio.output.setVolume(0)
+        self.audio.set_volume(100)
+        self.audio.processed.connect(lambda samples: counts.append(len(samples)))
+        self.audio.toggle()
+        self.assertTrue(wait_until(lambda: sum(counts)>=144000, timeout=7), self.audio.status)
+        self.assertTrue(wait_until(lambda: not self.audio._pending, timeout=3), self.audio.status)
+        self.assertEqual(sum(counts),144000)
+        self.assertEqual(self.audio.written_bytes,144000*self.audio.sink_format.bytesPerFrame())
+        self.assertTrue(self.audio.available, self.audio.status)
 
     def test_radio_encoders_control_real_stream_without_playing(self):
         from radionette.app import Radio
@@ -101,9 +144,9 @@ class AudioTests(unittest.TestCase):
                 radio.state["volume"] = 0
                 radio.encoderEvent(1, "rotate", 1)
                 self.assertEqual(radio.stateMap["volume"], 2)
-                self.assertAlmostEqual(self.audio.output.volume(), .004, places=5)
+                self.assertAlmostEqual(self.audio.eq.target_volume, .02, places=5)
                 radio.encoderEvent(1, "rotate", -1)
-                self.assertEqual(self.audio.output.volume(), 0)
+                self.assertEqual(self.audio.eq.target_volume, 0)
                 self.assertTrue(radio.stateMap["audioActive"])
                 self.assertEqual(radio.stateMap["trackInfo"][0], "testtone")
             finally:
@@ -117,7 +160,7 @@ class AudioTests(unittest.TestCase):
             playlist.navigate(1)
             self.assertEqual(playlist.title, "second")
             self.assertFalse(playlist.playing)
-            self.assertEqual(playlist.output.volume(), 0)
+            self.assertEqual(playlist.eq.target_volume, 0)
             playlist.navigate(1)
             self.assertEqual(playlist.title, "testtone")
         finally:
@@ -145,7 +188,7 @@ class AudioTests(unittest.TestCase):
                 QTest.qWait(500)
                 self.assertFalse(window.grabWindow().isNull())
                 self.assertEqual(radio.stateMap["trackInfo"][0], "testtone")
-                self.assertAlmostEqual(self.audio.output.volume(), .004, places=5)
+                self.assertAlmostEqual(self.audio.eq.target_volume, .02, places=5)
                 self.assertFalse(self.audio.playing)
             finally:
                 self.audio.set_volume(0)
