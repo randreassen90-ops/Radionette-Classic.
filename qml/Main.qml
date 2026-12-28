@@ -1,0 +1,345 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Window
+
+Window {
+    id: root
+    width: 1200; height: 650; minimumWidth: 640; minimumHeight: 360
+    visible: true; color: "#050403"; title: "Radionette Classic Edition"
+    property bool startupVisible: !skipStartup
+    property bool panelVisible: false
+    property real fadeIn: 0
+    property real signatureCover: 1
+    property real bottomCover: 1
+    property string smartPage: "Lys"
+    function assignEncoder(number, kind, action) {
+        var bindings=JSON.parse(JSON.stringify(radio.stateMap.encoder_bindings))
+        var key=String(number), previous=bindings[key][kind]
+        if (kind==="rotate" && previous!==action) {
+            if ((previous==="volume" || previous==="display") && action!=="volume" && action!=="display") return
+            if (action==="volume" || action==="display") {
+                for (var i=1;i<=5;i++) if (i!==number && bindings[String(i)].rotate===action) bindings[String(i)].rotate=previous
+            }
+        }
+        bindings[key][kind]=action
+        radio.setValue("encoder_bindings",bindings)
+    }
+
+    Component.onCompleted: {
+        root.smartPage = radio.stateMap.home_pages[0]
+        if (startupVisible) { intro.start() }
+        else { display.opacity = 1 }
+        keyTarget.forceActiveFocus()
+    }
+    SequentialAnimation {
+        id: intro
+        NumberAnimation { target: root; property: "fadeIn"; from: 0; to: 1; duration: 1800; easing.type: Easing.InOutQuad }
+        PauseAnimation { duration: 300 }
+        NumberAnimation { target: root; property: "bottomCover"; to: 0; duration: 800 }
+        NumberAnimation { target: root; property: "signatureCover"; to: 0; duration: 2000; easing.type: Easing.InOutQuad }
+        PauseAnimation { duration: 1600 }
+        NumberAnimation { target: splash; property: "opacity"; to: 0; duration: 600 }
+        ScriptAction { script: { root.startupVisible = false; display.opacity = 1 } }
+    }
+    Item {
+        id: keyTarget; anchors.fill: parent; focus: true
+        Keys.onPressed: function(event) {
+            var k = event.key
+            if (k === Qt.Key_F12) root.panelVisible = !root.panelVisible
+            else if (k === Qt.Key_F5) { intro.stop(); splash.opacity=1; root.fadeIn=0; root.signatureCover=1; root.bottomCover=1; display.opacity=0; root.startupVisible=true; intro.start() }
+            else if (k === Qt.Key_Escape) root.panelVisible = false
+            else if (k === Qt.Key_F11) root.visibility = root.visibility === Window.FullScreen ? Window.Windowed : Window.FullScreen
+            else {
+                var map = {}
+                map[Qt.Key_Left]="left"; map[Qt.Key_Right]="right"; map[Qt.Key_Up]="up"; map[Qt.Key_Down]="down"; map[Qt.Key_Space]="space"
+                map[Qt.Key_Q]="q"; map[Qt.Key_A]="a"; map[Qt.Key_W]="w"; map[Qt.Key_S]="s"; map[Qt.Key_N]="n"; map[Qt.Key_P]="p"; map[Qt.Key_B]="b"; map[Qt.Key_C]="c"
+                if (map[k]) radio.command(map[k]); else return
+            }
+            event.accepted = true
+        }
+    }
+    Item {
+        id: display; objectName: "display"; anchors.fill: parent; opacity: 0
+        Behavior on opacity { NumberAnimation { duration: 450 } }
+        transform: Translate { id: modeSlide }
+        NumberAnimation { id: slideAnimation; target: modeSlide; property: "x"; to: 0; duration: 360; easing.type: Easing.OutCubic }
+        Connections { target: radio; function onModeNavigated(direction) { slideAnimation.stop(); slideAnimation.from=direction*root.width; slideAnimation.start() } }
+        Canvas {
+            id: canvas; objectName: "canvas"; anchors.fill: parent; renderTarget: Canvas.Image
+            Connections {
+                target: radio
+                function onFrameChanged() { canvas.requestPaint() }
+                function onChanged() { canvas.requestPaint() }
+                function onOverlayChanged() { canvas.requestPaint() }
+            }
+            onPaint: {
+                var ctx = getContext("2d"); ctx.reset()
+                var z = Math.min(width/1200, height/600), ox=(width-1200*z)/2, oy=(height-600*z)/2
+                ctx.fillStyle="#050403"; ctx.fillRect(0,0,width,height); ctx.translate(ox,oy); ctx.scale(z,z)
+                ctx.fillStyle="#000000";ctx.fillRect(0,0,1200,600)
+                var gold="#efbc6b", bright="#ffd580", dim="#805522", s=radio.stateMap, t=radio.phase
+                function txt(v,x,y,size,col,font,align){ctx.fillStyle=col||gold;ctx.font=(size||20)+"px "+(font||"serif");ctx.textAlign=align||"center";ctx.textBaseline="middle";ctx.fillText(String(v),x,y)}
+                function line(x1,y1,x2,y2,col,w){ctx.strokeStyle=col||dim;ctx.lineWidth=w||1;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+                function arc(cx,cy,r,a,b,col,w){ctx.beginPath();ctx.strokeStyle=col||dim;ctx.lineWidth=w||1;ctx.arc(cx,cy,r,a,b);ctx.stroke()}
+                function scale(cx,cy,r,n){arc(cx,cy,r,Math.PI,2*Math.PI,"#b57c34",1);for(var i=0;i<=n;i++){var a=Math.PI+i*Math.PI/n,l=i%6===0?13:i%3===0?9:5;line(cx+Math.cos(a)*(r-2),cy+Math.sin(a)*(r-2),cx+Math.cos(a)*(r-l),cy+Math.sin(a)*(r-l),i%6===0?bright:"#b5803c",i%6===0?1.3:.7)}}
+                function title(v){line(420,54,477,54);txt(v.toUpperCase(),600,54,15,bright,"sans-serif");line(723,54,780,54)}
+                function foot(v){txt(v.toUpperCase(),600,552,11,"#8d6a3d","sans-serif")}
+                if(s.mode===0){
+                    title("R A D I O N E T T E");scale(600,487,420,120);scale(600,487,402,120)
+                    txt(s.clock,600,305,112,bright,"sans-serif");txt(s.date,600,387,20,gold,"sans-serif");foot("Classic Edition   ·   Senja, Norway")
+                } else if(s.mode===1){
+                    title("S P E C T R U M")
+                    var vals=radio.spectrum, pk=radio.peaks, n=vals.length
+                    for(var i=0;i<n;i++){var px=150+i*900/n, bw=900/n-3;for(var k=0;k<31;k++){if(k/31<vals[i]){ctx.fillStyle=k>24?bright:k>12?"#d99b42":"#8e5b24";ctx.fillRect(px,440-k*9,bw,6)}}ctx.fillStyle=bright;ctx.fillRect(px,440-pk[i]*279,bw,2)}
+                    line(150,456,1050,456,gold,1);var labels=["20","50","100","200","500","1k","2k","5k","10k","20k"]
+                    for(var j=0;j<labels.length;j++)txt(labels[j],150+j*100,477,12,gold,"sans-serif");foot("S I M U L E R T   L Y D")
+                } else if(s.mode===2){
+                    title("N O W  P L A Y I N G");ctx.fillStyle="#16100b";ctx.fillRect(220,169,250,250);ctx.strokeStyle="#815624";ctx.strokeRect(220,169,250,250);scale(345,340,80,30);txt("R",345,275,71,gold);txt("R A D I O N E T T E",345,375,10,gold,"sans-serif")
+                    txt(s.trackInfo[0],520,222,43,bright,"sans-serif","left");txt(s.trackInfo[1],520,269,15,gold,"sans-serif","left");txt(s.trackInfo[2],520,303,15,"#9c7847","serif","left");txt(s.playing?"▶":"Ⅱ",535,374,22,bright,"sans-serif");line(575,374,990,374,"#60401f",4);line(575,374,575+415*(t%204)/204,374,bright,4);txt("3:24",990,406,12,dim,"sans-serif","right");foot("S I M U L E R T   A V S P I L L I N G")
+                } else if(s.mode===3){
+                    title("R A D I O N E T T E");var rings=[390,335,275,210];for(var j=0;j<4;j++)scale(600,500,rings[j],110-j*18)
+                    var names=["OSLO","TRONDHEIM","TROMSØ","BERGEN"];for(var j=0;j<4;j++)txt(names[j],280+j*210,140-(j===1||j===2?40:0),13,gold,"sans-serif")
+                    for(var j=0;j<4;j++)for(var i=0;i<22;i++){var a=Math.PI+(i+.5)*Math.PI/22,r=185+j*52;line(600+Math.cos(a)*r,500+Math.sin(a)*r,600+Math.cos(a)*(r+7+(i%3)*3),500+Math.sin(a)*(r+7+(i%3)*3),"#ac782f",.8)}
+                    var a=Math.PI+(.53+.12*Math.sin(t*.12))*Math.PI;line(600,500,600+Math.cos(a)*375,500+Math.sin(a)*375,bright,2);arc(600,499,45,0,Math.PI*2,gold);arc(600,499,29,0,Math.PI*2,dim);line(555,499,645,499,gold);line(600,454,600,544,gold)
+                } else if(s.mode===4){
+                    title("S T E R E O")
+                    for(var i=0;i<2;i++){var px=340+i*520;ctx.fillStyle="#20180f";ctx.fillRect(px-205,180,410,260);ctx.strokeStyle="#b1803e";ctx.lineWidth=2;ctx.strokeRect(px-205,180,410,260);scale(px,410,155,36);var level=s.playing?.25+.5*Math.abs(Math.sin(t*(i?1.4:1.7))*.7+Math.sin(t*3.3)*.3):0;var a=Math.PI+level*Math.PI;line(px,410,px+Math.cos(a)*142,410+Math.sin(a)*142,bright,2);arc(px,410,7,0,7,gold,2);txt("VU",px,320,26,gold);txt(i?"RIGHT":"LEFT",px,460,12,gold,"sans-serif")}foot("S I M U L E R T   L Y D")
+                } else if(s.mode===5){
+                    title("B A T T E R Y");txt(Number(s.voltage).toFixed(1)+" V",600,195,80,bright,"sans-serif");txt(s.charging?"CHARGING":"BATTERY POWER",600,259,14,gold,"sans-serif")
+                    var labs=["CURRENT","POWER","ESTIMATED CHARGE","ESTIMATED RUNTIME"], values=[Number(s.current).toFixed(1)+" A",(s.current*s.voltage).toFixed(1)+" W",s.estimate+" %",s.runtime===null?"—":s.runtime+" h"]
+                    for(var i=0;i<4;i++){txt(labs[i],210+i*260,350,11,dim,"sans-serif");txt(values[i],210+i*260,387,27,gold,"sans-serif")}foot("SIMULERT BATTERI  ·  ESTIMAT KREVER KALIBRERING")
+                } else if(s.mode===7){
+                    title("V Æ R S T A S J O N");txt(String(s.location).toUpperCase(),600,125,18,gold,"sans-serif")
+                    txt(Number(s.weather_temp).toFixed(1)+" °C",600,240,90,bright,"sans-serif")
+                    txt("OPPHOLDSVÆR",600,310,16,gold,"sans-serif")
+                    txt("Vind  "+Number(s.weather_wind).toFixed(1)+" m/s NV",600,377,17,gold,"sans-serif")
+                    txt("Nedbør  0 mm     ·     Lufttrykk  1012 hPa",600,417,16,gold,"sans-serif")
+                    foot("S I M U L E R T E   V Æ R D A T A")
+                } else if(s.mode===6){
+                    title("I D E N T I F I C A T I O N");txt("R A D I O N E T T E",600,150,38,bright,"sans-serif");line(380,205,460,205,gold);line(740,205,820,205,gold);txt("Classic Edition",600,205,27,gold,"serif");txt("Rebuilt by",600,272,20,gold,"serif");txt("SENJA  ·  NORWAY",600,427,14,gold,"sans-serif");txt("SERIAL NO. 001",600,462,12,gold,"sans-serif");foot("Version 0.3.0")
+                }
+                if(radio.overlay!==""){var parts=radio.overlay.split("|");ctx.fillStyle="rgba(5,4,3,.94)";ctx.fillRect(345,165,510,275);scale(600,367,150,32);txt(parts[0],600,246,14,gold,"sans-serif");txt(parts[1],600,306,48,bright,"sans-serif")}
+            }
+        }
+        Item {
+            id: smartView; objectName: "smartView"
+            visible: radio.stateMap.mode===8
+            width: Math.min(display.width,display.height*2); height: width/2; anchors.centerIn: parent
+            property real unit: width / 1200
+            Column {
+                anchors.fill: parent; anchors.margins: 35*smartView.unit; spacing: 13*smartView.unit
+                Text { width:parent.width; text:"S M A R T H J E M"; color:"#ffd580"; font.pixelSize:22*smartView.unit; horizontalAlignment:Text.AlignHCenter }
+                Text { width:parent.width; text:radio.stateMap.home.online ? "SIMULERING  ·  LOKALE DEMODATA" : "SIMULERING  ·  NETTVERK UTILGJENGELIG"; color:"#a4773d"; font.pixelSize:11*smartView.unit; horizontalAlignment:Text.AlignHCenter }
+                Row {
+                    width:parent.width; spacing:6*smartView.unit
+                    Repeater {
+                        model:radio.stateMap.home_pages
+                        delegate: Rectangle {
+                            required property string modelData
+                            objectName:"smart-tab-"+modelData
+                            width:(smartView.width-70*smartView.unit-(radio.stateMap.home_pages.length-1)*6*smartView.unit)/radio.stateMap.home_pages.length; height:45*smartView.unit
+                            color:root.smartPage===modelData?"#3a2916":"#100c08"; border.color:"#946a34"
+                            Text { anchors.centerIn:parent; text:parent.modelData; color:"#f1c77f"; font.pixelSize:15*smartView.unit }
+                            MouseArea { anchors.fill:parent; onClicked:{ if(root.smartPage==="Kamera" && parent.modelData!=="Kamera") radio.homeCommand("leave_camera",""); root.smartPage=parent.modelData } }
+                        }
+                    }
+                }
+                Item {
+                    width:parent.width; height:330*smartView.unit
+                    Column {
+                        anchors.fill:parent; anchors.margins:20*smartView.unit; spacing:16*smartView.unit
+                        Text { text:root.smartPage.toUpperCase(); color:"#ffd580"; font.pixelSize:25*smartView.unit }
+                        Text {
+                            width:parent.width; wrapMode:Text.WordWrap; color:"#e6bd78"; font.pixelSize:19*smartView.unit
+                            text: !radio.stateMap.home.online ? "Enheter er utilgjengelige. Prøv å koble til igjen." :
+                                  root.smartPage==="Lys" ? "Velg en lampe. Endringene gjelder kun simuleringen." :
+                                  root.smartPage==="Kamera" ? (radio.stateMap.home.camera_active ? "SIMULERT KAMERA  ·  "+radio.stateMap.home.camera+"
+Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
+                                  root.smartPage==="Klima" ? "INNE  "+radio.stateMap.home.indoor+" °C     UTE  "+radio.stateMap.weather_temp+" °C     FUKTIGHET  44 %" :
+                                  root.smartPage==="Energi" ? "FORBRUK NÅ  "+radio.stateMap.home.power+" kW     I DAG  12,6 kWh" :
+                                  root.smartPage==="Sensorer" ? "DØR  "+radio.stateMap.home.door+"     BEVEGELSE  Ingen bevegelse" :
+                                  "VALGT SCENE  ·  "+radio.stateMap.home.scene
+                        }
+                        Row {
+                            spacing:10*smartView.unit
+                            visible:radio.stateMap.home.online
+                            Repeater {
+                                model: root.smartPage==="Lys"?["Stue","Kjøkken","Soverom"]:root.smartPage==="Kamera"?["Inngang","Hage"]:root.smartPage==="Scener"?["Hjemme","Borte","Kveld","Natt"]:[]
+                                delegate: Rectangle {
+                                    required property string modelData
+                                    objectName:"smart-action-"+modelData
+                                    width:145*smartView.unit; height:58*smartView.unit; color:"#171008"; border.color:"#b38242"
+                                    Text { anchors.centerIn:parent; color:"#f2ce90"; font.pixelSize:15*smartView.unit; text:parent.modelData+(root.smartPage==="Lys"?(radio.stateMap.home.lights[parent.modelData]?"  ·  PÅ":"  ·  AV"):"") }
+                                    MouseArea { anchors.fill:parent; onClicked:radio.homeCommand(root.smartPage==="Lys"?"light":root.smartPage==="Kamera"?"camera":"scene",parent.modelData) }
+                                }
+                            }
+                        }
+                        Row {
+                            visible:root.smartPage==="Lys" && radio.stateMap.home.online; spacing:10*smartView.unit; height:36*smartView.unit
+                            Text { text:"LYSSTYRKE  "+radio.stateMap.home.brightness+" %"; color:"#d8ac69"; font.pixelSize:15*smartView.unit; anchors.verticalCenter:parent.verticalCenter }
+                            Slider {
+                                id: lightSlider; width:240*smartView.unit; height:parent.height; from:0;to:100;value:radio.stateMap.home.brightness
+                                onMoved:radio.homeCommand("brightness",value)
+                                background: Rectangle { x:lightSlider.leftPadding; y:lightSlider.topPadding+lightSlider.availableHeight/2-1; width:lightSlider.availableWidth; height:2; color:"#6e4b24" }
+                                handle: Rectangle { x:lightSlider.leftPadding+lightSlider.visualPosition*(lightSlider.availableWidth-width); y:lightSlider.topPadding+lightSlider.availableHeight/2-height/2; width:10*smartView.unit; height:20*smartView.unit; color:"#ffd580" }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Rectangle {
+            z: 5; visible:radio.stateMap.mode===8 && radio.overlay!==""
+            width:Math.min(display.width*.43,520); height:Math.min(display.height*.44,265)
+            anchors.centerIn:parent; color:"#050403"; border.color:"#805522"
+            Column { anchors.centerIn:parent; spacing:20
+                Text { anchors.horizontalCenter:parent.horizontalCenter; text:radio.overlay.split("|")[0]; color:"#d69b42"; font.pixelSize:16 }
+                Text { anchors.horizontalCenter:parent.horizontalCenter; text:radio.overlay.split("|")[1]||""; color:"#ffd580"; font.pixelSize:42 }
+            }
+        }
+    }
+    Item {
+        width: Math.min(root.width,root.height*2); height: width/2; anchors.centerIn: parent; visible: !root.startupVisible && radio.stateMap.mode===6 && radio.overlay===""
+        Image { source:"../assets/signature.png"; x:parent.width*.25; y:parent.height*.48; width:parent.width*.5; height:parent.height*.2; fillMode:Image.PreserveAspectFit; smooth:true; mipmap:true }
+    }
+    Rectangle {
+        z: 10; anchors.fill: parent; color: "black"; visible: !root.startupVisible
+        opacity: Math.max(0, 1 - Math.min(radio.stateMap.brightness, radio.stateMap.night_mode ? 35 : 100, radio.stateMap.auto_brightness ? Math.max(10, radio.stateMap.light) : 100) / 100)
+        Behavior on opacity { NumberAnimation { duration: 600 } }
+    }
+    Item {
+        id: splash; anchors.fill: parent; visible: root.startupVisible
+        // This is the supplied artwork, preserving its actual signature and lettering.
+        Image { id: reference; anchors.fill: parent; source: "../assets/startup.png"; fillMode: Image.PreserveAspectFit; opacity: root.fadeIn; smooth: true; mipmap: true }
+        // Black masks reveal the lower inscription and signature in the reference image.
+        Item {
+            width: Math.min(root.width,root.height*1881/836); height: width*836/1881
+            anchors.centerIn: parent; clip: true
+            Rectangle { x:0; y:parent.height*.49; width:parent.width; height:parent.height*.19; color:"black"; opacity:root.bottomCover }
+            Rectangle { x:parent.width*(1-root.signatureCover); y:parent.height*.64; width:parent.width*root.signatureCover; height:parent.height*.30; color:"black" }
+        }
+    }
+    Rectangle {
+        id: panel; visible: root.panelVisible; z: 20
+        anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.margins: 18
+        width: Math.min(320,root.width*.46); color: "#19110c"; border.color: "#805522"; border.width: 1
+        ScrollView { anchors.fill: parent; anchors.margins: 20; clip: true
+            Column {
+                width: panel.width-50; spacing: 12
+                Row { spacing: 100; Label { text:"S I M U L A T O R"; color:"#ffd580"; font.pixelSize:14 } Button { text:"×"; onClicked:{root.panelVisible=false;keyTarget.forceActiveFocus()} } }
+                Label { text:"Development controls"; color:"#b58c58" }
+                Repeater {
+                    model: [
+                        {name:"Battery voltage", key:"voltage", min:20, max:29, step:.1, unit:" V"},
+                        {name:"Current consumption", key:"current", min:0, max:5, step:.1, unit:" A"},
+                        {name:"Ambient light", key:"light", min:0, max:100, step:1, unit:" %"},
+                        {name:"Temperature", key:"temperature", min:10, max:90, step:1, unit:" °C"}
+                    ]
+                    delegate: Column {
+                        required property var modelData; width: parent.width; spacing: 2
+                        Label { text: parent.modelData.name + "    " + Number(radio.stateMap[parent.modelData.key]).toFixed(parent.modelData.step<1?1:0)+parent.modelData.unit; color:"#eac48a" }
+                        Slider { width:parent.width; from:parent.modelData.min; to:parent.modelData.max; stepSize:parent.modelData.step; value:radio.stateMap[parent.modelData.key]; onMoved:radio.setValue(parent.modelData.key,value) }
+                    }
+                }
+                CheckBox { text:"Charging"; checked:radio.stateMap.charging; onToggled:radio.setValue("charging",checked); palette.windowText:"#eac48a" }
+                CheckBox { text:"Bluetooth connected"; checked:radio.stateMap.connected; onToggled:radio.setValue("connected",checked); palette.windowText:"#eac48a" }
+                Label { text:"Display mode"; color:"#eac48a" }
+                ComboBox { width:parent.width; model:["Clock","Spectrum","Now playing","Radio scale","VU meters","Battery","System","Weather","Smart home"]; currentIndex:radio.stateMap.mode; onActivated:radio.setValue("mode",currentIndex) }
+                Label { text:"Spectrum bands"; color:"#eac48a" }
+                ComboBox { width:parent.width; model:["32","48","64"]; currentIndex:radio.stateMap.bands===32?0:radio.stateMap.bands===48?1:2; onActivated:radio.setValue("bands",Number(currentText)) }
+                Label { text:"Aktive smarthjemfunksjoner"; color:"#ffd580" }
+                Repeater {
+                    model:["Lys","Kamera","Klima","Energi","Sensorer","Scener"]
+                    delegate: CheckBox {
+                        required property string modelData; text:modelData
+                        checked:radio.stateMap.home_pages.indexOf(modelData)>=0; palette.windowText:"#eac48a"
+                        onClicked: {
+                            var pages=radio.stateMap.home_pages.slice(); var at=pages.indexOf(modelData)
+                            if (checked && at<0) pages.push(modelData)
+                            else if (!checked && at>=0) pages.splice(at,1)
+                            if (pages.length) {
+                                radio.setValue("home_pages",pages)
+                                if (pages.indexOf(root.smartPage)<0) root.smartPage=pages[0]
+                            } else checked=true
+                        }
+                    }
+                }
+                Label { text:"Fem simulerte encodere"; color:"#ffd580" }
+                Repeater {
+                    model:5
+                    delegate: Column {
+                        required property int index; width:parent.width
+                        Label { text:"ENCODER "+(parent.index+1); color:"#d8ac69" }
+                        Row {
+                            spacing:4
+                            Button { width:(parent.parent.width-12)/4; text:"−"; onClicked:radio.encoderEvent(parent.parent.index+1,"rotate",-1) }
+                            Button { width:(parent.parent.width-12)/4; text:"+"; onClicked:radio.encoderEvent(parent.parent.index+1,"rotate",1) }
+                            Button { width:(parent.parent.width-12)/4; text:"Kort"; onClicked:radio.encoderEvent(parent.parent.index+1,"short",0) }
+                            Button { width:(parent.parent.width-12)/4; text:"Langt"; onClicked:radio.encoderEvent(parent.parent.index+1,"long",0) }
+                        }
+                        Label { text:"Rotasjon"; color:"#b58c58" }
+                        ComboBox {
+                            width:parent.width
+                            model:["none","volume","bass","treble","display","media"]
+                            currentIndex:Math.max(0,model.indexOf(radio.stateMap.encoder_bindings[String(parent.index+1)].rotate))
+                            onActivated:root.assignEncoder(parent.index+1,"rotate",currentText)
+                        }
+                        Label { text:"Kort / langt trykk"; color:"#b58c58" }
+                        Row {
+                            width:parent.width; spacing:4
+                            ComboBox {
+                                width:(parent.width-4)/2
+                                model:["none","play_pause","reset_bass","reset_treble"]
+                                currentIndex:Math.max(0,model.indexOf(radio.stateMap.encoder_bindings[String(parent.parent.index+1)].short))
+                                onActivated:root.assignEncoder(parent.parent.index+1,"short",currentText)
+                            }
+                            ComboBox {
+                                width:(parent.width-4)/2
+                                model:["none","play_pause","reset_bass","reset_treble"]
+                                currentIndex:Math.max(0,model.indexOf(radio.stateMap.encoder_bindings[String(parent.parent.index+1)].long))
+                                onActivated:root.assignEncoder(parent.parent.index+1,"long",currentText)
+                            }
+                        }
+                    }
+                }
+                CheckBox { text:"Simulert nettverk tilgjengelig"; checked:radio.stateMap.home.online; onToggled:radio.homeCommand("network",checked); palette.windowText:"#eac48a" }
+                Label { text:"Aktive skjermbilder"; color:"#ffd580" }
+                Repeater {
+                    model:["Clock","Spectrum","Now playing","Radio scale","VU meters","Battery","System","Weather","Smart home"]
+                    delegate: CheckBox {
+                        required property int index; required property string modelData
+                        text:modelData; checked:radio.stateMap.enabled_modes.indexOf(index)>=0; palette.windowText:"#eac48a"
+                        onClicked: {
+                            var modes=radio.stateMap.enabled_modes.slice(); var at=modes.indexOf(index)
+                            if (checked && at<0) modes.push(index)
+                            else if (!checked && at>=0) modes.splice(at,1)
+                            if (modes.length) radio.setValue("enabled_modes",modes)
+                            else checked=true
+                        }
+                    }
+                }
+                Label { text:"Lysstyrke (simulert skjerm)"; color:"#eac48a" }
+                Slider { width:parent.width; from:5; to:100; value:radio.stateMap.brightness; onMoved:radio.setValue("brightness",value) }
+                CheckBox { text:"Automatisk lysstyrke"; checked:radio.stateMap.auto_brightness; onToggled:radio.setValue("auto_brightness",checked); palette.windowText:"#eac48a" }
+                CheckBox { text:"Nattmodus"; checked:radio.stateMap.night_mode; onToggled:radio.setValue("night_mode",checked); palette.windowText:"#eac48a" }
+                Label { text:"Retur til standardskjerm (sekunder)"; color:"#eac48a" }
+                SpinBox { from:0; to:3600; stepSize:30; value:radio.stateMap.standby_seconds; onValueModified:radio.setValue("standby_seconds",value) }
+                Label { text:"Standardskjerm"; color:"#eac48a" }
+                ComboBox { width:parent.width; model:["Clock","Spectrum","Now playing","Radio scale","VU meters","Battery","System","Weather","Smart home"]; currentIndex:radio.stateMap.default_mode; onActivated:radio.setValue("default_mode",currentIndex) }
+                Label { text:"Simulerte vær- og sensordata"; color:"#ffd580" }
+                Label { text:"Sted"; color:"#eac48a" }
+                TextField { width:parent.width; text:radio.stateMap.location; onEditingFinished:radio.setValue("location",text) }
+                Label { text:"Vind  "+Number(radio.stateMap.weather_wind).toFixed(1)+" m/s"; color:"#eac48a" }
+                Slider { width:parent.width; from:0; to:40; stepSize:.1; value:radio.stateMap.weather_wind; onMoved:radio.setValue("weather_wind",value) }
+                Label { text:"Utetemperatur  "+Number(radio.stateMap.weather_temp).toFixed(1)+" °C"; color:"#eac48a" }
+                Slider { width:parent.width; from:-30; to:40; stepSize:.1; value:radio.stateMap.weather_temp; onMoved:radio.setValue("weather_temp",value) }
+                Label { text:"Innetemperatur  "+Number(radio.stateMap.home.indoor).toFixed(1)+" °C"; color:"#eac48a" }
+                Slider { width:parent.width; from:-10; to:40; stepSize:.1; value:radio.stateMap.home.indoor; onMoved:radio.homeCommand("simulate_indoor",value) }
+                Label { text:"Strømforbruk  "+Number(radio.stateMap.home.power).toFixed(1)+" kW"; color:"#eac48a" }
+                Slider { width:parent.width; from:0; to:10; stepSize:.1; value:radio.stateMap.home.power; onMoved:radio.homeCommand("simulate_power",value) }
+                CheckBox { text:"Simulert dør åpen"; checked:radio.stateMap.home.door==="Åpen"; onToggled:radio.homeCommand("simulate_door",checked); palette.windowText:"#eac48a" }
+                Label { width:parent.width; wrapMode:Text.Wrap; text:"All readings and audio activity are simulated. Battery estimates require calibration."; color:"#ab8553" }
+            }
+        }
+    }
+}

@@ -1,0 +1,15 @@
+{
+  "status": "example-only-not-loaded",
+  "platform": "raspberry-pi-5",
+  "display": {"width": null, "height": null, "fullscreen": true},
+  "encoders": [
+    {"id": 1, "pin_a": null, "pin_b": null, "button_pin": null},
+    {"id": 2, "pin_a": null, "pin_b": null, "button_pin": null},
+    {"id": 3, "pin_a": null, "pin_b": null, "button_pin": null},
+    {"id": 4, "pin_a": null, "pin_b": null, "button_pin": null},
+    {"id": 5, "pin_a": null, "pin_b": null, "button_pin": null}
+  ],
+  "status_led_pin": null,
+  "audio_output": "i2s",
+  "amplifier": "WONDOM JAB6"
+}

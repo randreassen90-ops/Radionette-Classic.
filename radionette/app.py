@@ -1,0 +1,289 @@
+"""Qt bridge and application entry point."""
+import argparse
+import math
+import os
+import sys
+import time
+from pathlib import Path
+
+from PySide6.QtCore import QObject, Property, QTimer, Signal, Slot, QUrl
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtQml import QQmlApplicationEngine, QJSValue
+from PySide6.QtQuick import QQuickWindow
+
+from .model import MODES, TRACKS, Settings, charge_estimate, clamp, demo_spectrum, oslo_clock
+from .encoders import EncoderRouter, DEFAULT_BINDINGS
+from .smarthome import SimulatedHome
+
+ROOT = Path(__file__).resolve().parent.parent
+
+class Radio(QObject):
+    changed = Signal()
+    frameChanged = Signal()
+    overlayChanged = Signal()
+    modeNavigated = Signal(int)
+
+    def __init__(self, store):
+        super().__init__()
+        self.store, self.state = store, store.load()
+        self.home = SimulatedHome()
+        self.encoders = EncoderRouter(self.encoder_action, self.state.get("encoder_bindings") or DEFAULT_BINDINGS)
+        self.started = time.monotonic()
+        self.last_activity = self.started
+        self.idle_applied = False
+        self.elapsed = 0
+        self._overlay = ""
+        self._until = 0
+        self._spectrum = [0.] * self.state["bands"]
+        self._peaks = [0.] * self.state["bands"]
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self.tick)
+        self.timer.start(50)
+
+    @Property("QVariantMap", notify=changed)
+    def stateMap(self):
+        result = dict(self.state)
+        result["modeName"] = MODES[result["mode"]]
+        result["home"] = self.home.snapshot()
+        result["encoder_bindings"] = self.encoders.bindings
+        result["trackInfo"] = list(TRACKS[result["track"] % len(TRACKS)])
+        result["estimate"] = charge_estimate(result["voltage"])
+        result["runtime"] = round(7.2 * result["estimate"] / 100 / result["current"], 1) if result["current"] > .05 else None
+        result["clock"], result["date"] = oslo_clock()
+        return result
+
+    @Property("QVariantList", notify=frameChanged)
+    def spectrum(self):
+        return self._spectrum
+
+    @Property("QVariantList", notify=frameChanged)
+    def peaks(self):
+        return self._peaks
+
+    @Property(float, notify=frameChanged)
+    def phase(self):
+        return self.elapsed
+
+    @Property(str, notify=overlayChanged)
+    def overlay(self):
+        return self._overlay
+
+    @Slot()
+    def tick(self):
+        self.elapsed = time.monotonic() - self.started
+        timeout = self.state["standby_seconds"]
+        if timeout and not self.idle_applied and time.monotonic() - self.last_activity >= timeout:
+            self.idle_applied = True
+            target_mode = self.state["default_mode"]
+            if target_mode in self.state["enabled_modes"] and self.state["mode"] != target_mode:
+                self.setValue("mode", target_mode)
+                self.modeNavigated.emit(1)
+        target = demo_spectrum(self.elapsed, self.state["bands"], self.state["playing"])
+        if len(target) != len(self._spectrum):
+            self._spectrum, self._peaks = [0.] * len(target), [0.] * len(target)
+        for i, v in enumerate(target):
+            self._spectrum[i] += (v - self._spectrum[i]) * (.55 if v > self._spectrum[i] else .16)
+            self._peaks[i] = max(self._spectrum[i], self._peaks[i] - .007)
+        if self._overlay and time.monotonic() > self._until:
+            self._overlay = ""
+            self.overlayChanged.emit()
+        self.frameChanged.emit()
+
+    def flash(self, title, value):
+        self._overlay = title.upper() + "|" + str(value)
+        self._until = time.monotonic() + 3
+        self.overlayChanged.emit()
+
+    @Slot(str, "QVariant")
+    def setValue(self, key, value):
+        if isinstance(value, QJSValue):
+            value = value.toVariant()
+        limits = {"mode": (0, len(MODES)-1), "brightness": (5, 100), "standby_seconds": (0, 3600), "default_mode": (0, len(MODES)-1), "weather_temp": (-50., 50.), "weather_wind": (0., 80.), "volume": (0, 100), "bass": (-10, 10), "treble": (-10, 10), "voltage": (20., 29.), "current": (0., 5.), "light": (0, 100), "temperature": (10, 90), "track": (0, 2)}
+        if key in limits:
+            value = clamp(float(value), *limits[key])
+            if key not in ("voltage", "current", "weather_temp", "weather_wind"):
+                value = int(value)
+        elif key in ("charging", "connected", "playing", "night_mode", "auto_brightness"):
+            value = bool(value)
+        elif key == "enabled_modes":
+            value = sorted(set(int(v) for v in value if isinstance(v, (int, float)) and 0 <= int(v) < len(MODES)))
+            if not value:
+                return
+        elif key == "home_pages":
+            allowed = ("Lys", "Kamera", "Klima", "Energi", "Sensorer", "Scener")
+            value = [v for v in allowed if v in value]
+            if not value:
+                return
+            if "Kamera" not in value:
+                self.home.close()
+        elif key == "encoder_bindings":
+            if not isinstance(value, dict):
+                return
+            value = {str(k): dict(v) for k, v in value.items() if str(k) in ("1","2","3","4","5") and isinstance(v, dict)}
+            rotates = [binding.get("rotate") for binding in value.values()]
+            if rotates.count("volume") != 1 or rotates.count("display") != 1:
+                return
+            self.encoders.bindings = value
+        elif key in ("location", "language"):
+            value = str(value)[:80]
+            if key == "language" and value not in ("no", "en"):
+                return
+        elif key == "bands":
+            value = int(value)
+            if value not in (32, 48, 64):
+                return
+        else:
+            return
+        old_mode = self.state["mode"]
+        if key == "mode" and value not in self.state["enabled_modes"]:
+            return
+        if key == "mode" and old_mode == 8 and value != 8:
+            self.home.close()
+        self.state[key] = value
+        if key == "enabled_modes" and self.state["mode"] not in value:
+            self.state["mode"] = value[0]
+        self.store.save(self.state)
+        self.changed.emit()
+
+    @Slot(int, str, int)
+    def encoderEvent(self, number, kind, delta):
+        self.activity()
+        if kind == "rotate":
+            self.encoders.rotate(number, delta)
+        elif kind in ("short", "long"):
+            self.encoders.press(number, kind)
+
+    def encoder_action(self, action, delta):
+        if action in ("volume", "bass", "treble"):
+            self.setValue(action, self.state[action] + delta * (2 if action == "volume" else 1))
+            self.flash(action, str(self.state[action]) + ("%" if action == "volume" else " dB"))
+        elif action == "display":
+            direction = 1 if delta > 0 else -1
+            for _ in range(abs(delta)):
+                self.navigate(direction)
+        elif action == "media":
+            self.command("n" if delta > 0 else "p")
+        elif action == "play_pause":
+            self.command("space")
+        elif action in ("reset_bass", "reset_treble"):
+            self.setValue(action.split("_")[1], 0)
+
+    def navigate(self, direction):
+        modes = self.state["enabled_modes"]
+        index = modes.index(self.state["mode"]) if self.state["mode"] in modes else 0
+        target = modes[(index + direction) % len(modes)]
+        if target != self.state["mode"]:
+            self.setValue("mode", target)
+            self.modeNavigated.emit(direction)
+
+    @Slot(str, "QVariant")
+    def homeCommand(self, action, value):
+        self.activity()
+        self.home.command(action, value)
+        self.changed.emit()
+
+    @Slot()
+    def activity(self):
+        self.last_activity = time.monotonic()
+        self.idle_applied = False
+
+    @Slot(str)
+    def command(self, key):
+        self.activity()
+        s = self.state
+        if key in ("left", "right"):
+            self.setValue("volume", s["volume"] + (2 if key == "right" else -2))
+            self.flash("Volume", f'{s["volume"]}%')
+        elif key in ("q", "a", "w", "s"):
+            control = "bass" if key in ("q", "a") else "treble"
+            self.setValue(control, s[control] + (1 if key in ("q", "w") else -1))
+            self.flash(control, f'{s[control]:+d} dB')
+        elif key in ("up", "down"):
+            self.navigate(1 if key == "down" else -1)
+        elif key == "space":
+            self.setValue("playing", not s["playing"])
+            self.flash("Playback", "Playing" if s["playing"] else "Paused")
+        elif key in ("n", "p"):
+            self.setValue("track", (s["track"] + (1 if key == "n" else -1)) % len(TRACKS))
+            self.setValue("mode", 2)
+        elif key in ("b", "c"):
+            control = "connected" if key == "b" else "charging"
+            self.setValue(control, not s[control])
+            self.flash("Bluetooth" if key == "b" else "Charging", "On" if s[control] else "Off")
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--skip-startup", action="store_true")
+    parser.add_argument("--smoke-test", action="store_true")
+    parser.add_argument("--screenshot")
+    parser.add_argument("--capture-delay", type=int, default=1800)
+    parser.add_argument("--capture-all", help="Directory for screenshot QA")
+    parser.add_argument("--window-size", default="1200x650")
+    args = parser.parse_args()
+    app = QGuiApplication(sys.argv[:1])
+    app.setApplicationName("Radionette Classic Edition")
+    data_dir = Path(os.environ.get("APPDATA", Path.home())) / "Radionette"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    store = Settings(data_dir / "settings.sqlite3")
+    radio = Radio(store)
+    engine = QQmlApplicationEngine()
+    engine.rootContext().setContextProperty("radio", radio)
+    engine.rootContext().setContextProperty("skipStartup", args.skip_startup or args.smoke_test)
+    engine.load(QUrl.fromLocalFile(str(ROOT / "qml" / "Main.qml")))
+    if not engine.rootObjects():
+        store.close()
+        return 1
+    window = engine.rootObjects()[0]
+    try:
+        width, height = (int(v) for v in args.window_size.lower().split("x"))
+        window.resize(width, height)
+    except (ValueError, TypeError):
+        print("Expected --window-size WIDTHxHEIGHT", file=sys.stderr)
+        store.close()
+        return 2
+    if args.capture_all:
+        directory = Path(args.capture_all)
+        directory.mkdir(parents=True, exist_ok=True)
+        radio.timer.stop()
+        index = [0]
+        def capture_next():
+            n = index[0]
+            if n == len(MODES):
+                app.quit()
+                return
+            radio.state["mode"] = n
+            radio.elapsed = 2.0
+            radio._spectrum = demo_spectrum(2.0, radio.state["bands"])
+            radio._peaks = radio._spectrum.copy()
+            radio.changed.emit()
+            radio.frameChanged.emit()
+            def save_one():
+                image = window.grabWindow()
+                path = directory / (str(n) + "-" + MODES[n].lower().replace(" ", "-") + ".png")
+                if image.isNull() or not image.save(str(path)):
+                    print("Screenshot capture failed:", path, file=sys.stderr)
+                    app.exit(2)
+                    return
+                print("Saved", path)
+                index[0] += 1
+                QTimer.singleShot(200, capture_next)
+            QTimer.singleShot(350, save_one)
+        QTimer.singleShot(1000, capture_next)
+    elif args.screenshot:
+        def capture():
+            image = window.grabWindow()
+            if image.isNull() or not image.save(args.screenshot):
+                print("Screenshot capture failed", file=sys.stderr)
+                app.exit(2)
+            else:
+                print("Screenshot saved:", args.screenshot)
+                app.quit()
+        QTimer.singleShot(args.capture_delay, capture)
+    elif args.smoke_test:
+        QTimer.singleShot(1500, app.quit)
+    result = app.exec()
+    store.close()
+    return result
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,16 @@
+# Example only. Review user, paths, graphics session and shutdown behavior on the Pi.
+# It is not installed or enabled by the Windows prototype.
+[Unit]
+Description=Radionette Classic Edition
+After=graphical-session.target
+
+[Service]
+Type=simple
+User=radionette
+WorkingDirectory=/opt/radionette
+ExecStart=/opt/radionette/.venv/bin/python -m radionette.app
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

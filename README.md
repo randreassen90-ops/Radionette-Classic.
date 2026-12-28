@@ -1,0 +1,58 @@
+# Radionette Classic Edition
+
+A Windows development prototype for Robert Andreassen's restored Radionette. The primary application is Python/PySide6/Qt Quick. It runs offline after its dependencies are installed and does not require radio hardware.
+
+## Videreutvikling 0.3 – status
+
+Åpne programmet ved å dobbeltklikke `run-windows.bat`. De eksisterende radio- og oppstartsskjermene er beholdt. Pil opp/ned blar sirkulært gjennom ni skjermbilder; neste visning glir inn horisontalt. Volum er tilgjengelig med venstre/høyre også i smarthjemmet.
+
+Trykk **F12** for Windows-simulatoren. Rull ned til «Fem simulerte encodere» for å prøve rotasjon og korte/lange trykk og velge funksjoner. Utgangspunktet er encoder 1 volum, 2 bass, 3 diskant, 4 skjermvalg og 5 mediekontroll. Dette er endringsbare simuleringsvalg, ikke en fastlagt GPIO-fordeling. Endring av volum- eller skjermencoderen bytter plass med den tidligere funksjonen, slik at begge fortsatt er dedikerte. Panelet kan også aktivere/deaktivere skjermbilder og smarthjemsider, simulere nettverksfeil, endre vær og sensorer, og stille lysstyrke, nattmodus og automatisk retur til en standardskjerm. Null sekunder slår automatisk retur av.
+
+Smarthjemsiden betjenes med mus eller berøring og inneholder simulerte lamper, lysstyrke, kameravalg, klima, energi, sensorer og scener. Kameraet er en tydelig merket plassholder, ikke video. Simulert kameratilstand avsluttes når kamerasiden eller smarthjemskjermen forlates. Værskjermen viser simulerte verdier; sted og enkelte verdier kan endres i F12-panelet. Klassiske skjermbilder har ingen berøringsnavigasjon; F12-panelet er et utviklerunntak.
+
+**Dette er ikke ferdig maskinvareintegrasjon.** Det finnes foreløpig ingen Home Assistant-klient, nettverkstilkobling, tilgangsnøkkellagring, automatisk gjenoppkobling, Hue- eller Tapo-støtte, ekte kameravideo, strømpriser, historikk, værkilde eller termostatstyring. Smarthjemleverandøren er et utskiftbart grensesnitt med bare lokal simulator; radioen bruker ikke nettverket. Fysiske GPIO-drivere, lysdiode, skjermens faktiske baklys, I²S, JAB6, Bluetooth, Spotify, AUX, lydutgang og kontrollert avslutning er ikke implementert eller testet. Ingen DSP-parametere styres. Lysstyrken i simulatoren er et grafisk overlegg. Raspberry Pi er ikke testet; `config/hardware.example.json` og `deploy/radionette.service.example` er dokumentasjonseksempler som ikke lastes eller installeres.
+
+Nye valg lagres i den eksisterende SQLite-databasen uten å slette ukjente eller tidligere lagrede verdier. Gjenopprettingspunktet og gjennomgangen er beskrevet i `EXISTING_REVIEW.md`. Første versjon av signaturanimasjonen er fremdeles et bildeavsløringsfilter, ikke vektorstreker.
+
+## Run on this Windows PC
+
+Double-click [run-windows.bat](run-windows.bat), or run:
+
+```powershell
+.\.venv\Scripts\python.exe -m radionette.app
+```
+
+The project-local environment on this machine uses the installed Codex Python runtime; recreate it if that runtime is removed or moved.
+
+## Set up on another Windows PC
+
+Install Python 3.12 (64-bit) from python.org, then from this directory:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\run-windows.bat
+```
+
+To prepare for travel, on a connected machine of the same OS, architecture and Python version, run `py -3.12 -m pip download -r requirements.txt -d wheelhouse`. Transfer the wheelhouse and install with `.\.venv\Scripts\python.exe -m pip install --no-index --find-links wheelhouse -r requirements.txt`. Keep a copy of the matching Python installer as well. No background downloads or automatic updates are performed by the app.
+
+## Controls
+
+Up/Down change display; Left/Right change volume; Q/A bass; W/S treble; Space play/pause; N/P next/previous; B Bluetooth simulation; C charging simulation; F11 fullscreen; F12 opens the developer simulator; Escape closes it; F5 replays the startup. The simulator panel also allows mouse adjustment of battery, current, ambient light, temperature, charging, Bluetooth state and band count. Settings are stored in SQLite at `%APPDATA%\Radionette\settings.sqlite3`.
+
+## Testing and visual review
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
+.\capture-windows.bat
+```
+
+The capture script generates screenshots of all nine screens at 16:9 and 8:3 aspect ratios, plus the startup. The command supports `--window-size WIDTHxHEIGHT`, `--capture-all DIRECTORY`, `--skip-startup`, and `--screenshot FILE --capture-delay MILLISECONDS`.
+
+## Current scope and limitations
+
+The startup uses the supplied reference artwork, preserving its signature and proportions; the system screen reuses a transparent raster extraction of that signature. Its reveal is a left-to-right image mask, **not** a true stroke-by-stroke vector animation. A hand-traced vector and independently animated logo, scale and lettering are still needed. The other screens are original Qt renderings inspired by the reference, not exact reproductions. Typography depends on locally installed system fonts; licensed portable fonts have not yet been bundled. The clock is not as thin as the approved illustration. Album artwork is a placeholder. Screen changes do not yet crossfade.
+
+The spectrum is an FFT of generated test tones, not captured sound. VU meters, tracks, transport, charging, Bluetooth and sensor readings are simulated. Volume and tone controls change UI settings only; no audio output or hardware is controlled. Battery percentage and runtime are illustrative estimates, not calibrated or suitable for safety decisions. Automatic media-driven switching, physical controls, real audio analysis, Bluetooth, Spotify, and Raspberry Pi deployment remain future work.
+
+The legacy browser files remain for comparison; they are not the primary application.

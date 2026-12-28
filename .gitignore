@@ -1,0 +1,13 @@
+__pycache__/
+.venv/
+node_modules/
+*.log
+.env
+wheelhouse/
+*.pyc
+backups/
+Bilder/
+screenshots/
+*.sqlite
+*.sqlite3
+*.db
