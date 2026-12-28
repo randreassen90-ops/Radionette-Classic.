@@ -1,0 +1,8 @@
+# MANUAL, EXPERIMENTAL EXAMPLE ONLY. Nothing reads or installs this file.
+# Raspberry Pi OS: after verifying the installed overlay and JAB6 wiring,
+# add the following line once to /boot/firmware/config.txt, then reboot:
+# dtoverlay=hifiberry-dac
+# This is the Pi's existing PCM5102A/HiFiBerry sound-card overlay used as
+# an experimental generic I2S clock-producer output. It is NOT a JAB6 driver.
+# The ALSA name may say HiFiBerry even when no HiFiBerry hardware exists.
+# Remove the line and reboot to undo. Do not set a system-wide audio default.

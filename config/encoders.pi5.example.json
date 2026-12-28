@@ -1,0 +1,9 @@
+{
+  "encoders": [
+    {"id": 1, "pin_a": 17, "pin_b": 27, "button_pin": 22, "reverse": false, "steps_per_event": 1},
+    {"id": 2, "pin_a": 23, "pin_b": 24, "button_pin": 25, "reverse": false, "steps_per_event": 1},
+    {"id": 3, "pin_a": 5, "pin_b": 6, "button_pin": 13, "reverse": false, "steps_per_event": 1},
+    {"id": 4, "pin_a": 16, "pin_b": 26, "button_pin": 4, "reverse": false, "steps_per_event": 1},
+    {"id": 5, "pin_a": 7, "pin_b": 8, "button_pin": 9, "reverse": false, "steps_per_event": 1}
+  ]
+}

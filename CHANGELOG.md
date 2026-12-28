@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0
+
+- La til valgfri Raspberry Pi 5 GPIO-driver for fem encodere, eksplisitt konfigurasjon og separat inngangstest.
+- Forberedte et manuelt, eksperimentelt I²S-testoppsett og en lav testtone som ikke spilles av automatisk.
+- Testet GPIO med simulerte pinner og oppdaterte manualen. Fysisk Pi, JAB6, lyd og strømstyring er ikke testet.
+
 ## 0.6.0
 
 - Forberedte styring av Home Assistant-lys, grupperte lys og scener, inkludert lysstyrke og farge der enheten støtter det.

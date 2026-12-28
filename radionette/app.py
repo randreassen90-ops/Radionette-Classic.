@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 
-from PySide6.QtCore import QObject, Property, QTimer, Signal, Slot, QUrl
+from PySide6.QtCore import QObject, Property, QTimer, Signal, Slot, QUrl, Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine, QJSValue
 from PySide6.QtQuick import QQuickWindow
@@ -189,6 +189,11 @@ class Radio(QObject):
         elif kind in ("short", "long"):
             self.encoders.press(number, kind)
 
+    @Slot(int, bool, float)
+    def physicalButton(self, number, down, timestamp):
+        self.activity()
+        self.encoders.button_edge(number, down, timestamp)
+
     def encoder_action(self, action, delta):
         if action in ("volume", "bass", "treble"):
             self.setValue(action, self.state[action] + delta * (2 if action == "volume" else 1))
@@ -249,6 +254,15 @@ class Radio(QObject):
             self.setValue(control, not s[control])
             self.flash("Bluetooth" if key == "b" else "Charging", "On" if s[control] else "Off")
 
+class GpioBridge(QObject):
+    rotated = Signal(int, str, int)
+    button = Signal(int, bool, float)
+
+    def __init__(self, radio):
+        super().__init__(radio)
+        self.rotated.connect(radio.encoderEvent, Qt.ConnectionType.QueuedConnection)
+        self.button.connect(radio.physicalButton, Qt.ConnectionType.QueuedConnection)
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--skip-startup", action="store_true")
@@ -257,6 +271,7 @@ def main():
     parser.add_argument("--capture-delay", type=int, default=1800)
     parser.add_argument("--capture-all", help="Directory for screenshot QA")
     parser.add_argument("--window-size", default="1200x650")
+    parser.add_argument("--gpio-config", help="Opt in to Pi 5 encoders using this JSON pin configuration")
     args = parser.parse_args()
     app = QGuiApplication(sys.argv[:1])
     app.setApplicationName("Radionette Classic Edition")
@@ -280,6 +295,20 @@ def main():
         print("Expected --window-size WIDTHxHEIGHT", file=sys.stderr)
         store.close()
         return 2
+    gpio_adapter = None
+    if args.gpio_config:
+        try:
+            from .pi_gpio import PiEncoderAdapter, load_config
+            bridge = GpioBridge(radio)
+            gpio_adapter = PiEncoderAdapter(load_config(args.gpio_config),
+                lambda number, delta: bridge.rotated.emit(number, "rotate", delta), bridge.button.emit)
+            gpio_adapter.start()
+            app.aboutToQuit.connect(gpio_adapter.close)
+            print("Pi 5 GPIO-encodere aktivert.", file=sys.stderr)
+        except (OSError, ImportError, RuntimeError, ValueError) as exc:
+            print(f"Kunne ikke starte GPIO-encodere: {exc}", file=sys.stderr)
+            store.close()
+            return 2
     if args.capture_all:
         directory = Path(args.capture_all)
         directory.mkdir(parents=True, exist_ok=True)

@@ -31,7 +31,7 @@ im,d=base("Bourns PEC11R - prinsipp for én encoder", "Funksjonsskjema, ikke fys
 box(d,(75,175,690,700),"BOURNS PEC11R-4215F-S0024","Passiv encoder med separat trykk")
 box(d,(910,175,1525,700),"RASPBERRY PI 5","Eksempel: encoder 1 / volum")
 for y,l,r,c in [(300,"A - kanal A","GPIO17 / fysisk 11","#ba7120"),(380,"B - kanal B","GPIO27 / fysisk 13","#437d80"),(460,"C - felles","GND / fysisk 6","#2b2b2b"),(540,"Trykk - kontakt 1","GPIO22 / fysisk 15","#8d558f"),(620,"Trykk - kontakt 2","GND / fysisk 6","#2b2b2b")]: line(d,y,l,r,c)
-d.text((80,760),"GPIO settes som innganger med pull-up til 3,3 V i framtidig driver.",fill=ink,font=font(26,True))
+d.text((80,760),"GPIO settes som innganger med pull-up til 3,3 V når driveren aktiveres.",fill=ink,font=font(25,True))
 d.text((80,805),"Felles jord kan fordeles via separat koblingspunkt. Ingen tilkobling til 5 V.",fill=ink,font=font(23))
 d.text((80,870),"A/C/B og bryterkontakter identifiseres etter Bourns-databladet og måles.",fill=gold,font=font(22))
 im.save(OUT/"encoder_prinsipp.png",optimize=True)
@@ -44,3 +44,18 @@ d.text((80,760),"JAB6 SW2 = S (slave), hvis kortet samsvarer med produsentens no
 d.text((80,805),"J6 +5 V og MCLK ikke tilkoblet. Pi og forsterker bruker separate forsyninger.",fill=ink,font=font(23))
 d.text((80,870),"Følg signalnavn, ikke kabelfarge eller fysisk pinneplassering i denne figuren.",fill=gold,font=font(22))
 im.save(OUT/"pi_jab6_i2s.png",optimize=True)
+
+im,d=base("Testrekkefølge for Radionette", "Start med innganger - test lyd separat og kontrollert")
+items=[("1  KONTROLLER", "Pinnekart, kontakter", "og riktig strøm"), ("2  GPIO-TEST", "Drei / trykk", "uten å styre lyd"), ("3  I²S-TEST", "Velg ALSA-enhet", "og lavt testnivå"), ("4  RADIO", "Start med GPIO-flagget", "og kontroller funksjon")]
+for i,(head,a,b) in enumerate(items):
+    x=70+i*385
+    d.rounded_rectangle((x,245,x+310,560), radius=18, fill=cream, outline=gold, width=3)
+    d.text((x+18,275),head,font=font(24,True),fill=ink)
+    d.text((x+18,350),a,font=font(22),fill=ink)
+    d.text((x+18,385),b,font=font(22),fill=ink)
+    if i < 3:
+        d.line((x+320,400,x+370,400),fill=gold,width=5)
+        d.polygon([(x+370,400),(x+355,390),(x+355,410)],fill=gold)
+d.text((80,660),"Ingen automatisk avspilling. Ingen Pi- eller JAB6-maskinvare er testet.",fill=ink,font=font(25,True))
+d.text((80,720),"Volum i appen er simulert og regulerer ikke forsterkeren.",fill=gold,font=font(25))
+im.save(OUT/"testflyt.png",optimize=True)

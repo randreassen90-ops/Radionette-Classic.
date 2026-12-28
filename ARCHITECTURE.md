@@ -34,3 +34,7 @@ Windows-testene bruker falsk Home Assistant, falskt nøkkellager og en lokalt ge
 ## Lys og scener 0.6
 
 `lighting.py` bruker den valgfrie Home Assistant-sesjonen og Qt Network asynkront. Den leser tilgjengelige `light`- og `scene`-entiteter mens de aktuelle sidene er åpne, og oppdaterer omtrent hvert femte sekund. Grupperte Hue-rom vises som lys når de er aktivert i Home Assistant. Eksplisitte brukerhandlinger sendes til Home Assistants lystjenester eller sceneaktivering; det sendes ikke styrekommandoer ved oppdagelse. Tilgjengelige farge- og lysstyrkekontroller baseres på egenskapene som Home Assistant rapporterer. Løsningen er testet mot en lokal testserver, ikke fysisk Hue-maskinvare.
+
+## Raspberry Pi GPIO og I²S 0.7
+
+`pi_gpio.py` åpner innganger kun når `--gpio-config` er valgt. Den validerer unike BCM-pinner, finner RP1 via device-tree-kompatibilitet og bruker GPIO Zero/lgpio for kvadratur og trykk. En Qt-signalbro flytter hendelser fra GPIO-tråder til GUI-tråden; hendelsene bruker samme ruter som simulatoren. Ressurser frigjøres ved avslutning og delvis oppstartsfeil. `gpio_diagnostics.py` tester innganger uten å styre UI. `i2s_test_tone.py` lager et lavt signal uten automatisk avspilling; et manuelt overlay-eksempel endrer ingen OS-filer. Mock-tester verifiserer ikke elektriske forhold, Pi, fysisk encoder, DSP, lyd eller avslutning av strøm.
