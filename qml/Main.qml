@@ -134,7 +134,7 @@ Window {
                     txt("Nedbør  0 mm     ·     Lufttrykk  1012 hPa",600,417,16,gold,"sans-serif")
                     foot("S I M U L E R T E   V Æ R D A T A")
                 } else if(s.mode===6){
-                    title("I D E N T I F I C A T I O N");txt("R A D I O N E T T E",600,150,38,bright,"sans-serif");line(380,205,460,205,gold);line(740,205,820,205,gold);txt("Classic Edition",600,205,27,gold,"serif");txt("Rebuilt by",600,272,20,gold,"serif");txt("SENJA  ·  NORWAY",600,427,14,gold,"sans-serif");txt("SERIAL NO. 001",600,462,12,gold,"sans-serif");foot("Version 0.9.0")
+                    title("I D E N T I F I C A T I O N");txt("R A D I O N E T T E",600,150,38,bright,"sans-serif");line(380,205,460,205,gold);line(740,205,820,205,gold);txt("Classic Edition",600,205,27,gold,"serif");txt("Rebuilt by",600,272,20,gold,"serif");txt("SENJA  ·  NORWAY",600,427,14,gold,"sans-serif");txt("SERIAL NO. 001",600,462,12,gold,"sans-serif");foot("Version 0.9.1")
                 }
                 if(radio.overlay!==""){var parts=radio.overlay.split("|");ctx.fillStyle="rgba(5,4,3,.94)";ctx.fillRect(345,165,510,275);scale(600,367,150,32);txt(parts[0],600,246,14,gold,"sans-serif");txt(parts[1],600,306,48,bright,"sans-serif")}
             }

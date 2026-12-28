@@ -16,6 +16,15 @@ Med grafisk skrivebord startet og virtuelt miljø aktivert, kjør fra prosjektma
 python -m radionette.app --list-audio-devices
 ```
 
+På Windows kan du i stedet åpne PowerShell i prosjektmappen og bruke:
+
+```powershell
+.\run-windows.bat --list-audio-devices
+.\run-windows.bat --audio-device UTGANGENS_HEX_ID --audio-file "C:\sti\til\lydfil.wav"
+```
+
+Erstatt hex-ID og filsti med en utgang fra listen og en lokal fil. Deretter kan du åpne Equalizer med pil opp/ned. Dobbeltklikk på `run-windows.bat` uten parametere åpner simulatoren, der EQ-innstillinger kan prøves uten faktisk lyd.
+
 Finn den faktiske utgangen som er koblet via I²S til JAB6, og kopier dens lange hex-ID. Undersøk rutingen i lydsystemet på Pi; et generisk navn eller et lydkort med navnet HiFiBerry er ikke bevis for at JAB6 er riktig koblet. Start deretter appen, og erstatt plassholderne med dine egne verdier:
 
 ```sh

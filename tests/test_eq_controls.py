@@ -56,6 +56,12 @@ class EqControlTests(unittest.TestCase):
             QTest.mouseClick(window,Qt.MouseButton.LeftButton,Qt.KeyboardModifier.NoModifier,QPoint(window.width()//2,window.height()//2))
             self.assertEqual(self.radio.state["eq_gains"],before)
             self.assertEqual(self.radio.state["mode"],9)
+            QTest.keyClick(window, Qt.Key.Key_A)
+            self.assertEqual(self.radio.state["eq_band"], 1)
+            QTest.keyClick(window, Qt.Key.Key_W)
+            self.assertEqual(self.radio.state["eq_gains"][1], .5)
+            QTest.keyClick(window, Qt.Key.Key_E)
+            self.assertFalse(self.radio.state["eq_enabled"])
         finally:
             window.close()
 
@@ -68,5 +74,19 @@ class EqControlTests(unittest.TestCase):
             state["enabled_modes"].remove(9);db.save(state)
             self.assertEqual(db.load()["enabled_modes"],[0,2,8])
             db.close()
+
+    def test_volume_overlay_closes_when_changing_screen(self):
+        radio = self.radio
+        radio.encoderEvent(1, "rotate", 1)
+        self.assertTrue(radio.overlay.startswith("VOLUME|"))
+        radio.setValue("mode", 9)
+        self.assertTrue(radio.overlay.startswith("VOLUME|"))
+        radio.encoderEvent(4, "rotate", 1)
+        self.assertNotEqual(radio.state["mode"], 9)
+        self.assertEqual(radio.overlay, "")
+        radio.encoderEvent(1, "rotate", 1)
+        self.assertTrue(radio.overlay.startswith("VOLUME|"))
+        radio.setValue("mode", 9)
+        self.assertEqual(radio.overlay, "")
 
 if __name__ == "__main__": unittest.main()

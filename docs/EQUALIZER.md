@@ -24,6 +24,10 @@ På/av gjelder de ti EQ-båndene; separate bass- og diskantinnstillinger er fort
 
 For tastaturtest på EQ-skjermen: Q/A velger bånd, W/S justerer verdi, T bytter mellom dB og Q, N/P velger profil, Y lagrer Egen-profil, E slår EQ av/på og R nullstiller til Flat. Piltastene bytter hovedskjerm og justerer volum som tidligere. Mellomrom spiller/pauser.
 
+På Windows: Åpne prosjektmappen og dobbeltklikk `run-windows.bat`. Bruk pil opp/ned til **Equalizer** vises. Hvis skjermen er slått av, trykk F12 og slå på **Equalizer** under «Aktive skjermbilder». Lukk F12-panelet før du bruker tastene. Vanlig oppstart viser simulatoren; for å høre EQ-effekten må du også velge en lydutgang og en lokal fil som beskrevet i [lydveiledningen](LYDAVSPILLING.md).
+
+Volumvisningen blir stående en kort stund etter justering. Den forsvinner umiddelbart når du bytter hovedskjerm.
+
 ## Signalvei og beskyttelse
 
 For avspilling som er aktivert med `--audio-file` og `--audio-device` går signalet: lokal fil → Qt-dekoding til 48 kHz stereo float → ti peaking-filtre samt bass- og diskantfiltre → beregnet digital headroom → utjevnet programvolum → valgt Qt-lydutgang. Qt-avspillerens direkte utgang er dempet; kun det behandlede signalet sendes til den hørbare utgangen. Om dekoderen ikke leverer forventede lydprøver, eller utgangen feiler, stoppes/dempes avspillingen. Se [lydoppsettet](LYDAVSPILLING.md).

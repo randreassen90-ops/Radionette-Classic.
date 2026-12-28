@@ -194,6 +194,10 @@ class Radio(QObject):
         old_mode = self.state["mode"]
         if key == "mode" and value not in self.state["enabled_modes"]:
             return
+        if key == "mode" and value != old_mode and self._overlay:
+            self._overlay = ""
+            self._until = 0
+            self.overlayChanged.emit()
         if key == "mode" and old_mode == 8 and value != 8:
             self.home.close()
             self._ha.stopPreview()

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.1
+
+- Lukker volum- og andre midlertidige overlegg straks hovedskjermen byttes, samtidig som vanlig tidsavbrudd beholdes.
+- La til en åttesekunders måling av faktisk dekodet og behandlet lyd, volumoverganger og status på dempet Qt-lydutgang. Pi og JAB6 er ikke testet.
+
 ## 0.9.0
 
 - La til ti-bånds parametriserbar EQ, bass-/diskantfilter, profiler, brukerplasser og lagring i SQLite.
