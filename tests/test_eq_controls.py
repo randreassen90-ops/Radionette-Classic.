@@ -7,6 +7,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtTest import QTest
 from radionette.app import Radio, ROOT
 from radionette.model import Settings
+from radionette.equalizer import PROFILE_NAMES, PRESETS
 
 class EqControlTests(unittest.TestCase):
     @classmethod
@@ -29,7 +30,7 @@ class EqControlTests(unittest.TestCase):
         r.encoderEvent(2,"long",0); self.assertEqual(r.state["eq_profile"],"Egen 1")
         r.encoderEvent(3,"long",0); self.assertEqual(r.state["eq_gains"],[0.0]*10)
         self.assertEqual((r.state["bass"],r.state["treble"]),(0,0))
-        r.eq_action("profile",5); self.assertEqual(r.state["eq_profile"],"Egen 1")
+        r.eq_action("profile",PROFILE_NAMES.index("Egen 1")); self.assertEqual(r.state["eq_profile"],"Egen 1")
         self.assertEqual(r.state["eq_gains"][1],.5)
         self.assertEqual(r.state["eq_qs"][1],1.5)
         self.assertEqual((r.state["bass"],r.state["treble"]),(3,-2))
@@ -41,6 +42,22 @@ class EqControlTests(unittest.TestCase):
         self.assertFalse(saved["eq_enabled"])
         old_volume=r.state["volume"]; r.encoderEvent(1,"rotate",1)
         self.assertEqual(r.state["volume"],min(100,old_volume+2))
+
+    def test_genre_presets_preserve_user_profiles_and_survive_restart(self):
+        r = self.radio
+        r.state["eq_user_profiles"] = {"Egen 2": {"gains": [1.5]*10, "qs": [1.4]*10, "bass": 2, "treble": -1}}
+        r.store.save(r.state)
+        for name in ("Pop", "Rock", "Jazz", "Klassisk", "Elektronisk", "Hip-hop", "Akustisk"):
+            r.eq_action("profile", PROFILE_NAMES.index(name) - PROFILE_NAMES.index(r.state["eq_profile"]))
+            self.assertEqual(r.state["eq_gains"], PRESETS[name])
+            self.assertEqual((r.state["bass"], r.state["treble"]), (0, 0))
+            saved = self.store.load()
+            self.assertEqual(saved["eq_profile"], name)
+            self.assertEqual(saved["eq_gains"], PRESETS[name])
+            self.assertEqual(saved["eq_user_profiles"]["Egen 2"]["gains"], [1.5]*10)
+        r.eq_action("profile", PROFILE_NAMES.index("Egen 2") - PROFILE_NAMES.index(r.state["eq_profile"]))
+        self.assertEqual(r.state["eq_gains"], [1.5]*10)
+        self.assertEqual((r.state["bass"], r.state["treble"]), (2, -1))
 
     def test_equalizer_view_renders_and_mouse_does_not_change_settings(self):
         engine=QQmlApplicationEngine()

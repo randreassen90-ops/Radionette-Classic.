@@ -8,14 +8,22 @@ import numpy as np
 from scipy.signal import sosfilt, sosfreqz
 
 FREQUENCIES = (31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
-PROFILE_NAMES = ("Flat", "Varm", "Detaljert", "Tale", "Natt", "Egen 1", "Egen 2", "Egen 3")
 PRESETS = {
     "Flat": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     "Varm": [2, 3, 3, 2, 1, 0, 0, -1, -1, -1],
     "Detaljert": [-1, 0, 0, 0, 0, 1, 2, 3, 3, 2],
     "Tale": [-3, -3, -2, -1, 1, 3, 4, 3, 0, -2],
     "Natt": [-3, -2, -1, 0, 1, 1, 1, 0, -2, -3],
+    "Pop": [1, 2, 1, 0, -1, 0, 1, 2, 2, 1],
+    "Rock": [1, 2, 2, 0, -1, 0, 1, 2, 2, 1],
+    "Jazz": [1, 1, 1, 1, 0, 1, 1, 1, 1, 0],
+    "Klassisk": [0, 0, 0, 0, 0, 0, 1, 1, 1, 1],
+    "Elektronisk": [2, 3, 2, 0, -1, 0, 1, 2, 2, 1],
+    "Hip-hop": [2, 3, 2, 0, -1, 0, 1, 1, 1, 0],
+    "Akustisk": [-1, 0, 0, 0, 1, 1, 2, 1, 1, 0],
 }
+USER_PROFILE_NAMES = ("Egen 1", "Egen 2", "Egen 3")
+PROFILE_NAMES = (*PRESETS, *USER_PROFILE_NAMES)
 RATE = 48000
 
 def peaking(frequency, gain_db, q=1.4, rate=RATE):

@@ -82,13 +82,13 @@ class Settings:
         values["eq_enabled"] = values.get("eq_enabled") if isinstance(values.get("eq_enabled"), bool) else True
         values["eq_dirty"] = values.get("eq_dirty") if isinstance(values.get("eq_dirty"), bool) else False
         values["eq_band"] = int(clamp(values.get("eq_band") if type(values.get("eq_band")) is int else 0, 0, 9))
-        from .equalizer import PROFILE_NAMES
+        from .equalizer import PROFILE_NAMES, USER_PROFILE_NAMES
         if values.get("eq_profile") not in PROFILE_NAMES:
             values["eq_profile"] = "Flat"
         raw_profiles = values.get("eq_user_profiles")
         values["eq_user_profiles"] = {}
         if isinstance(raw_profiles, dict):
-            for name in PROFILE_NAMES[5:]:
+            for name in USER_PROFILE_NAMES:
                 profile = raw_profiles.get(name)
                 if isinstance(profile, dict):
                     def tone(key):

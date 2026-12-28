@@ -35,6 +35,23 @@ class EqualizerTests(unittest.TestCase):
         self.assertEqual(len(eq.spectrum), 64)
         self.assertTrue(np.any(eq.rms > 0))
 
+    def test_music_presets_color_actual_pcm_as_their_filters_predict(self):
+        frequencies = np.array([200, 1000, 8000])
+        t = np.arange(48000) / 48000
+        mono = sum(.05 * np.sin(2*np.pi*f*t) for f in frequencies)
+        pcm = np.column_stack((mono, mono)).astype(np.float32)
+        for name in ("Pop", "Rock", "Jazz", "Klassisk", "Elektronisk", "Hip-hop", "Akustisk"):
+            with self.subTest(preset=name):
+                eq = Equalizer()
+                eq.configure(PRESETS[name]); eq.set_volume(100)
+                output = eq.process(pcm)[-12000:, 0]
+                spectrum = np.abs(np.fft.rfft(output))
+                actual = spectrum[(frequencies / 4).astype(int)]
+                _, response = sosfreqz(coefficients(PRESETS[name]), worN=2*np.pi*frequencies/48000)
+                measured_db = 20*np.log10(actual / actual[1])
+                expected_db = 20*np.log10(np.abs(response / response[1]))
+                np.testing.assert_allclose(measured_db, expected_db, atol=.15)
+
     def test_volume_and_bypass_change_smoothly(self):
         eq=Equalizer(); eq.configure([6]*10); eq.set_volume(100)
         x=np.full((4096,2), .1, dtype=np.float32)

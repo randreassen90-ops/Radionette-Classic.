@@ -18,7 +18,9 @@ Bruk skjermvelgeren til å velge **Equalizer**. Skjermbildet har ikke berørings
 
 Betjeningen følger funksjonene som er tilordnet encoderne. Hvis de er byttet i F12, følger EQ-kontrollene bindingene for bass, diskant og media. Utenfor EQ-skjermen justerer bass- og diskantencoderne lydens lave og høye frekvenser. Ved valgt lokal lyd påvirker de lydstrømmen; uten lokal lydadapter er de simulerte innstillinger.
 
-Profiler er **Flat, Varm, Detaljert, Tale, Natt og Egen 1-3**. Velg en Egen-plass ved å bla gjennom profilene, juster bånd og Q, og hold bassencoderens knapp inne for å lagre. En lagring fra en fabrikkprofil går til Egen 1. Brukerprofilen lagrer bånd, Q, bass og diskant. Fabrikkprofiler setter bass og diskant til null. `*` viser at innstillingene er endret siden valgt profil. Lagrede verdier, aktiv/av og valgt profil ligger i eksisterende SQLite-database og beholdes ved omstart.
+Fabrikkprofilene er **Flat, Varm, Detaljert, Tale, Natt, Pop, Rock, Jazz, Klassisk, Elektronisk, Hip-hop og Akustisk**, i tillegg til **Egen 1–3**. Musikkprofilene er moderate utgangspunkt for forskjellig klang, ikke en automatisk måling av rom, høyttalere eller innspilling. Prøv profilene med din egen musikk og juster etter smak. Når EQ står på AV, påvirker ikke de ti båndene lyden før EQ slås på igjen.
+
+Velg en Egen-plass ved å bla gjennom profilene, juster bånd og Q, og hold bassencoderens knapp inne for å lagre. En lagring fra en fabrikkprofil går til Egen 1. Brukerprofilen lagrer bånd, Q, bass og diskant. Fabrikkprofiler setter bass og diskant til null. `*` viser at innstillingene er endret siden valgt profil. Lagrede verdier, aktiv/av og valgt profil ligger i eksisterende SQLite-database og beholdes ved omstart.
 
 På/av gjelder de ti EQ-båndene; separate bass- og diskantinnstillinger er fortsatt virksomme. Velg eller nullstill til Flat for å sette både bånd og bass/diskant til null.
 

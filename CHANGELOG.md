@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.3
+
+- La til syv musikkprofiler for equalizeren og beholdt eksisterende profiler og brukerinnstillinger. Testet lagring og faktisk påvirkning på digitale lydprøver.
+
 ## 0.9.2
 
 - La til valg av lokal lydfil og lydutgang, avspilling og volum i F12-panelet. Nye valg starter pauset med volum 0.

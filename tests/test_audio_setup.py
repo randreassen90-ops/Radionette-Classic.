@@ -13,6 +13,7 @@ from PySide6.QtTest import QTest
 
 from radionette.app import Radio, ROOT
 from radionette.audio import list_outputs
+from radionette.equalizer import PROFILE_NAMES, PRESETS
 from radionette.i2s_test_tone import write_tone
 from radionette.model import Settings
 from test_audio import wait_until
@@ -111,6 +112,8 @@ class AudioSetupTests(unittest.TestCase):
         self.assertTrue(wait_until(lambda: bool(samples)), first.status)
         self.assertGreater(max(float(np.max(np.abs(x))) for x in samples), 0)
         self.assertEqual(radio.state["eq_gains"][4], 6)
+        radio.eq_action("profile", PROFILE_NAMES.index("Pop") - PROFILE_NAMES.index(radio.state["eq_profile"]))
+        np.testing.assert_array_equal(first.eq.target[1:11], PRESETS["Pop"])
         radio.prepareAudio()
         self.assertFalse(first.available)
         wait_until(lambda: first.player.mediaStatus() == QMediaPlayer.MediaStatus.NoMedia)
