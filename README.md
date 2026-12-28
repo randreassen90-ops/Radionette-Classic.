@@ -2,6 +2,12 @@
 
 A Windows development prototype for Robert Andreassen's restored Radionette. The primary application is Python/PySide6/Qt Quick. It runs offline after its dependencies are installed and does not require radio hardware.
 
+## Home Assistant og Reolink – valgfri funksjon 0.4
+
+Et valgfritt Home Assistant Container-oppsett er forberedt for Raspberry Pi. I F12-panelet kan Radionette kobles til en Home Assistant-instans og vise oppdaterte stillbilder fra tilgjengelige kameraer. Kameraene må først settes opp i Home Assistant. Tilgangsnøkkelen lagres kun i minnet og må oppgis på nytt etter omstart. Simulatoren fungerer fortsatt uten nettverk.
+
+Dette er testet med en lokal testserver på Windows, men **ikke med ekte Home Assistant, Reolink eller Raspberry Pi**. Det er ikke direktesendt video eller ferdig plug-and-play. Oppstart, stopp, sikkerhet og gjenstående arbeid er beskrevet i [Home Assistant-veiledningen](docs/HOME_ASSISTANT.md).
+
 ## Videreutvikling 0.3 – status
 
 Åpne programmet ved å dobbeltklikke `run-windows.bat`. De eksisterende radio- og oppstartsskjermene er beholdt. Pil opp/ned blar sirkulært gjennom ni skjermbilder; neste visning glir inn horisontalt. Volum er tilgjengelig med venstre/høyre også i smarthjemmet.
@@ -10,7 +16,7 @@ Trykk **F12** for Windows-simulatoren. Rull ned til «Fem simulerte encodere» f
 
 Smarthjemsiden betjenes med mus eller berøring og inneholder simulerte lamper, lysstyrke, kameravalg, klima, energi, sensorer og scener. Kameraet er en tydelig merket plassholder, ikke video. Simulert kameratilstand avsluttes når kamerasiden eller smarthjemskjermen forlates. Værskjermen viser simulerte verdier; sted og enkelte verdier kan endres i F12-panelet. Klassiske skjermbilder har ingen berøringsnavigasjon; F12-panelet er et utviklerunntak.
 
-**Dette er ikke ferdig maskinvareintegrasjon.** Det finnes foreløpig ingen Home Assistant-klient, nettverkstilkobling, tilgangsnøkkellagring, automatisk gjenoppkobling, Hue- eller Tapo-støtte, ekte kameravideo, strømpriser, historikk, værkilde eller termostatstyring. Smarthjemleverandøren er et utskiftbart grensesnitt med bare lokal simulator; radioen bruker ikke nettverket. Fysiske GPIO-drivere, lysdiode, skjermens faktiske baklys, I²S, JAB6, Bluetooth, Spotify, AUX, lydutgang og kontrollert avslutning er ikke implementert eller testet. Ingen DSP-parametere styres. Lysstyrken i simulatoren er et grafisk overlegg. Raspberry Pi er ikke testet; `config/hardware.example.json` og `deploy/radionette.service.example` er dokumentasjonseksempler som ikke lastes eller installeres.
+**Dette er ikke ferdig maskinvareintegrasjon.** Det finnes nå en begrenset Home Assistant-klient for kameraoversikt og stillbilder, men ingen varig tilgangsnøkkellagring, bekreftet Reolink-støtte, Hue- eller Tapo-støtte, ekte kameravideo, strømpriser, historikk, værkilde eller termostatstyring. Den øvrige smarthjemleverandøren er fortsatt en lokal simulator; radioen er ikke avhengig av nettverket. Fysiske GPIO-drivere, lysdiode, skjermens faktiske baklys, I²S, JAB6, Bluetooth, Spotify, AUX, lydutgang og kontrollert avslutning er ikke implementert eller testet. Ingen DSP-parametere styres. Lysstyrken i simulatoren er et grafisk overlegg. Raspberry Pi er ikke testet; `config/hardware.example.json` og `deploy/radionette.service.example` er dokumentasjonseksempler som ikke lastes eller installeres.
 
 Nye valg lagres i den eksisterende SQLite-databasen uten å slette ukjente eller tidligere lagrede verdier. Gjenopprettingspunktet og gjennomgangen er beskrevet i `EXISTING_REVIEW.md`. Første versjon av signaturanimasjonen er fremdeles et bildeavsløringsfilter, ikke vektorstreker.
 

@@ -1,6 +1,6 @@
 # Reolink-kameraer – undersøkelse og videre integrasjon
 
-Status: undersøkt, **ikke implementert eller testet med fysisk kamera**. Kameraene i Radionette er fortsatt simulerte.
+Status: Valgfri Home Assistant-klient for kameraoversikt og stillbilder er lagt til og testet mot en lokal testserver. **Direktevideo og tilkobling til fysisk Reolink-kamera er ikke testet eller ferdigstilt.** Se [Home Assistant-veiledningen](HOME_ASSISTANT.md).
 
 ## Aktuelle løsninger
 

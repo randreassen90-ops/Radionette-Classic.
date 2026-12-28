@@ -116,7 +116,7 @@ Window {
                     txt("Nedbør  0 mm     ·     Lufttrykk  1012 hPa",600,417,16,gold,"sans-serif")
                     foot("S I M U L E R T E   V Æ R D A T A")
                 } else if(s.mode===6){
-                    title("I D E N T I F I C A T I O N");txt("R A D I O N E T T E",600,150,38,bright,"sans-serif");line(380,205,460,205,gold);line(740,205,820,205,gold);txt("Classic Edition",600,205,27,gold,"serif");txt("Rebuilt by",600,272,20,gold,"serif");txt("SENJA  ·  NORWAY",600,427,14,gold,"sans-serif");txt("SERIAL NO. 001",600,462,12,gold,"sans-serif");foot("Version 0.3.0")
+                    title("I D E N T I F I C A T I O N");txt("R A D I O N E T T E",600,150,38,bright,"sans-serif");line(380,205,460,205,gold);line(740,205,820,205,gold);txt("Classic Edition",600,205,27,gold,"serif");txt("Rebuilt by",600,272,20,gold,"serif");txt("SENJA  ·  NORWAY",600,427,14,gold,"sans-serif");txt("SERIAL NO. 001",600,462,12,gold,"sans-serif");foot("Version 0.4.0")
                 }
                 if(radio.overlay!==""){var parts=radio.overlay.split("|");ctx.fillStyle="rgba(5,4,3,.94)";ctx.fillRect(345,165,510,275);scale(600,367,150,32);txt(parts[0],600,246,14,gold,"sans-serif");txt(parts[1],600,306,48,bright,"sans-serif")}
             }
@@ -129,7 +129,7 @@ Window {
             Column {
                 anchors.fill: parent; anchors.margins: 35*smartView.unit; spacing: 13*smartView.unit
                 Text { width:parent.width; text:"S M A R T H J E M"; color:"#ffd580"; font.pixelSize:22*smartView.unit; horizontalAlignment:Text.AlignHCenter }
-                Text { width:parent.width; text:radio.stateMap.home.online ? "SIMULERING  ·  LOKALE DEMODATA" : "SIMULERING  ·  NETTVERK UTILGJENGELIG"; color:"#a4773d"; font.pixelSize:11*smartView.unit; horizontalAlignment:Text.AlignHCenter }
+                Text { width:parent.width; text: root.smartPage==="Kamera" && radio.ha.configured ? "HOME ASSISTANT  ·  EKTE KAMERAER" : radio.stateMap.home.online ? "SIMULERING  ·  LOKALE DEMODATA" : "SIMULERING  ·  NETTVERK UTILGJENGELIG"; color:"#a4773d"; font.pixelSize:11*smartView.unit; horizontalAlignment:Text.AlignHCenter }
                 Row {
                     width:parent.width; spacing:6*smartView.unit
                     Repeater {
@@ -151,7 +151,8 @@ Window {
                         Text { text:root.smartPage.toUpperCase(); color:"#ffd580"; font.pixelSize:25*smartView.unit }
                         Text {
                             width:parent.width; wrapMode:Text.WordWrap; color:"#e6bd78"; font.pixelSize:19*smartView.unit
-                            text: !radio.stateMap.home.online ? "Enheter er utilgjengelige. Prøv å koble til igjen." :
+                            text: root.smartPage==="Kamera" && radio.ha.configured ? radio.ha.status :
+                                  !radio.stateMap.home.online ? "Enheter er utilgjengelige. Prøv å koble til igjen." :
                                   root.smartPage==="Lys" ? "Velg en lampe. Endringene gjelder kun simuleringen." :
                                   root.smartPage==="Kamera" ? (radio.stateMap.home.camera_active ? "SIMULERT KAMERA  ·  "+radio.stateMap.home.camera+"
 Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
@@ -160,19 +161,28 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                                   root.smartPage==="Sensorer" ? "DØR  "+radio.stateMap.home.door+"     BEVEGELSE  Ingen bevegelse" :
                                   "VALGT SCENE  ·  "+radio.stateMap.home.scene
                         }
-                        Row {
-                            spacing:10*smartView.unit
-                            visible:radio.stateMap.home.online
+                        Flow {
+                            width:parent.width; spacing:10*smartView.unit
+                            visible:radio.stateMap.home.online || (root.smartPage==="Kamera" && radio.ha.configured)
                             Repeater {
-                                model: root.smartPage==="Lys"?["Stue","Kjøkken","Soverom"]:root.smartPage==="Kamera"?["Inngang","Hage"]:root.smartPage==="Scener"?["Hjemme","Borte","Kveld","Natt"]:[]
+                                model: root.smartPage==="Lys"?["Stue","Kjøkken","Soverom"]:root.smartPage==="Kamera"?(radio.ha.configured?radio.ha.cameras:["Inngang","Hage"]):root.smartPage==="Scener"?["Hjemme","Borte","Kveld","Natt"]:[]
                                 delegate: Rectangle {
-                                    required property string modelData
-                                    objectName:"smart-action-"+modelData
+                                    required property var modelData
+                                    objectName:"smart-action-"+(typeof modelData==="string"?modelData:modelData.id)
                                     width:145*smartView.unit; height:58*smartView.unit; color:"#171008"; border.color:"#b38242"
-                                    Text { anchors.centerIn:parent; color:"#f2ce90"; font.pixelSize:15*smartView.unit; text:parent.modelData+(root.smartPage==="Lys"?(radio.stateMap.home.lights[parent.modelData]?"  ·  PÅ":"  ·  AV"):"") }
-                                    MouseArea { anchors.fill:parent; onClicked:radio.homeCommand(root.smartPage==="Lys"?"light":root.smartPage==="Kamera"?"camera":"scene",parent.modelData) }
+                                    Text { anchors.centerIn:parent; width:parent.width-12*smartView.unit; elide:Text.ElideRight; horizontalAlignment:Text.AlignHCenter; color:"#f2ce90"; font.pixelSize:15*smartView.unit; text:(typeof parent.modelData==="string"?parent.modelData:parent.modelData.name)+(root.smartPage==="Lys"?(radio.stateMap.home.lights[parent.modelData]?"  ·  PÅ":"  ·  AV"):"") }
+                                    MouseArea { anchors.fill:parent; onClicked:{
+                                        if(root.smartPage==="Kamera" && radio.ha.configured) radio.ha.selectCamera(parent.modelData.id)
+                                        else radio.homeCommand(root.smartPage==="Lys"?"light":root.smartPage==="Kamera"?"camera":"scene",parent.modelData)
+                                    } }
                                 }
                             }
+                        }
+                        Image {
+                            objectName:"haPreview"; property bool imageReady: status===Image.Ready
+                            visible:root.smartPage==="Kamera" && radio.ha.configured && radio.ha.preview!==""
+                            width:450*smartView.unit; height:210*smartView.unit
+                            source:radio.ha.preview; fillMode:Image.PreserveAspectFit; cache:false; asynchronous:true
                         }
                         Row {
                             visible:root.smartPage==="Lys" && radio.stateMap.home.online; spacing:10*smartView.unit; height:36*smartView.unit
@@ -227,6 +237,17 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
             Column {
                 width: panel.width-50; spacing: 12
                 Row { spacing: 100; Label { text:"S I M U L A T O R"; color:"#ffd580"; font.pixelSize:14 } Button { text:"×"; onClicked:{root.panelVisible=false;keyTarget.forceActiveFocus()} } }
+                Label { text:"Home Assistant  ·  valgfritt"; color:"#ffd580" }
+                Label { width:parent.width; wrapMode:Text.Wrap; text:"Koble til Home Assistant og velg kamera. Nøkkelen lagres bare mens programmet kjører."; color:"#b58c58" }
+                TextField { id:haUrl; width:parent.width; text:"http://127.0.0.1:8123"; placeholderText:"Adresse til Home Assistant" }
+                TextField { id:haToken; width:parent.width; echoMode:TextInput.Password; placeholderText:"Langvarig tilgangsnøkkel" }
+                Row {
+                    spacing:4
+                    Button { text:"Koble til"; onClicked:{ radio.ha.connectTo(haUrl.text,haToken.text); haToken.clear() } }
+                    Button { text:"Oppdater"; onClicked:radio.ha.refresh() }
+                    Button { text:"Koble fra"; onClicked:radio.ha.disconnectFrom() }
+                }
+                Label { width:parent.width; wrapMode:Text.Wrap; text:radio.ha.status; color:"#eac48a" }
                 Label { text:"Development controls"; color:"#b58c58" }
                 Repeater {
                     model: [

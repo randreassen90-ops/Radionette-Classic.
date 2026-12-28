@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- Forberedte valgfri Home Assistant Container for senere Raspberry Pi-testing.
+- La til asynkron, valgfri kameraoversikt og stillbilder via Home Assistant, med tilgangsnøkkel kun i minnet.
+- Testet klient og Qt-visning mot lokal testserver, inkludert tilgangsfeil og gjenoppkobling.
+- Ekte Home Assistant, Reolink, direktestrømming og Raspberry Pi er fortsatt ikke verifisert.
+
 ## 0.3.0
 
 - Bevarte utgangspunktet i lokal sikkerhetskopi og beholdt eksisterende SQLite-verdier.

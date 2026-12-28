@@ -11,3 +11,4 @@ screenshots/
 *.sqlite
 *.sqlite3
 *.db
+deploy/homeassistant/data/

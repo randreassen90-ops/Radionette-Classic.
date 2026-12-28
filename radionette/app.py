@@ -14,6 +14,7 @@ from PySide6.QtQuick import QQuickWindow
 from .model import MODES, TRACKS, Settings, charge_estimate, clamp, demo_spectrum, oslo_clock
 from .encoders import EncoderRouter, DEFAULT_BINDINGS
 from .smarthome import SimulatedHome
+from .home_assistant import HomeAssistant
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -27,6 +28,7 @@ class Radio(QObject):
         super().__init__()
         self.store, self.state = store, store.load()
         self.home = SimulatedHome()
+        self._ha = HomeAssistant(self)
         self.encoders = EncoderRouter(self.encoder_action, self.state.get("encoder_bindings") or DEFAULT_BINDINGS)
         self.started = time.monotonic()
         self.last_activity = self.started
@@ -39,6 +41,10 @@ class Radio(QObject):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
         self.timer.start(50)
+
+    @Property(QObject, constant=True)
+    def ha(self):
+        return self._ha
 
     @Property("QVariantMap", notify=changed)
     def stateMap(self):
@@ -116,6 +122,7 @@ class Radio(QObject):
                 return
             if "Kamera" not in value:
                 self.home.close()
+                self._ha.stopPreview()
         elif key == "encoder_bindings":
             if not isinstance(value, dict):
                 return
@@ -139,8 +146,12 @@ class Radio(QObject):
             return
         if key == "mode" and old_mode == 8 and value != 8:
             self.home.close()
+            self._ha.stopPreview()
         self.state[key] = value
         if key == "enabled_modes" and self.state["mode"] not in value:
+            if self.state["mode"] == 8:
+                self.home.close()
+                self._ha.stopPreview()
             self.state["mode"] = value[0]
         self.store.save(self.state)
         self.changed.emit()
@@ -180,6 +191,8 @@ class Radio(QObject):
     def homeCommand(self, action, value):
         self.activity()
         self.home.command(action, value)
+        if action == "leave_camera":
+            self._ha.stopPreview()
         self.changed.emit()
 
     @Slot()
@@ -226,6 +239,7 @@ def main():
     data_dir.mkdir(parents=True, exist_ok=True)
     store = Settings(data_dir / "settings.sqlite3")
     radio = Radio(store)
+    app.aboutToQuit.connect(radio.ha.disconnectFrom)
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("radio", radio)
     engine.rootContext().setContextProperty("skipStartup", args.skip_startup or args.smoke_test)
