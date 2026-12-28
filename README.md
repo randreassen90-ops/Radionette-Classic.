@@ -2,6 +2,10 @@
 
 A Windows development prototype for Robert Andreassen's restored Radionette. The primary application is Python/PySide6/Qt Quick. It runs offline after its dependencies are installed and does not require radio hardware.
 
+## Norsk installasjons- og tilkoblingsmanual
+
+[Åpne PDF-manualen](output/pdf/Radionette_installasjon_og_tilkobling.pdf) for Windows, Raspberry Pi 5, foreslått tilkobling av encodere og JAB6, Home Assistant, Hue, Reolink og testing. Maskinvareforslaget er ikke verifisert på fysisk utstyr. Manualen kan oppdateres med `docs/build_manual.py` på Windows med ReportLab og Pillow installert separat.
+
 ## Home Assistant, Philips Hue og Reolink – valgfri funksjon 0.6
 
 Radionette kan vise og styre lys, grupperte romlys og scener som er tilgjengelige i Home Assistant. Den eksisterende Hue Bridge og Hue-appen beholdes. Se [Hue-veiledningen](docs/PHILIPS_HUE.md) for oppsett og begrensninger. Løsningen er testet mot en lokal testserver på Windows, men ikke med en ekte Hue Bridge eller Home Assistant.
