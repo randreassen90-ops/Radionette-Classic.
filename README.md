@@ -4,7 +4,7 @@ A Windows development prototype for Robert Andreassen's restored Radionette. The
 
 ## Norsk installasjons- og tilkoblingsmanual
 
-[Åpne PDF-manualen](output/pdf/Radionette_installasjon_og_tilkobling.pdf) for Windows, Raspberry Pi 5, foreslått tilkobling av encodere og JAB6, Home Assistant, Hue, Reolink og testing. Maskinvareforslaget er ikke verifisert på fysisk utstyr. Manualen kan oppdateres med `docs/build_manual.py` på Windows med ReportLab og Pillow installert separat.
+[Åpne PDF-manualen](output/pdf/Radionette_installasjon_og_tilkobling.pdf) for Windows, Raspberry Pi 5, tilkoblingsforslag for Bourns PEC11R-4215F-S0024 og WONDOM JAB6, Home Assistant, Hue, Reolink og testing. Manualen inneholder skjematiske illustrasjoner og en konseptillustrasjon basert på det opplastede Radionette-kabinettet. Maskinvareforslaget er ikke verifisert på fysisk utstyr. Manualen kan oppdateres med `docs/build_manual.py` på Windows med ReportLab og Pillow installert separat; de skjematiske bildene genereres av `docs/build_wiring_images.py`.
 
 ## Home Assistant, Philips Hue og Reolink – valgfri funksjon 0.6
 
