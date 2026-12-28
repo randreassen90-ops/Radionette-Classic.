@@ -19,6 +19,11 @@ Window {
             if (radio.availableModes[i].id===id) return i
         return 0
     }
+    function sensorIndex(id) {
+        var items=radio.ha.lighting.sensors
+        for (var i=0; i<items.length; i++) if (items[i].id===id) return i+1
+        return 0
+    }
     FileDialog {
         id: audioFileDialog; objectName: "audioFileDialog"
         title: "Velg lokale lydfiler"; fileMode: FileDialog.OpenFiles
@@ -27,9 +32,10 @@ Window {
     }
     function syncCameraPage() {
         radio.ha.setCameraPageActive(!root.startupVisible && radio.stateMap.mode===8 && root.smartPage==="Kamera")
-        radio.ha.lighting.setActive(!root.startupVisible && radio.stateMap.mode===8 && (root.smartPage==="Lys" || root.smartPage==="Scener"))
+        radio.ha.lighting.setActive(!root.startupVisible && (root.panelVisible || (radio.stateMap.mode===8 && (root.smartPage==="Lys" || root.smartPage==="Scener" || root.smartPage==="Energi"))))
     }
     onSmartPageChanged: syncCameraPage()
+    onPanelVisibleChanged: syncCameraPage()
     onStartupVisibleChanged: syncCameraPage()
     Connections { target:radio; function onChanged() { root.syncCameraPage() } }
     function assignEncoder(number, kind, action) {
@@ -162,7 +168,7 @@ Window {
             Column {
                 anchors.fill: parent; anchors.margins: 35*smartView.unit; spacing: 13*smartView.unit
                 Text { width:parent.width; text:"S M A R T H J E M"; color:"#ffd580"; font.pixelSize:22*smartView.unit; horizontalAlignment:Text.AlignHCenter }
-                Text { width:parent.width; text: radio.ha.configured && (root.smartPage==="Kamera" || root.smartPage==="Lys" || root.smartPage==="Scener") ? "HOME ASSISTANT  ·  EKTE ENHETER" : radio.stateMap.home.online ? "SIMULERING  ·  LOKALE DEMODATA" : "SIMULERING  ·  NETTVERK UTILGJENGELIG"; color:"#a4773d"; font.pixelSize:11*smartView.unit; horizontalAlignment:Text.AlignHCenter }
+                Text { objectName:"smartDataSource"; width:parent.width; text:root.smartPage==="Energi" ? (radio.ha.lighting.online ? "HOME ASSISTANT  ·  KUN AVLESNING" : "HOME ASSISTANT  ·  INGEN OPPDATERTE DATA") : radio.ha.configured && (root.smartPage==="Kamera" || root.smartPage==="Lys" || root.smartPage==="Scener") ? "HOME ASSISTANT  ·  EKTE ENHETER" : radio.stateMap.home.online ? "SIMULERING  ·  LOKALE DEMODATA" : "SIMULERING  ·  NETTVERK UTILGJENGELIG"; color:"#a4773d"; font.pixelSize:11*smartView.unit; horizontalAlignment:Text.AlignHCenter }
                 Row {
                     width:parent.width; spacing:6*smartView.unit
                     Repeater {
@@ -185,9 +191,16 @@ Window {
                         sceneMode: root.smartPage==="Scener"
                         lighting: radio.ha.lighting
                     }
+                    EnergyControl {
+                        anchors.fill:parent; unit:smartView.unit
+                        visible:root.smartPage==="Energi"
+                        lighting:radio.ha.lighting
+                        mappings:radio.stateMap.ha_energy_entities
+                        configured:radio.ha.configured
+                    }
                     Column {
                         anchors.fill:parent; anchors.margins:20*smartView.unit; spacing:16*smartView.unit
-                        visible: !(radio.ha.configured && (root.smartPage==="Lys" || root.smartPage==="Scener"))
+                        visible: root.smartPage!=="Energi" && !(radio.ha.configured && (root.smartPage==="Lys" || root.smartPage==="Scener"))
                         Text { text:root.smartPage.toUpperCase(); color:"#ffd580"; font.pixelSize:25*smartView.unit }
                         Text {
                             width:parent.width; wrapMode:Text.WordWrap; color:"#e6bd78"; font.pixelSize:19*smartView.unit
@@ -197,7 +210,6 @@ Window {
                                   root.smartPage==="Kamera" ? (radio.stateMap.home.camera_active ? "SIMULERT KAMERA  ·  "+radio.stateMap.home.camera+"
 Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                                   root.smartPage==="Klima" ? "INNE  "+radio.stateMap.home.indoor+" °C     UTE  "+radio.stateMap.weather_temp+" °C     FUKTIGHET  44 %" :
-                                  root.smartPage==="Energi" ? "FORBRUK NÅ  "+radio.stateMap.home.power+" kW     I DAG  12,6 kWh" :
                                   root.smartPage==="Sensorer" ? "DØR  "+radio.stateMap.home.door+"     BEVEGELSE  Ingen bevegelse" :
                                   "VALGT SCENE  ·  "+radio.stateMap.home.scene
                         }
@@ -325,6 +337,23 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                 Label { width:parent.width; wrapMode:Text.Wrap; visible:text!==""; text:radio.ha.vaultStatus; color:"#b58c58" }
                 Button { text:"Glem lagret nøkkel"; onClicked:radio.ha.forgetCredentials() }
                 CheckBox { text:"Prøv direktevideo"; checked:radio.ha.liveEnabled; onClicked:radio.ha.setLiveEnabled(checked); palette.windowText:"#eac48a" }
+                Label { text:"Zaptec og energi · kun avlesning"; color:"#ffd580" }
+                Label { width:parent.width; wrapMode:Text.Wrap; text:"Koble til Home Assistant og velg riktige sensorer. Sense-måling krever en kompatibel datakilde i Home Assistant."; color:"#b58c58" }
+                Repeater {
+                    model:[{"role":"home_power","label":"Boligens effekt"}, {"role":"charger_power","label":"Laderens effekt"}, {"role":"charger_status","label":"Laderens status"}, {"role":"charger_energy","label":"Ladet energi"}]
+                    delegate: Column {
+                        required property var modelData; width:parent.width; spacing:3
+                        Label { text:parent.modelData.label; color:"#eac48a" }
+                        ComboBox {
+                            objectName:"energy-choice-"+parent.modelData.role; width:parent.width
+                            model:[{"id":"", "name":"Ikke valgt"}].concat(radio.ha.lighting.sensors)
+                            textRole:"name"; valueRole:"id"
+                            currentIndex:root.sensorIndex(radio.stateMap.ha_energy_entities[parent.modelData.role] || "")
+                            onActivated:radio.setEnergyEntity(parent.modelData.role,currentValue)
+                        }
+                    }
+                }
+                Label { width:parent.width; wrapMode:Text.Wrap; text:radio.ha.lighting.online ? "Sensorlisten er oppdatert fra Home Assistant." : "Ingen bekreftede sensordata. Koble til Home Assistant."; color:"#b58c58" }
                 Label { text:"Development controls"; color:"#b58c58" }
                 Repeater {
                     model: [
@@ -430,8 +459,6 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                 Slider { width:parent.width; from:-30; to:40; stepSize:.1; value:radio.stateMap.weather_temp; onMoved:radio.setValue("weather_temp",value) }
                 Label { text:"Innetemperatur  "+Number(radio.stateMap.home.indoor).toFixed(1)+" °C"; color:"#eac48a" }
                 Slider { width:parent.width; from:-10; to:40; stepSize:.1; value:radio.stateMap.home.indoor; onMoved:radio.homeCommand("simulate_indoor",value) }
-                Label { text:"Strømforbruk  "+Number(radio.stateMap.home.power).toFixed(1)+" kW"; color:"#eac48a" }
-                Slider { width:parent.width; from:0; to:10; stepSize:.1; value:radio.stateMap.home.power; onMoved:radio.homeCommand("simulate_power",value) }
                 CheckBox { text:"Simulert dør åpen"; checked:radio.stateMap.home.door==="Åpen"; onToggled:radio.homeCommand("simulate_door",checked); palette.windowText:"#eac48a" }
                 Label { width:parent.width; wrapMode:Text.Wrap; text:radio.stateMap.audioActive?"Lokal lyd bruker digital EQ, bass og diskant. Spektrum og VU viser behandlet signal.":"Målinger og avspilling er simulert."; color:"#ab8553" }
             }

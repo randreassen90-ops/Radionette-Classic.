@@ -2,6 +2,7 @@
 import argparse
 import math
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -82,6 +83,19 @@ class Radio(QObject):
     @Property("QVariantList", constant=True)
     def availableModes(self):
         return [{"id": i, "name": MODES[i]} for i in MODE_IDS]
+
+    @Slot(str, str)
+    def setEnergyEntity(self, role, entity):
+        if role not in ("home_power", "charger_power", "charger_status", "charger_energy"):
+            return
+        if entity and (not re.fullmatch(r"(?:sensor|binary_sensor)\.[a-z0-9_]+", entity) or
+                       not any(item["id"] == entity for item in self.ha.lighting.sensors)):
+            return
+        mappings = dict(self.state.get("ha_energy_entities") or {})
+        mappings[role] = entity
+        self.state["ha_energy_entities"] = mappings
+        self.store.save(self.state)
+        self.changed.emit()
 
     @Property("QVariantList", notify=changed)
     def audioOutputs(self):

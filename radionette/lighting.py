@@ -11,6 +11,7 @@ from PySide6.QtCore import QObject, Property, QTimer, QUrl, Signal, Slot
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkProxy, QNetworkReply, QNetworkRequest
 
 _ENTITY = re.compile(r"^(light|scene)\.[a-z0-9_]+$")
+_SENSOR = re.compile(r"^(sensor|binary_sensor)\.[a-z0-9_]+$")
 _MAX_RESPONSE = 2 * 1024 * 1024
 
 def _number(value, fallback):
@@ -69,6 +70,25 @@ def parse_entities(raw):
     key = lambda e: (e["name"].casefold(), e["id"])
     return sorted(lights, key=key), sorted(scenes, key=key)
 
+def parse_sensors(raw):
+    data = json.loads(raw)
+    if not isinstance(data, list):
+        raise ValueError("Invalid states")
+    result = []
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        entity = item.get("entity_id")
+        if not isinstance(entity, str) or not _SENSOR.fullmatch(entity):
+            continue
+        attrs = item.get("attributes") if isinstance(item.get("attributes"), dict) else {}
+        state = str(item.get("state", "unknown"))[:80]
+        result.append({"id": entity, "name": str(attrs.get("friendly_name") or entity)[:120],
+                       "state": state, "unit": str(attrs.get("unit_of_measurement") or "")[:24],
+                       "available": state.lower() not in ("unknown", "unavailable", "none", ""),
+                       "updated": str(item.get("last_updated") or "")[:40]})
+    return sorted(result, key=lambda e: (e["name"].casefold(), e["id"]))
+
 class HomeLighting(QObject):
     changed = Signal()
 
@@ -82,6 +102,7 @@ class HomeLighting(QObject):
         self._base = self._token = ""
         self._active = self._online = self._busy = False
         self._lights, self._scenes = [], []
+        self._sensors = []
         self._selected = ""
         self._status = "Home Assistant er ikke tilkoblet."
         self._pending = {}
@@ -92,6 +113,9 @@ class HomeLighting(QObject):
 
     @Property("QVariantList", notify=changed)
     def scenes(self): return self._scenes
+
+    @Property("QVariantList", notify=changed)
+    def sensors(self): return self._sensors
 
     @Property("QVariantMap", notify=changed)
     def selected(self):
@@ -121,7 +145,7 @@ class HomeLighting(QObject):
         self._timer.stop()
         self._base = self._token = ""
         self._online = self._busy = False
-        self._lights, self._scenes, self._selected = [], [], ""
+        self._lights, self._scenes, self._sensors, self._selected = [], [], [], ""
         self._status = "Home Assistant er ikke tilkoblet."
         self._refresh_pending = False
         pending, self._pending = self._pending, {}
@@ -138,6 +162,7 @@ class HomeLighting(QObject):
             return
         self._active = active
         if active and self._token:
+            self._online = False
             self.refresh()
             self._timer.start()
         else:
@@ -257,10 +282,12 @@ class HomeLighting(QObject):
                 self._status = "Omdirigering ble avvist."
                 self._timer.stop()
             else:
-                self._status = "Lysstyring utilgjengelig. Kontroller tilkoblingen."
+                self._status = "Home Assistant-data utilgjengelig. Kontroller tilkoblingen."
         elif kind == "states":
             try:
-                self._lights, self._scenes = parse_entities(bytes(state["buffer"]))
+                raw = bytes(state["buffer"])
+                self._lights, self._scenes = parse_entities(raw)
+                self._sensors = parse_sensors(raw)
                 if self._selected and not any(x["id"] == self._selected for x in self._lights):
                     self._selected = ""
                 self._online = True

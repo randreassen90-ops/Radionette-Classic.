@@ -1,6 +1,7 @@
 """Simulation and persistence, independent of Qt and physical hardware."""
 import json
 import math
+import re
 import sqlite3
 from copy import deepcopy
 from datetime import datetime
@@ -13,6 +14,7 @@ MODES = ("Clock", "Spectrum", "Now playing", "Radio scale", "VU meters", None, "
 MODE_IDS = tuple(i for i, name in enumerate(MODES) if name is not None)
 TRACKS = (("Nordlys", "SENJA", "Northern Lights"), ("Hav og Himmel", "SENJA", "Coastal sketches"), ("Midnight Sun", "SENJA", "Northern Lights"))
 DEFAULTS = dict(mode=0, volume=55, bass=0, treble=0, light=55, temperature=42, connected=False, playing=True, bands=48, track=0, enabled_modes=list(MODE_IDS), brightness=100, night_mode=False, auto_brightness=False, location="Silsand", language="no", encoder_bindings=None, weather_temp=4.2, weather_wind=4.0, standby_seconds=0, default_mode=0, home_pages=["Lys","Kamera","Klima","Energi","Sensorer","Scener"], ha_last_camera="", ha_url="http://127.0.0.1:8123", ha_remember=False, ha_saved_url="", eq_enabled=True, eq_gains=[0.0]*10, eq_qs=[1.4]*10, eq_band=0, eq_profile="Flat", eq_user_profiles={}, eq_migrated=False, eq_dirty=False)
+DEFAULTS["ha_energy_entities"] = {}
 
 def eq_values(value, default, low, high):
     if not isinstance(value, list) or len(value) != 10:
@@ -81,6 +83,10 @@ class Settings:
         values["eq_enabled"] = values.get("eq_enabled") if isinstance(values.get("eq_enabled"), bool) else True
         values["eq_dirty"] = values.get("eq_dirty") if isinstance(values.get("eq_dirty"), bool) else False
         values["eq_band"] = int(clamp(values.get("eq_band") if type(values.get("eq_band")) is int else 0, 0, 9))
+        energy = values.get("ha_energy_entities")
+        values["ha_energy_entities"] = {key: value for key, value in energy.items()
+            if key in ("home_power", "charger_power", "charger_status", "charger_energy")
+            and isinstance(value, str) and (not value or re.fullmatch(r"(?:sensor|binary_sensor)\.[a-z0-9_]+", value))} if isinstance(energy, dict) else {}
         from .equalizer import PROFILE_NAMES, USER_PROFILE_NAMES
         if values.get("eq_profile") not in PROFILE_NAMES:
             values["eq_profile"] = "Flat"

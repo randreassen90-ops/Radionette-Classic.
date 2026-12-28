@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.6
+
+- La til valgfrie Home Assistant-målepunkter for laderstatus, laderens effekt og energi samt boligens effekt, kun for avlesning. Manglende sensorer og databrudd vises som utilgjengelig.
+- La til førsteoppstartsguide for Raspberry Pi, Home Assistant, lyd og equalizer, samt dokumentasjon av Zaptec Sense HAN-begrensningen.
+
 ## 0.9.5
 
 - La til prinsippskjema for separate nettstrømforsyninger og JAB6 J21 uten batteri, og oppdaterte manualen med produsentreferanser.
