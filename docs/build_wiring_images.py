@@ -57,5 +57,5 @@ for i,(head,a,b) in enumerate(items):
         d.line((x+320,400,x+370,400),fill=gold,width=5)
         d.polygon([(x+370,400),(x+355,390),(x+355,410)],fill=gold)
 d.text((80,660),"Ingen automatisk avspilling. Ingen Pi- eller JAB6-maskinvare er testet.",fill=ink,font=font(25,True))
-d.text((80,720),"Volum i appen er simulert og regulerer ikke forsterkeren.",fill=gold,font=font(25))
+d.text((80,720),"Valgfri lyd regulerer lydstrømmen, ikke JAB6s interne forsterkning.",fill=gold,font=font(25))
 im.save(OUT/"testflyt.png",optimize=True)

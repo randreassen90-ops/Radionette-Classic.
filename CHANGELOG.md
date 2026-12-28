@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- La til valgfri avspilling av lokale lydfiler via en uttrykkelig valgt Qt-lydutgang, med programvarestyrt volum fra volumencoderen.
+- Startet avspilling pauset med volum 0 og en konfigurerbar grense for lydstrømmen; ved feil eller mistet enhet stoppes og dempes avspillingen.
+- Testet lyddekoding og kontroller på Windows med stille testutgang. Fysisk Raspberry Pi, I²S og JAB6 er ikke testet; bass, diskant, spektrum og VU er fortsatt simulerte.
+
 ## 0.7.0
 
 - La til valgfri Raspberry Pi 5 GPIO-driver for fem encodere, eksplisitt konfigurasjon og separat inngangstest.

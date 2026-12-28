@@ -38,3 +38,7 @@ Windows-testene bruker falsk Home Assistant, falskt nøkkellager og en lokalt ge
 ## Raspberry Pi GPIO og I²S 0.7
 
 `pi_gpio.py` åpner innganger kun når `--gpio-config` er valgt. Den validerer unike BCM-pinner, finner RP1 via device-tree-kompatibilitet og bruker GPIO Zero/lgpio for kvadratur og trykk. En Qt-signalbro flytter hendelser fra GPIO-tråder til GUI-tråden; hendelsene bruker samme ruter som simulatoren. Ressurser frigjøres ved avslutning og delvis oppstartsfeil. `gpio_diagnostics.py` tester innganger uten å styre UI. `i2s_test_tone.py` lager et lavt signal uten automatisk avspilling; et manuelt overlay-eksempel endrer ingen OS-filer. Mock-tester verifiserer ikke elektriske forhold, Pi, fysisk encoder, DSP, lyd eller avslutning av strøm.
+
+## Lokal lyd 0.8
+
+`audio.py` spiller bare eksplisitt valgte lokale filer gjennom en uttrykkelig valgt Qt-lydutgang. Oppstarten er pauset med lydstrømmen på null og med en konfigurerbar maksimumsgrense. Volumencoderens eksisterende hendelser regulerer kun `QAudioOutput` for denne strømmen, ikke systemmikser eller JAB6-DSP. Appen demper og stopper ved rapportert feil eller tap av valgt utgang. Tilkobling via Pi 5 og JAB6 er ikke verifisert; bass, diskant, spektrum og VU er fortsatt simulert.

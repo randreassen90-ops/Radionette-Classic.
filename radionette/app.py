@@ -37,6 +37,7 @@ class Radio(QObject):
             saved_url = self.state["ha_saved_url"]
             QTimer.singleShot(0, lambda: self._ha.restoreSaved(saved_url))
         self.encoders = EncoderRouter(self.encoder_action, self.state.get("encoder_bindings") or DEFAULT_BINDINGS)
+        self.audio = None
         self.started = time.monotonic()
         self.last_activity = self.started
         self.idle_applied = False
@@ -73,6 +74,14 @@ class Radio(QObject):
         result["home"] = self.home.snapshot()
         result["encoder_bindings"] = self.encoders.bindings
         result["trackInfo"] = list(TRACKS[result["track"] % len(TRACKS)])
+        result.update(audioActive=bool(self.audio), audioProgress=0.0, audioDuration="3:24", audioStatus="Simulert avspilling", audioLimit=0)
+        if self.audio:
+            result["trackInfo"] = [self.audio.title[:32], "LOKAL FIL", self.audio.device_name[:45]]
+            result["playing"] = self.audio.playing
+            result["audioProgress"] = self.audio.progress
+            result["audioDuration"] = self.audio.duration_text
+            result["audioStatus"] = self.audio.status
+            result["audioLimit"] = self.audio.max_percent
         result["estimate"] = charge_estimate(result["voltage"])
         result["runtime"] = round(7.2 * result["estimate"] / 100 / result["current"], 1) if result["current"] > .05 else None
         result["clock"], result["date"] = oslo_clock()
@@ -173,6 +182,8 @@ class Radio(QObject):
             self.home.close()
             self._ha.stopPreview()
         self.state[key] = value
+        if key == "volume" and self.audio:
+            self.audio.set_volume(value)
         if key == "enabled_modes" and self.state["mode"] not in value:
             if self.state["mode"] == 8:
                 self.home.close()
@@ -197,7 +208,7 @@ class Radio(QObject):
     def encoder_action(self, action, delta):
         if action in ("volume", "bass", "treble"):
             self.setValue(action, self.state[action] + delta * (2 if action == "volume" else 1))
-            self.flash(action, str(self.state[action]) + ("%" if action == "volume" else " dB"))
+            self.flash(action + (" (simulert)" if self.audio and action != "volume" else ""), str(self.state[action]) + ("%" if action == "volume" else " dB"))
         elif action == "display":
             direction = 1 if delta > 0 else -1
             for _ in range(abs(delta)):
@@ -240,14 +251,20 @@ class Radio(QObject):
         elif key in ("q", "a", "w", "s"):
             control = "bass" if key in ("q", "a") else "treble"
             self.setValue(control, s[control] + (1 if key in ("q", "w") else -1))
-            self.flash(control, f'{s[control]:+d} dB')
+            self.flash(control + (" (simulert)" if self.audio else ""), f'{s[control]:+d} dB')
         elif key in ("up", "down"):
             self.navigate(1 if key == "down" else -1)
         elif key == "space":
-            self.setValue("playing", not s["playing"])
-            self.flash("Playback", "Playing" if s["playing"] else "Paused")
+            if self.audio:
+                self.audio.toggle()
+            else:
+                self.setValue("playing", not s["playing"])
+                self.flash("Playback", "Playing" if s["playing"] else "Paused")
         elif key in ("n", "p"):
-            self.setValue("track", (s["track"] + (1 if key == "n" else -1)) % len(TRACKS))
+            if self.audio:
+                self.audio.navigate(1 if key == "n" else -1)
+            else:
+                self.setValue("track", (s["track"] + (1 if key == "n" else -1)) % len(TRACKS))
             self.setValue("mode", 2)
         elif key in ("b", "c"):
             control = "connected" if key == "b" else "charging"
@@ -272,13 +289,36 @@ def main():
     parser.add_argument("--capture-all", help="Directory for screenshot QA")
     parser.add_argument("--window-size", default="1200x650")
     parser.add_argument("--gpio-config", help="Opt in to Pi 5 encoders using this JSON pin configuration")
+    parser.add_argument("--list-audio-devices", action="store_true", help="List explicit Qt audio output IDs")
+    parser.add_argument("--audio-device", help="Hex ID of explicitly selected Qt audio output")
+    parser.add_argument("--audio-file", action="append", default=[], help="Local audio file; repeat for a playlist")
+    parser.add_argument("--audio-max-percent", type=int, default=20, help="Maximum per-stream gain, 1-100 (default 20)")
     args = parser.parse_args()
     app = QGuiApplication(sys.argv[:1])
     app.setApplicationName("Radionette Classic Edition")
+    if args.list_audio_devices:
+        from .audio import list_outputs
+        for device_id, description in list_outputs():
+            print(f"{device_id}  {description}")
+        return 0
+    if bool(args.audio_device) != bool(args.audio_file):
+        print("Bruk både --audio-device og minst én --audio-file.", file=sys.stderr)
+        return 2
     data_dir = Path(os.environ.get("APPDATA", Path.home())) / "Radionette"
     data_dir.mkdir(parents=True, exist_ok=True)
     store = Settings(data_dir / "settings.sqlite3")
     radio = Radio(store)
+    if args.audio_file:
+        try:
+            from .audio import LocalAudio
+            radio.audio = LocalAudio(args.audio_file, args.audio_device, args.audio_max_percent, radio)
+            radio.state["volume"] = 0
+            radio.audio.changed.connect(radio.changed)
+            app.aboutToQuit.connect(radio.audio.close)
+        except (ValueError, OSError) as exc:
+            print(f"Kunne ikke starte lyd: {exc}", file=sys.stderr)
+            store.close()
+            return 2
     app.aboutToQuit.connect(radio.ha.disconnectFrom)
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("radio", radio)

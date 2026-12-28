@@ -104,7 +104,7 @@ Window {
                     for(var j=0;j<labels.length;j++)txt(labels[j],150+j*100,477,12,gold,"sans-serif");foot("S I M U L E R T   L Y D")
                 } else if(s.mode===2){
                     title("N O W  P L A Y I N G");ctx.fillStyle="#16100b";ctx.fillRect(220,169,250,250);ctx.strokeStyle="#815624";ctx.strokeRect(220,169,250,250);scale(345,340,80,30);txt("R",345,275,71,gold);txt("R A D I O N E T T E",345,375,10,gold,"sans-serif")
-                    txt(s.trackInfo[0],520,222,43,bright,"sans-serif","left");txt(s.trackInfo[1],520,269,15,gold,"sans-serif","left");txt(s.trackInfo[2],520,303,15,"#9c7847","serif","left");txt(s.playing?"▶":"Ⅱ",535,374,22,bright,"sans-serif");line(575,374,990,374,"#60401f",4);line(575,374,575+415*(t%204)/204,374,bright,4);txt("3:24",990,406,12,dim,"sans-serif","right");foot("S I M U L E R T   A V S P I L L I N G")
+                    txt(s.trackInfo[0],520,222,35,bright,"sans-serif","left");txt(s.trackInfo[1],520,269,15,gold,"sans-serif","left");txt(s.trackInfo[2],520,303,15,"#9c7847","serif","left");txt(s.playing?"▶":"Ⅱ",535,374,22,bright,"sans-serif");line(575,374,990,374,"#60401f",4);line(575,374,575+415*(s.audioActive?s.audioProgress:(t%204)/204),374,bright,4);txt(s.audioDuration,990,406,12,dim,"sans-serif","right");foot(s.audioActive?s.audioStatus:"S I M U L E R T   A V S P I L L I N G")
                 } else if(s.mode===3){
                     title("R A D I O N E T T E");var rings=[390,335,275,210];for(var j=0;j<4;j++)scale(600,500,rings[j],110-j*18)
                     var names=["OSLO","TRONDHEIM","TROMSØ","BERGEN"];for(var j=0;j<4;j++)txt(names[j],280+j*210,140-(j===1||j===2?40:0),13,gold,"sans-serif")
@@ -125,7 +125,7 @@ Window {
                     txt("Nedbør  0 mm     ·     Lufttrykk  1012 hPa",600,417,16,gold,"sans-serif")
                     foot("S I M U L E R T E   V Æ R D A T A")
                 } else if(s.mode===6){
-                    title("I D E N T I F I C A T I O N");txt("R A D I O N E T T E",600,150,38,bright,"sans-serif");line(380,205,460,205,gold);line(740,205,820,205,gold);txt("Classic Edition",600,205,27,gold,"serif");txt("Rebuilt by",600,272,20,gold,"serif");txt("SENJA  ·  NORWAY",600,427,14,gold,"sans-serif");txt("SERIAL NO. 001",600,462,12,gold,"sans-serif");foot("Version 0.7.0")
+                    title("I D E N T I F I C A T I O N");txt("R A D I O N E T T E",600,150,38,bright,"sans-serif");line(380,205,460,205,gold);line(740,205,820,205,gold);txt("Classic Edition",600,205,27,gold,"serif");txt("Rebuilt by",600,272,20,gold,"serif");txt("SENJA  ·  NORWAY",600,427,14,gold,"sans-serif");txt("SERIAL NO. 001",600,462,12,gold,"sans-serif");foot("Version 0.8.0")
                 }
                 if(radio.overlay!==""){var parts=radio.overlay.split("|");ctx.fillStyle="rgba(5,4,3,.94)";ctx.fillRect(345,165,510,275);scale(600,367,150,32);txt(parts[0],600,246,14,gold,"sans-serif");txt(parts[1],600,306,48,bright,"sans-serif")}
             }
@@ -267,6 +267,7 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
             Column {
                 width: panel.width-50; spacing: 12
                 Row { spacing: 100; Label { text:"S I M U L A T O R"; color:"#ffd580"; font.pixelSize:14 } Button { text:"×"; onClicked:{root.panelVisible=false;keyTarget.forceActiveFocus()} } }
+                Label { visible:radio.stateMap.audioActive; width:parent.width; wrapMode:Text.Wrap; text:"Lokal lyd: " + radio.stateMap.audioStatus + " · maks strømnivå " + radio.stateMap.audioLimit + "%"; color:"#eac48a" }
                 Label { text:"Home Assistant  ·  valgfritt"; color:"#ffd580" }
                 Label { width:parent.width; wrapMode:Text.Wrap; text:"Koble til Home Assistant. Du kan velge sikker lagring for automatisk tilkobling."; color:"#b58c58" }
                 TextField { id:haUrl; width:parent.width; text:radio.stateMap.ha_url; placeholderText:"Adresse til Home Assistant"; onEditingFinished:radio.setValue("ha_url",text) }
@@ -393,7 +394,7 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                 Label { text:"Strømforbruk  "+Number(radio.stateMap.home.power).toFixed(1)+" kW"; color:"#eac48a" }
                 Slider { width:parent.width; from:0; to:10; stepSize:.1; value:radio.stateMap.home.power; onMoved:radio.homeCommand("simulate_power",value) }
                 CheckBox { text:"Simulert dør åpen"; checked:radio.stateMap.home.door==="Åpen"; onToggled:radio.homeCommand("simulate_door",checked); palette.windowText:"#eac48a" }
-                Label { width:parent.width; wrapMode:Text.Wrap; text:"All readings and audio activity are simulated. Battery estimates require calibration."; color:"#ab8553" }
+                Label { width:parent.width; wrapMode:Text.Wrap; text:radio.stateMap.audioActive?"Lokal lyd er aktiv. Bass, diskant, spektrum og VU er fortsatt simulert.":"Målinger og avspilling er simulert. Batteriestimat krever kalibrering."; color:"#ab8553" }
             }
         }
     }

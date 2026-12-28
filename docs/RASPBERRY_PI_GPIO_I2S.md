@@ -53,7 +53,7 @@ Start deretter fra samme grafiske brukerøkt:
 python -m radionette.app --gpio-config config/encoders.local.json
 ```
 
-GPIO er deaktivert uten `--gpio-config`. Ved manglende bibliotek, utilgjengelige pinner eller ugyldig konfigurasjon avsluttes oppstarten med feilmelding; standard oppstart uten flagget virker fremdeles. Fysiske knapper følger samme konfigurerbare handlinger som Windows-simulatoren. Knappetrykk klassifiseres ved slipp; kort/langt trykk og følsomhet må testes. Volum, bass, diskant, medieavspilling og spektrum er fortsatt simulert: ingen av disse handlingene styrer JAB6 eller fysisk lydnivå. Det er ingen fysisk strøm-/avslutningsdriver.
+GPIO er deaktivert uten `--gpio-config`. Ved manglende bibliotek, utilgjengelige pinner eller ugyldig konfigurasjon avsluttes oppstarten med feilmelding; standard oppstart uten flagget virker fremdeles. Fysiske knapper følger samme konfigurerbare handlinger som Windows-simulatoren. Knappetrykk klassifiseres ved slipp; kort/langt trykk og følsomhet må testes. Uten den valgfrie lydadapteren er lyd og volum simulert. For lokal lyd og programvarevolum, se [lydveiledningen](LYDAVSPILLING.md). Bass, diskant og spektrum er fortsatt simulert, og ingen funksjon styrer JAB6s DSP. Det er ingen fysisk strøm-/avslutningsdriver.
 
 ## 4. Forbered og prøv I²S
 
@@ -82,4 +82,4 @@ Avslutt med Ctrl+C ved feil. ALSA `plug` kan om nødvendig konvertere formatet, 
 - **Ingen RP1 funnet / tilgang nektet:** Undersøk `/sys/bus/gpio/devices/`, `/dev/gpiochip*`, brukerens grupper og Pi OS-versjonen. Ikke velg en vilkårlig annen GPIO-kontroller.
 - **Pinne opptatt:** Avslutt annen diagnostikk eller finn overlappende HAT, SPI, I²S eller prosess. Endre pinneoppsettet først etter kontroll av fysisk kabling.
 - **Feil retning eller for mange/få trinn:** Juster `reverse` og `steps_per_event`, test kontaktsprett og kontroller datablad og ledninger.
-- **Ingen lyd:** Sjekk først ALSA-enhet og overlay, JAB6 inngangsvalg, SW2, strøm og produsentens J6-signalmerking. Radioens volumindikator styrer ikke forsterkeren.
+- **Ingen lyd:** Sjekk først ALSA-enhet og overlay, JAB6 inngangsvalg, SW2, strøm og produsentens J6-signalmerking. Den valgfrie lydadapteren regulerer programstrømmen, ikke JAB6s interne forsterkning.

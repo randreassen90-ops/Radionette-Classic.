@@ -1,0 +1,39 @@
+# Lokal lydavspilling og volum
+
+Denne veiledningen gjelder den valgfrie lydadapteren. Den er testet på Windows med en stille testutgang, men er ikke verifisert på Raspberry Pi eller WONDOM JAB6.
+
+## Før du begynner
+
+Følg [Pi-veiledningen](RASPBERRY_PI_GPIO_I2S.md) for installasjon, kontroll av JAB6-kabler og eksperimentelt I²S-oppsett. Bekreft først at Pi, valgt lydenhet, forsterker og høyttalere fungerer sammen. `hifiberry-dac` i veiledningen er et eksperimentelt ALSA-kortoppsett, ikke en JAB6-driver. På Raspberry Pi OS må Qt kunne se en utgang gjennom lydsystemet, for eksempel PipeWire med PulseAudio-kompatibilitet; en ALSA-enhet i `aplay -l` vises ikke nødvendigvis automatisk som en Qt-utgang. Endre ikke systemets standardlydenhet bare for å prøve Radionette.
+
+Bruk en lokal lydfil som du har tilgang til; appen henter ikke musikk fra nett. For et kort testsignal kan du bruke `python -m radionette.i2s_test_tone /tmp/radionette-test.wav` fra prosjektets virtuelle Python-miljø. Kommandoen spiller ikke av noe og overskriver ikke en eksisterende fil. Kodek- og formatstøtte avhenger av Qt Multimedia og systemets installerte avspillingskomponenter.
+
+## Velg lydutgang og start
+
+Med grafisk skrivebord startet og virtuelt miljø aktivert, kjør fra prosjektmappen:
+
+```sh
+python -m radionette.app --list-audio-devices
+```
+
+Finn den faktiske utgangen som er koblet via I²S til JAB6, og kopier dens lange hex-ID. Undersøk rutingen i lydsystemet på Pi; et generisk navn eller et lydkort med navnet HiFiBerry er ikke bevis for at JAB6 er riktig koblet. Start deretter appen, og erstatt plassholderne med dine egne verdier:
+
+```sh
+python -m radionette.app --gpio-config config/encoders.local.json \
+  --audio-device UTGANGENS_HEX_ID --audio-file /sti/til/lydfil.wav
+```
+
+For å prøve uten fysiske vribrytere, utelat `--gpio-config`. Flere lokale filer kan angis ved å gjenta `--audio-file /sti/til/neste-fil`. Oppstart med lokal lyd krever både fil og en spesifikk utgangs-ID. Uten begge lydvalgene fortsetter appen med simulert avspilling. Feil fil eller utilgjengelig utgang avviser oppstarten.
+
+Avspillingen starter **pauset med appens volum på 0**. Trykk mellomrom eller bruk medieencoderens korte trykk for avspilling/pause. Vri den dedikerte volumencoderen opp forsiktig; pil venstre/høyre gjør det samme. Standardoppsettet bruker encoder 1 til volum og encoder 5 til media. Encoder 5 eller N/P bytter mellom filene som ble angitt. Kontrollene kan være endret i F12-panelets encoderoppsett.
+
+Programvolumet 0-100 skaleres til maksimalt **20 % av Qt-lydstrømmens lineære nivå** som standard. Grensen kan velges eksplisitt ved oppstart med for eksempel `--audio-max-percent 10`; gyldig område er 1-100. Dette endrer ikke operativsystemets volum, JAB6s forsterkning eller DSP, og er ingen garanti for et trygt lydnivå. Bruk egnede testhøyttalere og start med lav fysisk forsterkning. Qt/lydsystemet kan ha egen miksing og ruting.
+
+## Test og feilsøk
+
+1. Kontroller at riktig utgang vises i Qt-listen og er rutet til JAB6. Bekreft JAB6s inngangsvalg, strøm og høyttalertilkoblinger med strøm frakoblet før endringer.
+2. Start med en kjent lokal fil og appens volum 0. Start avspilling, øk forsiktig og kontroller at lyd følger volumencoderen. Kontroller også pause og filbytte.
+3. Ved en lydfeil eller hvis den valgte utgangen forsvinner, skal adapteren dempe og stoppe avspillingen. Velg utgangen på nytt og start appen igjen; automatisk gjenopptakelse er ikke implementert. Dette må verifiseres på aktuell Pi og lydserver.
+4. Test etter omstart, ved feil fil, uteblitt lyd, frakoblet lydutgang og ulike filformater. Kontroller faktisk I²S-klokke og 24-bit/48 kHz-kompatibilitet ved behov. Avspillingsstatus i Qt er ikke bevis for at lyd når høyttaleren.
+
+Bass, diskant, spektrum og VU-visning er fortsatt simulert. JAB6s DSP, Bluetooth, nettradio og Spotify styres ikke av denne adapteren. Musikkfilen og valgt lydutgang aktiveres bare via eksplisitte oppstartsvalg; ingen avspilling starter automatisk.
