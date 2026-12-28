@@ -30,3 +30,7 @@ Testserveren kontrollerer autentisering, API-oppdagelse, avvisning av omdirigeri
 Ved eksplisitt samtykke lagrer `credential_vault.py` nøkkelen i plattformens nøkkellager via `keyring`. Det finnes ingen klartekstreserve. Nøkkellageroperasjoner utføres på en bakgrunnstråd, uten å skrive unntak eller nøkkel til logg. SQLite inneholder bare adresse, kameravalg og valget om å huske, ikke tilgangsnøkkelen. Manglende eller låst nøkkellager medfører manuell innlogging.
 
 Windows-testene bruker falsk Home Assistant, falskt nøkkellager og en lokalt generert lydløs HLS-testvideo. De kontrollerer faktisk Qt-dekoding og lukking, men verifiserer ikke Home Assistants eller Reolinks reelle HLS-varianter eller Raspberry Pi-ytelse.
+
+## Lys og scener 0.6
+
+`lighting.py` bruker den valgfrie Home Assistant-sesjonen og Qt Network asynkront. Den leser tilgjengelige `light`- og `scene`-entiteter mens de aktuelle sidene er åpne, og oppdaterer omtrent hvert femte sekund. Grupperte Hue-rom vises som lys når de er aktivert i Home Assistant. Eksplisitte brukerhandlinger sendes til Home Assistants lystjenester eller sceneaktivering; det sendes ikke styrekommandoer ved oppdagelse. Tilgjengelige farge- og lysstyrkekontroller baseres på egenskapene som Home Assistant rapporterer. Løsningen er testet mot en lokal testserver, ikke fysisk Hue-maskinvare.

@@ -1,4 +1,4 @@
-# Home Assistant og Reolink – valgfri funksjon
+# Home Assistant, Philips Hue og Reolink – valgfri funksjon
 
 Status: HLS-videoforhandling, Qt-avspilling og automatisk innlogging er testet på Windows med lokale testtjenester og en syntetisk, lydløs testvideo. **Ikke installert på Raspberry Pi og ikke testet mot en ekte Home Assistant-instans eller Reolink-kamera ennå.** Det er ikke en ferdig plug-and-play-integrasjon.
 
@@ -40,6 +40,10 @@ Home Assistant Container har ikke Home Assistant OS sin innebygde appbutikk/Supe
 5. Åpne **Smarthjem → Kamera** med skjermvelgeren. Velg et kamera hvis det ikke velges automatisk. Status angir om video eller stillbilder vises; hvis du kobler fra, er simulatoren tilgjengelig igjen.
 
 Uten avkrysning holdes nøkkelen bare i minnet og må oppgis etter omstart. Med avkrysning forsøker programmet å lagre den i Windows Credential Locker, Linux Secret Service eller macOS Keychain via [keyring](https://keyring.readthedocs.io/en/stable/), først etter vellykket pålogging. Ved senere oppstart forsøkes automatisk tilkobling. Nøkkelen lagres ikke i SQLite eller Git, og det finnes ingen reserve i klartekst. Hvis nøkkellageret ikke finnes, er låst eller feiler, varsles brukeren og tilkoblingen gjelder bare denne økten. På Raspberry Pi må Secret Service og en opplåst nøkkelring være tilgjengelig i den grafiske brukerøkten; dette er ikke testet på Pi.
+
+## Philips Hue
+
+Bruk den eksisterende Hue Bridge og Hue-appen. Home Assistant kobles til bridgen, og Radionette henter tilgjengelige lys og scener fra Home Assistant. Se [Hue-veiledningen](PHILIPS_HUE.md) for oppsett av rom, scener og styring. Ingen ekte Hue Bridge er testet med løsningen ennå.
 
 Bruk **Glem lagret nøkkel** i F12-panelet for å stoppe tilkoblingen og slette den fra nøkkellageret. Hvis slettingen feiler, gis beskjed og automatisk innlogging slås av; prøv slettingen igjen når nøkkellageret er tilgjengelig. Glem først gammel nøkkel før lagret tilkoblingsadresse endres. Man kan ikke garantere automatisk oppdagelse eller kompatibilitet før den aktuelle kameramodellen er testet.
 

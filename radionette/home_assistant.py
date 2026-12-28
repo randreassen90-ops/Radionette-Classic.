@@ -12,6 +12,7 @@ from PySide6.QtNetwork import QNetworkAccessManager, QNetworkProxy, QNetworkRequ
 from .live_camera import HlsNegotiator
 from .stream_proxy import LocalHlsProxy
 from .credential_vault import CredentialVault
+from .lighting import HomeLighting
 
 _CAMERA = re.compile(r"^camera\.[a-z0-9_]+$")
 _MAX_STATES = 2 * 1024 * 1024
@@ -55,6 +56,7 @@ class HomeAssistant(QObject):
 
     def __init__(self, parent=None, vault=None):
         super().__init__(parent)
+        self._lighting = HomeLighting(self)
         self._vault = vault if vault is not None else CredentialVault(self)
         self._vault.completed.connect(self._vault_completed)
         self._vault_generation = 0
@@ -103,6 +105,9 @@ class HomeAssistant(QObject):
         self._timed_out = False
         self._buffer = bytearray()
         self._too_large = False
+
+    @Property(QObject, constant=True)
+    def lighting(self): return self._lighting
 
     @Property(str, notify=changed)
     def vaultStatus(self): return self._vault_status
@@ -276,6 +281,7 @@ class HomeAssistant(QObject):
             self._vault_generation += 1
         self._want_save = False
         self.stopPreview()
+        self._lighting.clearSession()
         if self._reply is not None:
             reply, self._reply = self._reply, None
             reply.abort()
@@ -460,6 +466,7 @@ class HomeAssistant(QObject):
         elif http in (401, 403):
             self._status = "Tilgang ble avslått. Kontroller nøkkelen."
             self._connected = False
+            self._lighting.clearSession()
             self._video_retry.stop()
         elif http and 300 <= int(http) < 400:
             self._status = "Omdirigering er ikke tillatt."
@@ -472,6 +479,7 @@ class HomeAssistant(QObject):
             try:
                 self._cameras = parse_cameras(bytes(self._buffer))
                 self._connected = True
+                self._lighting.setSession(self._base, self._token)
                 self._status = "Tilkoblet – velg et kamera" if self._cameras else "Tilkoblet – ingen kameraer funnet"
                 if self._want_save:
                     self._want_save = False

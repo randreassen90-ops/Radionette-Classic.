@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Forberedte styring av Home Assistant-lys, grupperte lys og scener, inkludert lysstyrke og farge der enheten støtter det.
+- Testet kontrollene og feiltilstander på Windows mot en lokal testserver. Ekte Hue Bridge, Home Assistant og Raspberry Pi er ikke testet.
+
 ## 0.5.0
 
 - Forberedte HLS-video via Home Assistant, med stillbilder og senere nytt forsøk ved feil.
