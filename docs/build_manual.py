@@ -7,9 +7,10 @@ from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, Image, KeepTogether
+from reportlab.platypus.tableofcontents import TableOfContents
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "output" / "pdf" / "Radionette_installasjon_og_tilkobling_v14.pdf"
+OUT = ROOT / "output" / "pdf" / "Radionette_installasjon_og_tilkobling_v19.pdf"
 OUT.parent.mkdir(parents=True, exist_ok=True)
 pdfmetrics.registerFont(TTFont("Arial", "C:/Windows/Fonts/arial.ttf"))
 pdfmetrics.registerFont(TTFont("ArialBold", "C:/Windows/Fonts/arialbd.ttf"))
@@ -29,7 +30,10 @@ styles.add(ParagraphStyle(name="WarnR", fontName="ArialBold", fontSize=9, leadin
 
 def P(s, style="BodyR"):
     return Paragraph(s, styles[style])
-def title(s): return P(s, "HeadingR")
+def title(s):
+    heading = P(s, "HeadingR")
+    heading._toc_entry = True
+    return heading
 def sub(s): return P(s, "SubR")
 def bullet(s): return P("- " + s)
 def step(n, s): return P(f"<b>{n}.</b> {s}")
@@ -44,13 +48,92 @@ def table(rows, widths):
 story = []
 story += [Spacer(1, 13*mm), P("RADIONETTE", "TitleR"), P("Classic Edition  |  Rebuilt by Robert Andreassen", "SubtitleR"), P("Installasjon, tilkobling og testing", "HeadingR"), P("Praktisk manual for Windows-prototypen og planlagt Raspberry Pi 5, WONDOM JAB6, Hue og Reolink.")]
 img = Image(str(ROOT / "docs" / "images" / "radionette_verksted.png"), width=165*mm, height=110*mm, kind="proportional")
-story += [Spacer(1, 4*mm), img, P("Konseptillustrasjon basert på det opplastede Radionette-kabinettet.", "SmallR"), Spacer(1, 3*mm), P("VERSJON 0.14  |  Arbeidsmanual  |  Desember 2026", "SmallR"), P("Viktig: Windows-programmet er testet med simulerte tjenester. Kobling til ekte Pi, JAB6, Hue og Reolink er ikke verifisert.", "WarnR"), page()]
+story += [Spacer(1, 4*mm), img, P("Konseptillustrasjon basert på det opplastede Radionette-kabinettet.", "SmallR"), Spacer(1, 3*mm), P("VERSJON 0.19  |  Arbeidsmanual  |  Desember 2026", "SmallR"), P("Viktig: Windows-programmet er testet med simulerte tjenester. Kobling til ekte Pi, JAB6, Hue og Reolink er ikke verifisert.", "WarnR"), page()]
+
+toc = TableOfContents()
+toc.levelStyles = [ParagraphStyle(name="ContentsEntry", fontName="Arial", fontSize=9.6, leading=12.0, leftIndent=3*mm, firstLineIndent=-3*mm, textColor=dark, spaceBefore=0)]
+toc.tableStyle = [("LEFTPADDING", (0,0), (-1,-1), 0), ("RIGHTPADDING", (0,0), (-1,-1), 0), ("TOPPADDING", (0,0), (-1,-1), 1), ("BOTTOMPADDING", (0,0), (-1,-1), 1)]
+toc.dotsMinLevel = 0
+story += [P("Innhold", "TitleR"), P("Trykk på en overskrift for å åpne kapitlet. Sidetallene er oppdatert automatisk.", "SmallR"), Spacer(1, 4*mm), toc, page()]
+
+from pc_pi_manual import pdf_flowables
+story += pdf_flowables(title, P, page, code)
+
+story += [
+    title("Start her - veien fra idé til ferdig radio"),
+    P("Denne manualen følger prosjektet fra Windows-prototypen til den planlagte radioen. Bruk oversiktene først, og gå deretter til kapitlet for delen du arbeider med."),
+    table([
+        ["Når", "Dette gjør du", "Hvor i manualen"],
+        ["Nå", "Bli kjent med skjermene og prøv appen på Windows.", "Bruk radioen / kapittel 2"],
+        ["Når kabinettet åpnes", "Mål skjermåpning, dybde og festepunkter. Velg skjerm og høyttalere etter faktiske mål.", "Kabinettoversikt / kapittel 3"],
+        ["Når Raspberry Pi kommer", "Installer systemet og test skjerm og app før mer maskinvare kobles til.", "Kapittel 15-16"],
+        ["Før endelig sammenkobling", "Kontroller strøm, GPIO, JAB6, høyttalere og kontaktretning mot faktisk utstyr.", "Kapittel 4-5 og 13-14"],
+        ["Etter installasjon", "Koble til Home Assistant, Hue og Zigbee én enhet av gangen og dokumenter resultatet.", "Kapittel 7, 8 og 19"]
+    ], [34*mm, 91*mm, 43*mm]),
+    sub("Hva er sikkert, og hva er fortsatt et forslag?"),
+    P("Windows-appen er testet med lokale testfiler og testtjenester. Raspberry Pi 5, fysiske vribrytere, JAB6, SMLight, Hue, kamera og faktisk berøringsskjerm er ennå ikke testet sammen i dette prosjektet."),
+    P("Illustrasjonene er prinsipielle. De viser ikke bekreftet intern plassering, fysisk kontaktorientering eller et godkjent skjema for nettspenning.", "WarnR"),
+    page(),
+    title("Slik brukes Radionette"),
+    P("Radioen betjenes med de fem planlagte vribryterne. Smarthjemsiden er i tillegg laget for berøring. På Windows kan du prøve funksjonene med tastatur og F12-panelet."),
+    table([
+        ["Betjening", "Standardfunksjon", "Prøv på Windows"],
+        ["Knapp 1", "Volum", "Venstre / høyre"],
+        ["Knapp 2", "Bass; på EQ-skjermen velges bånd", "Q / A"],
+        ["Knapp 3", "Diskant; på EQ-skjermen justeres valgt verdi", "W / S"],
+        ["Knapp 4", "Bytt skjermbilde", "Pil opp / ned"],
+        ["Knapp 5", "Neste / forrige; trykk for spill / pause", "N / P og mellomrom"]
+    ], [37*mm, 84*mm, 47*mm]),
+    sub("Nettradio"),
+    P("Trykk F12, velg NRK P1 Troms, P2 eller P3 under Nettradio og trykk Klargjør nettradio. Trykk Spill og øk volumet forsiktig. Når nettradio er klargjort, kan mediehjulet eller N/P velge kanal. Direktestrømmene krever internett og er ikke verifisert i prosjektet."),
+    sub("Lyd og equalizer"),
+    P("Velg lydutgang og lokale lydfiler i F12. Equalizeren behandler lokal lyd og nettradio gjennom lydmotoren. Den endrer ikke JAB6s interne DSP, delefilter eller høyttalerbeskyttelse. Start med lavt nivå."),
+    sub("Smarthjem"),
+    P("Koble Home Assistant til Radionette i F12. Lys, scener, kamera og sensorer kan deretter vises der integrasjonen støtter det. Energisiden krever at relevante sensorer velges. Uten Home Assistant er enkelte sider tydelig merket som simulering."),
+    page(),
+    title("Skjermbilder fra programmet"),
+    P("Disse skjermbildene er hentet fra Radionette på Windows. Målingene i sensoreksemplet er fiktive testdata."),
+    sub("Avspilling"),
+    Image(str(ROOT / "docs" / "images" / "manual_skjerm_avspilling.png"), width=168*mm, height=92*mm, kind="proportional"),
+    P("Figur 1. Avspillingsskjermen viser valgt lydkilde. Dette eksemplet er simulert.", "SmallR"),
+    sub("Se sensorer fra Home Assistant"),
+    Image(str(ROOT / "docs" / "images" / "manual_skjerm_sensorer.png"), width=168*mm, height=92*mm, kind="proportional"),
+    P("Figur 2. Eksempel med testdata. Faktiske verdier krever tilkoblet Home Assistant og sensorer.", "SmallR"),
+    page(),
+    title("Oversikt - lyd, styring og strøm"),
+    P("Her ser du hoveddelene før vi går inn på detaljer. Slik unngår vi å blande signal, strøm og høyttalertilkoblinger."),
+    Image(str(ROOT / "docs" / "images" / "manual_oversikt.png"), width=168*mm, height=98*mm, kind="proportional"),
+    P("Figur 3. Planlagt funksjon, ikke fysisk kabel- eller kontakttegning.", "SmallR"),
+    P("Pi, skjerm og JAB6 trenger strøm som passer hver enkelt enhet. Radioen er planlagt uten batteri. Eksakt skjerm, høyttalere, montering og forsyningsopplegg må avklares etter at kabinettet er målt."),
+    P("Pi-lyd til JAB6 er planlagt via I²S. Signalkart og dokumentasjon står i kapittel 5a; kontaktorientering, kortrevisjon og signalnivåer må bekreftes før strøm settes på.", "WarnR"),
+    page(),
+    title("Oversikt - smarthjem og sensorer"),
+    Image(str(ROOT / "docs" / "images" / "manual_smarthjem.png"), width=168*mm, height=98*mm, kind="proportional"),
+    P("Figur 4. To separate Zigbee-nettverk kan samles i Home Assistant. Tegningen viser prinsipp, ikke endelig plassering.", "SmallR"),
+    P("Hue Bridge og Hue-appen beholdes. SMLight SLZB-06M brukes for kompatible Zigbee-enheter som pares til Home Assistant. Home Assistant kjører i bakgrunnen på samme Raspberry Pi som Radionette."),
+    P("Energisiden viser bare valgte kilder i Home Assistant. SLZB-06M leser ikke HAN-porten alene, og Zaptec Sense skal fortsatt ivareta lastbalanseringen. En separat HAN-løsning må avklares etter at måler og modul er kontrollert."),
+    P("Ved brudd til en Zigbee-sensor kan Home Assistant beholde siste verdi en stund. Kontroller tilgjengelighet og oppdateringstid; en oppført verdi er ikke i seg selv en garanti for fersk måling.", "WarnR"),
+    page(),
+    title("Kabinettet - mål før du bestiller"),
+    P("Eksempelbildet av en radio sett bakfra viser høyttalerområdet til høyre. Din radio kan være annerledes. Skalaområdet er til venstre sett bakfra, tilsvarende høyre side forfra."),
+    Image(str(ROOT / "docs" / "images" / "manual_kabinett.png"), width=168*mm, height=98*mm, kind="proportional"),
+    P("Figur 5. Forenklet plassoversikt. Basselementets plassering og eventuell kasse er ikke bestemt.", "SmallR"),
+    table([
+        ["Mål / kontroll", "Noter resultat"],
+        ["Synlig skjermåpning, bredde × høyde", "____________________________ mm"],
+        ["Ledig plass bak åpningen, bredde × høyde × dybde", "____________________________ mm"],
+        ["Plass til kontakter, fester og kjøling", "____________________________"],
+        ["Høyttalernes mål, impedans og tilstand", "____________________________"]
+    ], [100*mm, 68*mm]),
+    P("Den gamle radioelektronikken kan inneholde ladede kondensatorer etter at støpselet er trukket ut. La kvalifisert person kontrollere og demontere den.", "WarnR"),
+    page()
+]
 
 story += [title("1  Les dette først"), P("Denne manualen hjelper deg fra dagens Windows-simulator til en fremtidig installasjon. Raspberry Pi 5 Model B med 4 GB er valgt. Elektronikken og Pi-installasjonen er ennå ikke testet i prosjektet."), sub("Status for delene"), table([
- ["Del", "Status"], ["Windows / Radionette", "Starter og er testet. Skjermer, lydmålinger og fysiske kontroller er hovedsakelig simulert."], ["Home Assistant / Hue / Reolink", "Klient er testet mot lokale testtjenester; ekte bridge, kamera og server gjenstår."], ["Raspberry Pi 5 / JAB6", "Maskinvare valgt. Valgfri GPIO-driver er implementert, men ikke fysisk testet. Lyd, DSP, automatisk oppstart og kontrollert avslutning er ikke ferdig integrert."], ["Fem Bourns-encodere", "Anbefalt: PEC11R-4215F-S0024. GPIO-driver er testet med simulerte pinner; fysisk montering er ikke testet."],
+ ["Del", "Status"], ["Windows / Radionette", "Starter og er testet. Lokal lyd og EQ er implementert og testet på Windows; uten aktiv lyd er enkelte visninger simulert."], ["Home Assistant / Hue / Reolink", "Klient er testet mot lokale testtjenester; ekte bridge, kamera og server gjenstår."], ["Raspberry Pi 5 / JAB6", "Maskinvare valgt. Valgfri GPIO-driver er implementert, men ikke fysisk testet. Lyd, DSP, automatisk oppstart og kontrollert avslutning er ikke ferdig integrert."], ["Fem Bourns-encodere", "Anbefalt: PEC11R-4215F-S0024. GPIO-driver er testet med simulerte pinner; fysisk montering er ikke testet."],
  ], [53*mm, 115*mm]), sub("Anbefalt rekkefølge"), P("1. Test programmet på Windows.  2. Klargjør Pi og skjerm.  3. Installer Home Assistant valgfritt.  4. Legg til Hue og kamera.  5. Fullfør separat gjennomgang av strøm, encodere og JAB6.  6. Bygg og test ett grensesnitt om gangen."), P("Arbeid på nettspenning, strømforsyning og effektforsterker må utføres av person med nødvendig kompetanse. Slå av og koble fra alle forsyninger før kabling. Bekreft spenninger og polarisering før oppstart.", "WarnR"), sub("Symboler og begreper"), P("GPIO er datamaskinens digitale tilkoblinger. Fysisk pinnenummer beskriver plasseringen på 40-pinners kontakten; BCM/GPIO er signalets nummer. De to numrene er ikke like. I²S er digital lyd, ikke strømforsyning."), page()]
 
-story += [title("2  Start og test på Windows"), sub("På denne PC-en"), step(1, "Åpne prosjektmappen Radionette og dobbeltklikk <b>run-windows.bat</b>."), step(2, "Bruk pil opp/ned for å bytte skjerm, venstre/høyre for volum, F11 for fullskjerm og F12 for simulatorpanelet. F5 viser oppstarten på nytt."), step(3, "I F12-panelet kan du prøve fem simulerte encodere og ulike sensorverdier. Smarthjem uten Home Assistant er simulert."), P("Hvis .venv mangler, installer Python 3.12 (64-bit), åpne PowerShell i prosjektmappen og kjør:"), code("py -3.12 -m venv .venv\n.\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt\n.\\run-windows.bat"), sub("Automatisk test"), code('.\\.venv\\Scripts\\python.exe -m unittest discover -s tests -p "test_*.py"'), P("Forvent avslutning med OK. Testene bruker lokalt opprettede testtjenester og verifiserer ikke at fysisk utstyr virker."), sub("Enkel funksjonskontroll"), bullet("Bla gjennom skjermene og kontroller at logo, klokke og gyllen grafikk vises uten avkutting."), bullet("Prøv simulatorens dreie- og trykkhendelser og kontroller at skjerm- og volumvalg reagerer."), bullet("Kontroller at simulerte sensorer ikke forveksles med faktiske målinger."), P("Uten aktivert lokal lyd er avspilling, volum, spektrum og VU simulert. Bluetooth er simulert. Radioen er planlagt uten batteri. F12 kan lukkes med Escape.", "WarnR"), page()]
+story += [title("2  Start og test på Windows"), sub("På denne PC-en"), step(1, "Åpne prosjektmappen Radionette og dobbeltklikk <b>run-windows.bat</b>."), step(2, "Bruk pil opp/ned for å bytte skjerm, venstre/høyre for volum, F11 for fullskjerm og F12 for simulatorpanelet. F5 viser oppstarten på nytt."), step(3, "I F12-panelet kan du prøve fem simulerte encodere og ulike sensorverdier. Smarthjem uten Home Assistant er simulert."), P("Hvis .venv mangler, installer Python 3.12 (64-bit), åpne PowerShell i prosjektmappen og kjør:"), code("py -3.12 -m venv .venv\n.\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt\n.\\run-windows.bat"), sub("Automatisk test"), code('.\\.venv\\Scripts\\python.exe -m unittest discover -s tests -p "test_*.py"'), P("Forvent avslutning med OK. Testene bruker lokalt opprettede testtjenester og verifiserer ikke at fysisk utstyr virker."), sub("Enkel funksjonskontroll"), bullet("Bla gjennom skjermene og kontroller at logo, klokke og gyllen grafikk vises uten avkutting."), bullet("Prøv simulatorens dreie- og trykkhendelser og kontroller at skjerm- og volumvalg reagerer."), bullet("Kontroller at simulerte sensorer ikke forveksles med faktiske målinger."), P("Uten aktivert lydkilde er avspilling, volum, spektrum og VU simulert. Bluetooth er simulert. Radioen er planlagt uten batteri. F12 kan lukkes med Escape.", "WarnR"), page()]
 
 story += [title("3  Raspberry Pi 5 og oversikt"), P("Valgt datamaskin: Raspberry Pi 5 Model B, 4 GB (SC1111). Bruk Raspberry Pi OS 64-bit med grafisk skrivebord, lagringsmedium, kjøling og egnet USB-C-forsyning. Offisiell 27 W forsyning er et naturlig utgangspunkt; følg kravene for faktisk tilkoblet utstyr."), sub("Planlagt signalvei"), table([
  ["Fra", "Til", "Status"], ["Fem encodere", "Pi 40-pinners GPIO: A, B og trykk per encoder", "Valgfri driver; utestet på Pi"], ["Pi", "JAB6 I²S-inngang J6: klokker og lyddata", "Må kontrolleres og testes"], ["JAB6 høyttalerutganger", "Høyttalere etter valgt kanal- og DSP-oppsett", "Må prosjekteres"], ["Berøringsskjerm", "Pi skjermgrensesnitt + eventuell USB for berøring", "Avhenger av skjermmodell"], ["Hue Bridge / Reolink", "Hjemmenettverk → Home Assistant → Radionette", "Programvare forberedt"], ["Forsyning Pi / JAB6", "Separate riktige forsyninger for hver enhet", "Må prosjekteres"],
@@ -87,7 +170,7 @@ story += [title("9  Anleggsnotater og kilder"), P("Fyll ut før endelig koblings
 
 story += [page(), title("10  Lokal lyd og volum"), P("Lokal lydavspilling og programvarevolum kan aktiveres med en valgt Qt-lydutgang og lokale filer. Denne versjonen må testes på Raspberry Pi og JAB6. Utgangen i Qt må være korrekt rutet til I²S-kortet; at ALSA viser et kort bekrefter ikke dette."), sub("1. Finn utgangen"), code("python -m radionette.app --list-audio-devices"), P("Kopier hex-ID for utgangen som faktisk er koblet til JAB6. Qt på Linux kan kreve PipeWire/PulseAudio-ruting. Kontroller strøm, inngangsvalg, høyttalere og kabling før forsterkeren slås på."), sub("2. Start med en lokal fil"), code("python -m radionette.app --gpio-config config/encoders.local.json \\\n  --audio-device UTGANGENS_HEX_ID --audio-file /sti/til/lydfil.wav"), P("Utelat GPIO-flagget ved test med tastatur. Gjenta --audio-file for flere lokale filer. Avspillingen starter pauset med volum 0. Trykk mellomrom eller mediaencoderens korte trykk for å spille; vri volumknappen eller bruk venstre/høyre forsiktig."), P("Appens 0-100 volum skaleres til høyst 20 prosent av Qt-lydstrømmen som standard. Valget --audio-max-percent 1-100 endrer grensen. Dette styrer ikke systemvolum, JAB6-forsterkning eller DSP og garanterer ikke trygt lydnivå. Start med lav fysisk forsterkning.", "WarnR"), sub("3. Kontroller"), P("Test pause, volum og filbytte, og kontroller at riktig høyttaler spiller. Ved feil eller mistet utgang skal strømmen stoppes og dempes; velg utgang igjen ved ny oppstart. Fysisk frakobling og formatstøtte må testes på Pi. EQ, bass og diskant behandler lokal lyd; spektrum og VU bruker behandlede lydprøver."), P("Fullstendig veiledning: docs/LYDAVSPILLING.md. JAB6-kobling og Pi-installasjon står på tidligere sider.", "SmallR")]
 
-story += [page(), title("11  Equalizer og lydprofiler"), P("Ti bånd fra 31,5 Hz til 16 kHz justeres fra -6 til +6 dB. Q-verdien kan justeres per bånd. Skjermen betjenes med encodere, uten berøring."), Image(str(ROOT / "docs" / "images" / "equalizer.png"), width=168*mm, height=91*mm, kind="proportional"), P("Skjermbildet viser innstillinger uten aktiv lokal lydkilde.", "SmallR"), sub("Standard betjening"), table([["Encoder", "Drei / kort trykk / langt trykk"], ["1 · volum", "Volum er alltid tilgjengelig."], ["2 · bass", "Velg bånd / neste profil / lagre Egen-profil."], ["3 · diskant", "Juster verdi / bytt dB og Q / nullstill Flat."], ["4 · skjerm", "Bytt hovedskjerm."], ["5 · media", "Bytt fil / spill-pause / EQ på eller av."]], [42*mm, 126*mm]), P("Flat, Varm, Detaljert, Tale, Natt, Pop, Rock, Jazz, Klassisk, Elektronisk, Hip-hop og Akustisk er forhåndsvalg. Musikkprofilene er utgangspunkt som kan justeres etter smak; EQ må være PÅ. Egen 1-3 kan lagres; velg ønsket Egen-plass og hold bassencoderens knapp inne. Fra fabrikkprofil lagres til Egen 1. Flat nullstiller også bass og diskant."), P("På tastatur: Q/A bånd, W/S verdi, T dB/Q, N/P profil, Y lagre, E på/av, R Flat. Volume og EQ glattes; digital headroom og en siste sample-begrensning er lagt inn. Dette erstatter ikke JAB6s høyttalerbeskyttelse og er ikke en true-peak-garanti.", "WarnR"), P("EQ og reelle spektrum-/RMS-verdier gjelder kun lokale filer gjennom Radionettes lydmotor. Direkte AUX/Bluetooth til JAB6 og lyd fra andre programmer går utenom. Pi-ytelse og hørbar kvalitet er ikke testet. Se docs/EQUALIZER.md.", "SmallR")]
+story += [page(), title("11  Equalizer og lydprofiler"), P("Ti bånd fra 31,5 Hz til 16 kHz justeres fra -6 til +6 dB. Q-verdien kan justeres per bånd. Skjermen betjenes med encodere, uten berøring."), Image(str(ROOT / "docs" / "images" / "equalizer.png"), width=168*mm, height=91*mm, kind="proportional"), P("Skjermbildet viser innstillinger uten aktiv lokal lydkilde.", "SmallR"), sub("Standard betjening"), table([["Encoder", "Drei / kort trykk / langt trykk"], ["1 · volum", "Volum er alltid tilgjengelig."], ["2 · bass", "Velg bånd / neste profil / lagre Egen-profil."], ["3 · diskant", "Juster verdi / bytt dB og Q / nullstill Flat."], ["4 · skjerm", "Bytt hovedskjerm."], ["5 · media", "Bytt fil / spill-pause / EQ på eller av."]], [42*mm, 126*mm]), P("Flat, Varm, Detaljert, Tale, Natt, Pop, Rock, Jazz, Klassisk, Elektronisk, Hip-hop og Akustisk er forhåndsvalg. Musikkprofilene er utgangspunkt som kan justeres etter smak; EQ må være PÅ. Egen 1-3 kan lagres; velg ønsket Egen-plass og hold bassencoderens knapp inne. Fra fabrikkprofil lagres til Egen 1. Flat nullstiller også bass og diskant."), P("På tastatur: Q/A bånd, W/S verdi, T dB/Q, N/P profil, Y lagre, E på/av, R Flat. Volume og EQ glattes; digital headroom og en siste sample-begrensning er lagt inn. Dette erstatter ikke JAB6s høyttalerbeskyttelse og er ikke en true-peak-garanti.", "WarnR"), P("EQ og reelle spektrum-/RMS-verdier gjelder lokale filer og nettradio gjennom Radionettes lydmotor. Direkte AUX/Bluetooth til JAB6 og lyd fra andre programmer går utenom. Pi-ytelse og hørbar kvalitet er ikke testet. Se docs/EQUALIZER.md.", "SmallR")]
 
 story += [page(), title("12  Velg lyd direkte i appen"), P("Du kan prøve equalizeren med en lokal lydfil uten å skrive kommandoer. Dette er et alternativ til kommandolinjene i kapittel 10."), step(1, "Åpne prosjektmappen og dobbeltklikk run-windows.bat. Etter oppstartsbildet trykker du F12 for innstillinger."), step(2, "Under Lokal lyd og equalizer velger du lydutgang. Trykk Oppdater lydutganger hvis den ønskede utgangen mangler."), step(3, "Trykk Velg lydfil(er), velg en eller flere lokale lydfiler, og trykk Klargjør lyd."), step(4, "Trykk Spill og øk volumet forsiktig med glidebryteren. Nye lydvalg starter alltid pauset på volum 0. Utgangsgrensen er 20 prosent av Qt-lydstrømmens nivå, men begrenser ikke forsterker eller systemvolum."), step(5, "Lukk panelet med ×. Bruk pil opp/ned til Equalizer. Q/A velger bånd og W/S justerer; E slår EQ på/av og R nullstiller. F12 åpner panelet igjen."), sub("Hvis du ikke hører lyd"), P("Kontroller at riktig utgang er valgt, at avspilling er startet, at appens og systemets volum er tilstrekkelig, og at filformatet støttes. Panelet viser feil fra lydmotoren. Bytt fil eller utgang og trykk Klargjør lyd for å ta valget i bruk. Ved bortfall av utgang stoppes lyden; den starter ikke igjen automatisk."), P("Lokal lyd går gjennom programvarens EQ. Direkte AUX eller Bluetooth til JAB6 og lyd fra andre programmer går utenom. Raspberry Pi, I²S og JAB6 er ennå ikke testet fysisk.", "WarnR")]
 
@@ -99,8 +182,7 @@ story += [
     P("Følg rekkefølgen før du kobler til JAB6 og de fysiske encoderne. Dette er et testoppsett; Pi-maskinvaren er ikke prøvd med prosjektet."),
     step(1, "Bruk Pi 5 4 GB, aktiv kjøler, USB-C 27 W-forsyning, minnekort, skjerm, tastatur og mus. Klargjør Raspberry Pi OS 64-bit med skrivebord, Trixie eller nyere, med Raspberry Pi Imager. Valgt minnekort slettes hvis du skriver et nytt OS til det."),
     step(2, "Fullfør oppsettet og kontroller nettverk. I Terminal: kjør uname -m og ldd --version. Forvent aarch64 og glibc minst 2.39 for prosjektets PySide6 ARM64-pakke. Ved avvik eller pakkefeil: stopp og noter meldingen."),
-    step(3, "Kjør følgende på Pi-en. Kloning er for en ny mappe; hvis ~/Radionette allerede finnes, sjekk lokale endringer før oppdatering."),
-    code("sudo apt update\nsudo apt install git python3-venv python3-pip\ngit clone https://github.com/randreassen90-ops/Radionette-Classic..git ~/Radionette\ncd ~/Radionette\npython3 -m venv .venv\n. .venv/bin/activate\npython -m pip install --upgrade pip\npython -m pip install -r requirements.txt\npython -m radionette.app"),
+    step(3, "Overfør den lokale ZIP-pakken fra PC-en med WinSCP og installer appen som beskrevet i de detaljerte kapitlene PC til Pi 1–5 først i manualen. Ikke pakk ut over en eksisterende prosjektmappe."),
     step(4, "Kontroller at Radionette vises og at pil opp/ned skifter skjerm. F12 åpner innstillinger. Avslutt programvinduet før neste steg."),
     P("Pakkene, grafikken og lydsystemet må testes på aktuell OS-versjon. Kopier ikke Windows-miljøet .venv til Pi. Se docs/PI_FORSTE_OPPSTART.md for mer hjelp.", "WarnR"),
     page(), title("16  Installer Home Assistant i bakgrunnen"),
@@ -119,7 +201,7 @@ story += [
     step(3, "Lukk panelet med × og bla til Equalizer. Kontroller at den viser PÅ. N/P velger profil, Q/A bånd, W/S nivå, E på/av og R Flat. Sammenlign med og uten EQ. Automatisk headroom kan endre samlet nivå ved profilbytte."),
     step(4, "Spill minst 15 minutter og bytt skjerm, volum og profil. Lytt etter avbrudd og klikk. Gjenta med Home Assistant aktiv og kontroller CPU, minne og temperatur."),
     step(5, "Test JAB6 separat med lavt nivå. Kontroller kabel, spenning, kortrevisjon og GPIO/I²S-oppsett i kapittel 4, 5 og 13-14 før sammenkobling. Test så valgt Pi-lydutgang via I²S og volumknappene."),
-    P("EQ påvirker kun lokale filer gjennom Radionettes lydmotor, ikke direkte Bluetooth/AUX til JAB6 eller andre programmer. Raspberry Pi-lyd, I²S, GPIO og JAB6 er ikke fysisk verifisert. Ikke anta at et lydkort er riktig rutet bare fordi det vises.", "WarnR"),
+    P("EQ påvirker lokale filer og nettradio gjennom Radionettes lydmotor, ikke direkte Bluetooth/AUX til JAB6 eller andre programmer. Raspberry Pi-lyd, I²S, GPIO og JAB6 er ikke fysisk verifisert. Ikke anta at et lydkort er riktig rutet bare fordi det vises.", "WarnR"),
     P("Mer detaljert veiledning og feilsøking finnes i docs/PI_FORSTE_OPPSTART.md og docs/LYDAVSPILLING.md.", "SmallR"),
     page(), title("18  Zaptec-lader og Sense HAN"),
     step(1, "Sett opp Zaptec-lader og Zaptec Sense HAN etter Zaptecs anvisninger. HAN-porten må eventuelt åpnes av nettselskapet. Kontroller i Zaptec-appen at Sense og lastbalanseringen virker."),
@@ -129,6 +211,42 @@ story += [
     P("Radionette leser bare sensorer. Ikke deaktiver Sense eller endre sikringsinnstillinger/lastbalansering for å få avlesning. Skydata kan være forsinket; sammenlign med Zaptec-appen og test ved frakobling. Ikke kjøp flere enheter før kompatibilitet og HAN-tilkobling er undersøkt.", "WarnR"),
     P('Kilder: <link href="https://github.com/custom-components/zaptec" color="#8f5a16">Zaptec-integrasjonen</link> · <link href="https://github.com/custom-components/zaptec/issues/349" color="#8f5a16">Sense-begrensning</link> · <link href="https://hacs.xyz/docs/use/download/download/" color="#8f5a16">HACS</link>.', "SmallR")
 ]
+
+story += [
+    page(), title("19  Zigbee med SMLight SLZB-06M"),
+    P("SLZB-06M er planlagt som Zigbee-koordinator på lokalnettet. Home Assistant kjører på Raspberry Pi og Radionette viser sensorer derfra. Utstyret er ikke testet fysisk."),
+    sub("Plassering og tilkobling"),
+    step(1, "Monter den medfølgende Zigbee-antennen. Plasser både antennen og koordinatoren inne i trekabinettet, gjerne nær en trevegg og unna forsterker, metalldeler, skjerm og strømforsyninger. Test faktisk dekning før permanent feste."),
+    step(2, "Koble Ethernet til samme hjemmenettverk som Pi. Gi koordinatoren strøm via kompatibel aktiv 802.3af PoE eller egnet 5 V USB-C-forsyning. En vanlig ruterport leverer ikke PoE. Bruk en nettverkssvitsj hvis både Pi og koordinator trenger kablet nett."),
+    P("Antenne og koordinator er planlagt skjult inne i kabinettet, men rekkevidde, forstyrrelser, mekanisk plassering og strømforsyning må testes på faktisk utstyr.", "WarnR"),
+    sub("Koble til Home Assistant"),
+    step(3, "Start Home Assistant Container. Finn koordinatorens IP i ruteren og reserver gjerne adressen der. Bekreft Zigbee coordinator og Zigbee-to-Ethernet i SMLights lokale webgrensesnitt."),
+    step(4, "I Home Assistant velger du Innstillinger → Enheter og tjenester → Legg til integrasjon → Zigbee Home Automation (ZHA). Velg oppdaget enhet eller manuelt oppsett. SLZB-06M med vanlig Silicon Labs-fastvare bruker EZSP; kontroller enhetens ZHA-konfigurasjon. En adresse kan se slik ut: socket://192.168.1.50:6638. Dette er bare et eksempel."),
+    step(5, "Legg til en kompatibel Zigbee-sensor og kontroller verdien i Home Assistant. Velg deretter Smarthjem → Sensorer i Radionette. Visningen er kun for avlesning og inkluderer også sensorer fra andre integrasjoner."),
+    P("Behold Hue Bridge og Hue-appen. Ikke nullstill Hue-lys. SLZB-06M leser ikke HAN-porten på egen hånd og erstatter ikke Zaptec Sense eller lastbalansering. Ikke eksponer administrasjon eller Zigbee-port mot internett.", "WarnR"),
+    P('Mer detaljert oppsett og test: docs/SMLIGHT_SLZB_06M.md. Produsent: <link href="https://smlight.tech/manual/slzb-06/guide/installation" color="#8f5a16">SMLight installasjon</link> · <link href="https://www.home-assistant.io/integrations/zha/" color="#8f5a16">Home Assistant ZHA</link>.', "SmallR")
+]
+
+story += [
+    page(), title("20  Android-fjernkontroll - utviklingsversjon"),
+    P("En separat Android-app er under utvikling for lokal styring av volum, spill/pause og de eksisterende radiokanalene. Den overfører ikke lyd til telefonen."),
+    P("Fjernstyring er avslått som standard. Første versjon krever manuell adresse, tilgangsnøkkel og sertifikatets fingeravtrykk. Telefonen må ha tilgang til radioens lokalnett; fjernstyringen skal ikke åpnes direkte mot internett."),
+    P("Automatisk oppdagelse, smarthjemstyring, EQ-kontroll og lagrede enheter er ikke implementert. Android-bygget, fysisk telefon og Pi-oppsettet er ennå ikke verifisert.", "WarnR"),
+    P("Detaljert installasjon og test: docs/ANDROID_FJERNKONTROLL.md. Ta vare på tilgangsnøkler og sertifikater separat; legg dem aldri i prosjektets Git-filer.")
+]
+
+class ManualDocTemplate(SimpleDocTemplate):
+    def beforeDocument(self):
+        self._chapter_counter = 0
+
+    def afterFlowable(self, flowable):
+        if isinstance(flowable, Paragraph) and getattr(flowable, "_toc_entry", False):
+            self._chapter_counter += 1
+            name = flowable.getPlainText()
+            key = "chapter-%03d" % self._chapter_counter
+            self.canv.bookmarkPage(key)
+            self.canv.addOutlineEntry(name, key, level=0, closed=False)
+            self.notify("TOCEntry", (0, name, self.page, key))
 
 def footer(canvas, doc):
     canvas.saveState()
@@ -141,6 +259,6 @@ def footer(canvas, doc):
     canvas.drawRightString(w-20*mm, 11*mm, str(doc.page))
     canvas.restoreState()
 
-doc = SimpleDocTemplate(str(OUT), pagesize=(210*mm, 297*mm), leftMargin=21*mm, rightMargin=21*mm, topMargin=19*mm, bottomMargin=22*mm, title="Radionette - Installasjon og tilkobling", author="Radionette Classic Edition")
-doc.build(story, onFirstPage=footer, onLaterPages=footer)
+doc = ManualDocTemplate(str(OUT), pagesize=(210*mm, 297*mm), leftMargin=21*mm, rightMargin=21*mm, topMargin=19*mm, bottomMargin=22*mm, title="Radionette - Installasjon og tilkobling", author="Radionette Classic Edition")
+doc.multiBuild(story, onFirstPage=footer, onLaterPages=footer)
 print(OUT)

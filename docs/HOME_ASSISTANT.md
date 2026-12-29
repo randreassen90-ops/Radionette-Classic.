@@ -47,6 +47,10 @@ Bruk den eksisterende Hue Bridge og Hue-appen. Home Assistant kobles til bridgen
 
 Bruk **Glem lagret nøkkel** i F12-panelet for å stoppe tilkoblingen og slette den fra nøkkellageret. Hvis slettingen feiler, gis beskjed og automatisk innlogging slås av; prøv slettingen igjen når nøkkellageret er tilgjengelig. Glem først gammel nøkkel før lagret tilkoblingsadresse endres. Man kan ikke garantere automatisk oppdagelse eller kompatibilitet før den aktuelle kameramodellen er testet.
 
+## Zigbee og SMLight SLZB-06M
+
+SLZB-06M er planlagt som Zigbee-koordinator via LAN. Brukerens Hue Bridge og Hue-nettverk beholdes. Se [installasjon og testing](SMLIGHT_SLZB_06M.md). I Radionette kan **Smarthjem → Sensorer** vise Home Assistants sensor og binary_sensor, inkludert kompatible Zigbee-sensorer. Listen er kun for avlesning og omfatter også sensorer fra andre integrasjoner. Ingen faktisk SLZB-06M, sensor eller Pi er testet.
+
 ## Stoppe eller fjerne funksjonen
 
 For å stoppe bare Home Assistant og beholde konfigurasjonen:

@@ -3,6 +3,7 @@ import time
 import unittest
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 from PySide6.QtCore import QObject, QPointF, QUrl, Qt
@@ -87,6 +88,31 @@ class AudioSetupTests(unittest.TestCase):
                 QTest.mouseClick(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, position)
                 self.assertIsNotNone(self.radio.audio, self.radio.audioSetupStatus)
                 self.assertFalse(self.radio.audio.playing)
+        finally:
+            window.close()
+
+    def test_panel_play_keeps_local_source_on_now_playing_screen(self):
+        if not self.radio.audioOutputs:
+            self.skipTest("Ingen Qt-lydutgang tilgjengelig i testmiljøet")
+        self.radio.selectAudioOutput(self.radio.audioOutputs[0]["id"])
+        self.radio.selectAudioFiles([QUrl.fromLocalFile(str(self.path))])
+        self.radio.prepareAudio()
+        local = self.radio.audio
+        self.radio.setValue("mode", 2)
+        engine = QQmlApplicationEngine()
+        engine.rootContext().setContextProperty("radio", self.radio)
+        engine.rootContext().setContextProperty("skipStartup", True)
+        engine.load(QUrl.fromLocalFile(str(ROOT / "qml" / "Main.qml")))
+        self.assertTrue(engine.rootObjects())
+        window = engine.rootObjects()[0]
+        try:
+            status = window.findChild(QObject, "audioSourceStatus")
+            self.assertIn("Lokal lyd:", status.property("text"))
+            with patch.object(local, "toggle") as toggle:
+                window.findChild(QObject, "playAudio").clicked.emit()
+                toggle.assert_called_once()
+            self.assertIs(self.radio.audio, local)
+            self.assertFalse(self.radio.audio.is_radio)
         finally:
             window.close()
 

@@ -9,11 +9,18 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 
-MODES = ("Clock", "Spectrum", "Now playing", "Radio scale", "VU meters", None, "System", "Weather", "Smart home", "Equalizer")
-# Keep saved screen IDs stable; slot 5 was the battery screen.
+MODES = ("Clock", "Spectrum", "Now playing", None, "VU meters", None, "System", "Weather", "Smart home", "Equalizer")
+# Keep saved screen IDs stable; slots 3 and 5 were the radio-scale and battery screens.
 MODE_IDS = tuple(i for i, name in enumerate(MODES) if name is not None)
 TRACKS = (("Nordlys", "SENJA", "Northern Lights"), ("Hav og Himmel", "SENJA", "Coastal sketches"), ("Midnight Sun", "SENJA", "Northern Lights"))
 DEFAULTS = dict(mode=0, volume=55, bass=0, treble=0, light=55, temperature=42, connected=False, playing=True, bands=48, track=0, enabled_modes=list(MODE_IDS), brightness=100, night_mode=False, auto_brightness=False, location="Silsand", language="no", encoder_bindings=None, weather_temp=4.2, weather_wind=4.0, standby_seconds=0, default_mode=0, home_pages=["Lys","Kamera","Klima","Energi","Sensorer","Scener"], ha_last_camera="", ha_url="http://127.0.0.1:8123", ha_remember=False, ha_saved_url="", eq_enabled=True, eq_gains=[0.0]*10, eq_qs=[1.4]*10, eq_band=0, eq_profile="Flat", eq_user_profiles={}, eq_migrated=False, eq_dirty=False)
+# The dial positions are station presets, not analogue broadcast frequencies.
+RADIO_STATIONS = (
+    {"name": "NRK P1 Troms", "region": "TROMS · NORGE", "url": "https://lyd.nrk.no/nrk_radio_p1_troms_mp3_h", "position": 0.22},
+    {"name": "NRK P2", "region": "NORGE · RIKS", "url": "https://lyd.nrk.no/nrk_radio_p2_mp3_h", "position": 0.50},
+    {"name": "NRK P3", "region": "NORGE · RIKS", "url": "https://lyd.nrk.no/nrk_radio_p3_mp3_h", "position": 0.78},
+)
+DEFAULTS["radio_station"] = 0
 DEFAULTS["ha_energy_entities"] = {}
 
 def eq_values(value, default, low, high):
@@ -71,6 +78,7 @@ class Settings:
                 except (ValueError, TypeError):
                     pass
         values["mode"] = int(clamp(int(values["mode"]), 0, len(MODES) - 1))
+        values["radio_station"] = int(clamp(values["radio_station"], 0, len(RADIO_STATIONS)-1)) if type(values.get("radio_station")) is int else 0
         values["bands"] = values["bands"] if values["bands"] in (32, 48, 64) else 48
         enabled = values.get("enabled_modes")
         values["enabled_modes"] = [v for v in enabled if type(v) is int and v in MODE_IDS] if isinstance(enabled, list) else list(MODE_IDS)

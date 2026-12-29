@@ -1,6 +1,6 @@
 # Første oppstart: Raspberry Pi, Home Assistant og lyd
 
-Dette er en plan for første praktiske test. Pi 5, JAB6, I²S, GPIO, Home Assistant Container og faktisk Zaptec-utstyr er **ikke testet sammen i dette prosjektet**. Stopp ved feil og noter hele feilmeldingen. Radioen bruker ikke batteri.
+For nøyaktig oppsett fra Windows, med filstier, skjermvalg og WinSCP, følg først [PC til Raspberry Pi](PC_TIL_RASPBERRY_PI.md). Dette er en plan for første praktiske test. Pi 5, JAB6, I²S, GPIO, Home Assistant Container og faktisk Zaptec-utstyr er **ikke testet sammen i dette prosjektet**. Stopp ved feil og noter hele feilmeldingen. Radioen bruker ikke batteri.
 
 ## 1. Klargjør Pi og skjerm
 
@@ -11,12 +11,13 @@ Dette er en plan for første praktiske test. Pi 5, JAB6, I²S, GPIO, Home Assist
 
 ## 2. Installer og start Radionette
 
-Kommandoene under forutsetter en ny mappe `~/Radionette`; de oppretter ikke eller overskriver en eksisterende prosjektmappe. Hopp over `git clone` hvis prosjektet allerede er der, og kontroller i så fall innhold og lokale endringer før du oppdaterer.
+Overfør `D:/Robert/Apps/Radionette/output/Radionette-Pi-overforing.zip` til `/home/robert/` via WinSCP som beskrevet i den detaljerte guiden. Erstatt `robert` med ditt faktiske brukernavn. Kontroller først at `~/Radionette` ikke finnes; ikke pakk ut over eksisterende arbeid. Åpne Terminal på Pi-skrivebordet og kjør én linje om gangen:
 
 ```sh
 sudo apt update
-sudo apt install git python3-venv python3-pip
-git clone https://github.com/randreassen90-ops/Radionette-Classic..git ~/Radionette
+sudo apt install unzip python3-venv python3-pip
+cd ~
+unzip Radionette-Pi-overforing.zip
 cd ~/Radionette
 python3 -m venv .venv
 . .venv/bin/activate
@@ -51,10 +52,14 @@ Forvent at tjenesten `homeassistant` er startet. Første nedlasting krever inter
 
 Installer Philips Hue-integrasjonen i Home Assistant og bekreft at lys og rom reagerer der først. I Radionette velg Smarthus → Lys. Hue Bridge beholdes; telefonappen skal fortsatt virke. Sikkerhetskopier `deploy/homeassistant/data` beskyttet: mappen kan inneholde sensitive data. Stopp tjenesten med `sudo docker compose stop` fra samme mappe; dette sletter ikke konfigurasjonen. Følg [Home Assistants Container-veiledning](https://www.home-assistant.io/installation/linux/) ved problemer.
 
+### Zigbee: SMLight SLZB-06M
+
+Følg [SLZB-06M-veiledningen](SMLIGHT_SLZB_06M.md) for LAN, separat 5 V USB-C eller kompatibel PoE, ZHA og sensorer. Enhetens antenne er påmontert, men er planlagt inne i radiokabinettet. Velg EZSP/Silicon Labs for 06M med normal fastvare, ikke ZNP for den vanlige 06-modellen. Ingen Zigbee-koordinator eller Home Assistant på Pi er testet fysisk.
+
 ## 4. Test lyd og equalizer
 
 1. Koble til en fungerende lokal USB-lydutgang eller HDMI-lyd og bekreft den først i Raspberry Pi OS. Start Radionette og trykk F12. Velg riktig lydutgang.
-2. Velg en lokal lydfil med **Velg lydfil(er)**. Alternativt kan du opprette et stille tresekunders testsignal med `python -m radionette.i2s_test_tone ~/radionette-test.wav` fra aktivert prosjektmiljø. Kommandoen spiller ikke av og overskriver ikke eksisterende fil.
+2. Velg en lokal lydfil med **Velg lydfil(er)**. Alternativt kan du opprette et lavt tresekunders testsignal med `python -m radionette.i2s_test_tone ~/radionette-test.wav` fra aktivert prosjektmiljø. Kommandoen spiller ikke av og overskriver ikke eksisterende fil.
 3. Trykk **Klargjør lyd**, så **Spill**, og øk appvolumet forsiktig. Kontrollér riktig lydutgang, systemvolum, pause og avspilling. Ved klargjøring starter appen pauset på volum 0. Utgangsgrensen er 20 % av Qt-strømmens lineære nivå som standard, ikke en garanti for trygt lydnivå.
 4. Lukk F12 med ×, bla til Equalizer med pil opp/ned, kontroller **PÅ**. Trykk N/P for profil, Q/A for bånd, W/S for nivå, E for på/av og R for Flat. Sammenlign lyd og spektrum; automatisert headroom kan endre samlet nivå ved profilbytte. EQ påvirker lokale filer som går gjennom Radionettes lydmotor, ikke direkte Bluetooth/AUX til JAB6 eller andre programmer.
 5. Test minst 15 minutter og bytt skjerm og profil mens lyd spilles. Lytt etter klikk/avbrudd og noter CPU, temperatur og minne. Aktiver deretter Home Assistant og gjenta. Dette er en praktisk test, ikke en garanti mot alle feil.

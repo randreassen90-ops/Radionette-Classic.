@@ -13,10 +13,11 @@ from PySide6.QtQml import QQmlApplicationEngine, QJSValue
 from PySide6.QtQuick import QQuickWindow
 from PySide6.QtMultimedia import QMediaDevices
 
-from .model import MODES, MODE_IDS, TRACKS, Settings, clamp, demo_spectrum, oslo_clock, eq_values
+from .model import MODES, MODE_IDS, TRACKS, Settings, clamp, demo_spectrum, oslo_clock, eq_values, RADIO_STATIONS
 from .encoders import EncoderRouter, DEFAULT_BINDINGS
 from .equalizer import FREQUENCIES, PROFILE_NAMES, PRESETS
 from .smarthome import SimulatedHome
+from .wifi import WifiManager
 from .home_assistant import HomeAssistant, validate_base_url
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -31,6 +32,7 @@ class Radio(QObject):
         super().__init__()
         self.store, self.state = store, store.load()
         self.home = SimulatedHome()
+        self._wifi = WifiManager(self)
         self._ha = HomeAssistant(self)
         self._ha.setPreferredCamera(self.state.get("ha_last_camera", ""))
         self._ha.cameraSelected.connect(self._remember_camera)
@@ -75,6 +77,10 @@ class Radio(QObject):
         self.state["ha_last_camera"] = entity
         self.store.save(self.state)
         self.changed.emit()
+
+    @Property(QObject, constant=True)
+    def wifi(self):
+        return self._wifi
 
     @Property(QObject, constant=True)
     def ha(self):
@@ -170,6 +176,62 @@ class Radio(QObject):
             self._audio_setup_status = str(exc)
             self.changed.emit()
 
+    def prepare_radio(self):
+        from .audio import LocalAudio
+        device = self._audio_device or (self._audio_outputs[0]["id"] if self._audio_outputs else "")
+        try:
+            candidate = LocalAudio([], device, self._audio_max_percent, self, stations=RADIO_STATIONS)
+            candidate.index = self.state["radio_station"]
+            candidate.player.setSource(candidate._source())
+        except (ValueError, OSError) as exc:
+            self._audio_setup_status = str(exc)
+            self.flash("NETTRADIO", "LYDUTGANG MANGLER")
+            self.changed.emit()
+            return False
+        if self.audio:
+            self.audio.changed.disconnect(self.changed)
+            self.audio.close()
+            self.audio.deleteLater()
+        else:
+            self.state["volume"] = 0
+        self.audio = candidate
+        self._audio_device = device
+        self._sync_audio_eq()
+        self.audio.set_volume(self.state["volume"])
+        self.audio.changed.connect(self.changed)
+        self._audio_setup_status = "Nettradio er klargjort."
+        self.changed.emit()
+        return True
+
+    @Slot()
+    def prepareRadio(self):
+        """Prepare the selected internet station without starting playback."""
+        self.activity()
+        if self.prepare_radio():
+            if 2 in self.state["enabled_modes"]:
+                self.setValue("mode", 2)
+
+    @Slot(int)
+    def setRadioStation(self, index):
+        if 0 <= index < len(RADIO_STATIONS):
+            self.activity()
+            self.select_radio_station(index - self.state["radio_station"])
+
+    def select_radio_station(self, direction):
+        station = (self.state["radio_station"] + int(direction)) % len(RADIO_STATIONS)
+        self.state["radio_station"] = station
+        if self.audio and self.audio.is_radio and self.audio.available:
+            self.audio.navigate(direction)
+        self.store.save(self.state)
+        self.changed.emit()
+
+    @Slot()
+    def toggleAudio(self):
+        """Toggle the active source without changing it when using the setup panel."""
+        self.activity()
+        if self.audio:
+            self.audio.toggle()
+
     @Slot()
     def closeAudio(self):
         if self.audio:
@@ -184,6 +246,9 @@ class Radio(QObject):
     def stateMap(self):
         result = dict(self.state)
         result["modeName"] = MODES[result["mode"]]
+        result["radioStations"] = list(RADIO_STATIONS)
+        result["radioActive"] = bool(self.audio and self.audio.is_radio)
+        result["radioStatus"] = self.audio.status if result["radioActive"] else "TRYKK SPILL FOR NETTRADIO"
         result["home"] = self.home.snapshot()
         result["encoder_bindings"] = self.encoders.bindings
         result["trackInfo"] = list(TRACKS[result["track"] % len(TRACKS)])
@@ -191,10 +256,10 @@ class Radio(QObject):
         result["eqFrequencies"] = list(FREQUENCIES)
         result["eqEditQ"] = self.eq_edit_q
         result["eqDirty"] = self.state["eq_dirty"]
-        result["signalLive"] = bool(self.audio and self.audio.playing and self.audio.available)
+        result["signalLive"] = bool(self.audio and self.audio.playing and self.audio.available and self.audio._received_any)
         result["vuLevels"] = [0.0, 0.0]
         if self.audio:
-            result["trackInfo"] = [self.audio.title[:32], "LOKAL FIL", self.audio.device_name[:45]]
+            result["trackInfo"] = [self.audio.title[:32], "NETTRADIO" if self.audio.is_radio else "LOKAL FIL", self.audio.device_name[:45]]
             result["playing"] = self.audio.playing
             result["audioProgress"] = self.audio.progress
             result["audioDuration"] = self.audio.duration_text
@@ -460,6 +525,9 @@ class Radio(QObject):
                 self.setValue("playing", not s["playing"])
                 self.flash("Playback", "Playing" if s["playing"] else "Paused")
         elif key in ("n", "p"):
+            if self.audio and self.audio.is_radio:
+                self.select_radio_station(1 if key == "n" else -1)
+                return
             if self.audio:
                 self.audio.navigate(1 if key == "n" else -1)
             else:
@@ -491,6 +559,11 @@ def main():
     parser.add_argument("--audio-device", help="Hex ID of explicitly selected Qt audio output")
     parser.add_argument("--audio-file", action="append", default=[], help="Local audio file; repeat for a playlist")
     parser.add_argument("--audio-max-percent", type=int, default=20, help="Maximum per-stream gain, 1-100 (default 20)")
+    parser.add_argument("--remote-cert", help="PEM certificate for the opt-in HTTPS remote")
+    parser.add_argument("--remote-key", help="PEM private key for the opt-in HTTPS remote")
+    parser.add_argument("--remote-token-file", help="File containing the remote access token")
+    parser.add_argument("--remote-host", default="127.0.0.1", help="Remote listen address (default loopback)")
+    parser.add_argument("--remote-port", type=int, default=8765)
     args = parser.parse_args()
     app = QGuiApplication(sys.argv[:1])
     app.setApplicationName("Radionette Classic Edition")
@@ -522,6 +595,25 @@ def main():
     if not engine.rootObjects():
         store.close()
         return 1
+    remote_server = None
+    remote_options = (args.remote_cert, args.remote_key, args.remote_token_file)
+    if any(remote_options):
+        if not all(remote_options):
+            print("Fjernstyring krever sertifikat, privat nøkkel og nøkkelfil.", file=sys.stderr)
+            store.close()
+            return 2
+        try:
+            from .remote import RemoteServer
+            token = Path(args.remote_token_file).read_text(encoding="utf-8").strip()
+            remote_server = RemoteServer(radio, args.remote_host, args.remote_port,
+                                         args.remote_cert, args.remote_key, token)
+            remote_server.start()
+            app.aboutToQuit.connect(remote_server.close)
+            print(f"Fjernstyring aktiv på {args.remote_host}:{remote_server.port}.", file=sys.stderr)
+        except (OSError, ValueError) as exc:
+            print(f"Kunne ikke starte fjernstyring: {exc}", file=sys.stderr)
+            store.close()
+            return 2
     window = engine.rootObjects()[0]
     try:
         width, height = (int(v) for v in args.window_size.lower().split("x"))

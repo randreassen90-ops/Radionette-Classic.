@@ -6,7 +6,7 @@ Denne veiledningen gjelder den valgfrie lydadapteren. Den er testet på Windows 
 
 Følg [Pi-veiledningen](RASPBERRY_PI_GPIO_I2S.md) for installasjon, kontroll av JAB6-kabler og eksperimentelt I²S-oppsett. Bekreft først at Pi, valgt lydenhet, forsterker og høyttalere fungerer sammen. `hifiberry-dac` i veiledningen er et eksperimentelt ALSA-kortoppsett, ikke en JAB6-driver. På Raspberry Pi OS må Qt kunne se en utgang gjennom lydsystemet, for eksempel PipeWire med PulseAudio-kompatibilitet; en ALSA-enhet i `aplay -l` vises ikke nødvendigvis automatisk som en Qt-utgang. Endre ikke systemets standardlydenhet bare for å prøve Radionette.
 
-Bruk en lokal lydfil som du har tilgang til; appen henter ikke musikk fra nett. For et kort testsignal kan du bruke `python -m radionette.i2s_test_tone /tmp/radionette-test.wav` fra prosjektets virtuelle Python-miljø. Kommandoen spiller ikke av noe og overskriver ikke en eksisterende fil. Kodek- og formatstøtte avhenger av Qt Multimedia og systemets installerte avspillingskomponenter.
+For lokal avspilling bruker du en lydfil som du har tilgang til. Nettradio krever internett og velges i F12-panelet. For et kort testsignal kan du bruke `python -m radionette.i2s_test_tone /tmp/radionette-test.wav` fra prosjektets virtuelle Python-miljø. Kommandoen spiller ikke av noe og overskriver ikke en eksisterende fil. Kodek- og formatstøtte avhenger av Qt Multimedia og systemets installerte avspillingskomponenter.
 
 ## Velg lydutgang og start
 
@@ -51,4 +51,9 @@ Programvolumet 0-100 skaleres til maksimalt **20 % av Qt-lydstrømmens lineære 
 3. Ved en lydfeil eller hvis den valgte utgangen forsvinner, skal adapteren dempe og stoppe avspillingen. Velg utgangen på nytt i F12-panelet og trykk Klargjør lyd; automatisk gjenopptakelse er ikke implementert. Dette må verifiseres på aktuell Pi og lydserver.
 4. Test etter omstart, ved feil fil, uteblitt lyd, frakoblet lydutgang og ulike filformater. Kontroller faktisk I²S-klokke og 24-bit/48 kHz-kompatibilitet ved behov. Avspillingsstatus i Qt er ikke bevis for at lyd når høyttaleren.
 
-Når lokal lyd er aktiv, behandles strømmen av digital EQ, bass og diskant, og spektrum og VU viser den behandlede strømmen før utgangsgrensen. Uten lokal lyd er disse visningene simulert. Se [equalizerveiledningen](EQUALIZER.md). JAB6s DSP, Bluetooth, nettradio og Spotify styres ikke av denne adapteren. Musikkfilen og lydutgangen aktiveres bare etter eksplisitt valg i appen eller ved oppstart; ingen avspilling starter automatisk.
+Når lokal lyd er aktiv, behandles strømmen av digital EQ, bass og diskant, og spektrum og VU viser den behandlede strømmen før utgangsgrensen. Uten lokal lyd er disse visningene simulert. Se [equalizerveiledningen](EQUALIZER.md). JAB6s DSP, Bluetooth og Spotify styres ikke av denne adapteren. Nettradio behandles av samme lydmotor når den er valgt. Musikkfilen og lydutgangen aktiveres bare etter eksplisitt valg i appen eller ved oppstart; ingen avspilling starter automatisk.
+
+
+## Nettradio
+
+Åpne F12, velg NRK P1 Troms, P2 eller P3 under Nettradio, og trykk Klargjør nettradio. Trykk Spill og øk volumet forsiktig. Når nettradio er aktiv, velger N/P eller mediahjulet kanal. Mellomrom eller trykk på mediahjulet starter eller pauser. Valgt kanal lagres, men avspilling starter ikke automatisk ved programstart. Velg ønsket lydutgang i F12; ellers brukes første tilgjengelige. Første kilde starter med volum 0. For å bytte tilbake til lokale filer bruker du Klargjør lyd i F12. NRK-strømmer krever internett; adresser og Qt-kodekstøtte kan endres. Kanalbytte kan medføre buffering. NRK-avspilling er ikke verifisert her, og Pi/JAB6 er ikke fysisk testet.

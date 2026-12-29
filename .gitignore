@@ -13,3 +13,9 @@ screenshots/
 *.db
 deploy/homeassistant/data/
 config/encoders.local.json
+
+# Local remote credentials and Android build artifacts
+remote-secrets/
+android/.gradle/
+android/local.properties
+android/**/build/

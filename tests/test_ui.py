@@ -35,11 +35,14 @@ class UiTests(unittest.TestCase):
 
     def test_01_layout_resizes_and_renders(self):
         canvas = self.window.findChild(QObject, "canvas")
-        for width, height in ((1200,675), (1200,450)):
+        for width, height in ((800,450), (1200,675)):
             self.window.resize(width,height)
             QTest.qWait(250)
-            self.assertEqual(round(canvas.property("width")),width)
-            self.assertEqual(round(canvas.property("height")),height)
+            # The window manager may constrain requested dimensions to the screen.
+            self.assertEqual(round(canvas.property("width")), self.window.width())
+            self.assertEqual(round(canvas.property("height")), self.window.height())
+            self.assertGreaterEqual(self.window.width(), 640)
+            self.assertGreaterEqual(self.window.height(), 360)
             image=self.window.grabWindow()
             self.assertFalse(image.isNull())
             # A blank black canvas must fail this test.

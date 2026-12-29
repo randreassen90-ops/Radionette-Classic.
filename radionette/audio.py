@@ -13,9 +13,11 @@ class LocalAudio(QObject):
     changed = Signal()
     processed = Signal(object)
 
-    def __init__(self, files, device_hex, max_percent=20, parent=None):
+    def __init__(self, files, device_hex, max_percent=20, parent=None, stations=None):
         super().__init__(parent)
-        if not files:
+        self.stations = list(stations or [])
+        self.is_radio = bool(self.stations)
+        if not files and not self.is_radio:
             raise ValueError("Velg minst én lokal lydfil.")
         self.files = []
         for name in files:
@@ -40,7 +42,7 @@ class LocalAudio(QObject):
         self.max_percent = max_percent
         self.index = 0
         self.available = True
-        self.status = "Klar · volum 0"
+        self.status = "Klar"
         self.monitor = QMediaDevices(self)
         self.eq = Equalizer()
         self.pcm_format = QAudioFormat()
@@ -78,7 +80,10 @@ class LocalAudio(QObject):
         self.player.mediaStatusChanged.connect(self._media_status)
         self.player.errorOccurred.connect(self._error)
         self.monitor.audioOutputsChanged.connect(self._outputs_changed)
-        self.player.setSource(QUrl.fromLocalFile(str(self.files[0])))
+        self.player.setSource(self._source())
+
+    def _source(self):
+        return QUrl(self.stations[self.index]["url"]) if self.is_radio else QUrl.fromLocalFile(str(self.files[self.index]))
 
     @property
     def playing(self):
@@ -86,7 +91,7 @@ class LocalAudio(QObject):
 
     @property
     def title(self):
-        return self.files[self.index].stem
+        return self.stations[self.index]["name"] if self.is_radio else self.files[self.index].stem
 
     @property
     def progress(self):
@@ -137,8 +142,8 @@ class LocalAudio(QObject):
         self._started = False
         self._received_any = False
         self.eq.reset_stream()
-        self.index = (self.index + direction) % len(self.files)
-        self.player.setSource(QUrl.fromLocalFile(str(self.files[self.index])))
+        self.index = (self.index + direction) % len(self.stations if self.is_radio else self.files)
+        self.player.setSource(self._source())
         if was_playing:
             self.toggle()
         self.changed.emit()
@@ -153,7 +158,11 @@ class LocalAudio(QObject):
             pcm = np.frombuffer(bytes(buffer.data()), dtype=np.float32).reshape(-1, 2)
             if not len(pcm):
                 return
+            first_buffer = not self._received_any
             self._received_any = True
+            if first_buffer and self.is_radio:
+                self.status = "Spiller"
+                self.changed.emit()
             result = self.eq.process(pcm)
             self._last_buffer_at = time.monotonic()
             if self.sink_format.sampleFormat() == QAudioFormat.SampleFormat.Int16:
@@ -169,7 +178,7 @@ class LocalAudio(QObject):
             self._fail("Lydbehandling feilet: " + str(exc))
 
     def _pump(self):
-        if self.available and self.playing and time.monotonic() - self._last_buffer_at > 5:
+        if self.available and self.playing and time.monotonic() - self._last_buffer_at > (20 if self.is_radio else 5):
             self._fail("Ingen dekodede lydprøver fra Qt; kontroller lydformat og backend")
             return
         if not self.available or not self._device or not self._pending:
@@ -199,7 +208,7 @@ class LocalAudio(QObject):
 
     def _state_changed(self, state):
         if self.available:
-            self.status = "Spiller" if self.playing else "Pauset / stoppet"
+            self.status = ("Kobler til · venter på lyd" if self.is_radio and not self._received_any else "Spiller") if self.playing else "Pauset / stoppet"
         self.changed.emit()
 
     def _media_status(self, status):

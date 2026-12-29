@@ -32,7 +32,7 @@ Window {
     }
     function syncCameraPage() {
         radio.ha.setCameraPageActive(!root.startupVisible && radio.stateMap.mode===8 && root.smartPage==="Kamera")
-        radio.ha.lighting.setActive(!root.startupVisible && (root.panelVisible || (radio.stateMap.mode===8 && (root.smartPage==="Lys" || root.smartPage==="Scener" || root.smartPage==="Energi"))))
+        radio.ha.lighting.setActive(!root.startupVisible && (root.panelVisible || (radio.stateMap.mode===8 && (root.smartPage==="Lys" || root.smartPage==="Scener" || root.smartPage==="Energi" || root.smartPage==="Sensorer"))))
     }
     onSmartPageChanged: syncCameraPage()
     onPanelVisibleChanged: syncCameraPage()
@@ -123,19 +123,14 @@ Window {
                     for(var j=0;j<labels.length;j++)txt(labels[j],150+j*100,477,12,gold,"sans-serif");foot(s.audioActive?(s.signalLive?"FAKTISK SIGNAL · FØR UTGANGSGRENSE":"INGET AKTIVT LYDSIGNAL"):"S I M U L E R T   L Y D")
                 } else if(s.mode===2){
                     title("N O W  P L A Y I N G");ctx.fillStyle="#16100b";ctx.fillRect(220,169,250,250);ctx.strokeStyle="#815624";ctx.strokeRect(220,169,250,250);scale(345,340,80,30);txt("R",345,275,71,gold);txt("R A D I O N E T T E",345,375,10,gold,"sans-serif")
-                    txt(s.trackInfo[0],520,222,35,bright,"sans-serif","left");txt(s.trackInfo[1],520,269,15,gold,"sans-serif","left");txt(s.trackInfo[2],520,303,15,"#9c7847","serif","left");txt(s.playing?"▶":"Ⅱ",535,374,22,bright,"sans-serif");line(575,374,990,374,"#60401f",4);line(575,374,575+415*(s.audioActive?s.audioProgress:(t%204)/204),374,bright,4);txt(s.audioDuration,990,406,12,dim,"sans-serif","right");foot(s.audioActive?s.audioStatus:"S I M U L E R T   A V S P I L L I N G")
-                } else if(s.mode===3){
-                    title("R A D I O N E T T E");var rings=[390,335,275,210];for(var j=0;j<4;j++)scale(600,500,rings[j],110-j*18)
-                    var names=["OSLO","TRONDHEIM","TROMSØ","BERGEN"];for(var j=0;j<4;j++)txt(names[j],280+j*210,140-(j===1||j===2?40:0),13,gold,"sans-serif")
-                    for(var j=0;j<4;j++)for(var i=0;i<22;i++){var a=Math.PI+(i+.5)*Math.PI/22,r=185+j*52;line(600+Math.cos(a)*r,500+Math.sin(a)*r,600+Math.cos(a)*(r+7+(i%3)*3),500+Math.sin(a)*(r+7+(i%3)*3),"#ac782f",.8)}
-                    var a=Math.PI+(.53+.12*Math.sin(t*.12))*Math.PI;line(600,500,600+Math.cos(a)*375,500+Math.sin(a)*375,bright,2);arc(600,499,45,0,Math.PI*2,gold);arc(600,499,29,0,Math.PI*2,dim);line(555,499,645,499,gold);line(600,454,600,544,gold)
+                    txt(s.trackInfo[0],520,222,35,bright,"sans-serif","left");txt(s.trackInfo[1],520,269,15,gold,"sans-serif","left");txt(s.trackInfo[2],520,303,15,"#9c7847","serif","left");txt(s.playing?"▶":"Ⅱ",535,374,22,bright,"sans-serif");line(575,374,990,374,"#60401f",4);line(575,374,575+415*(s.audioActive?s.audioProgress:(t%204)/204),374,bright,4);txt(s.radioActive?"DIREKTE":s.audioDuration,990,406,12,dim,"sans-serif","right");foot(s.audioActive?s.audioStatus:"S I M U L E R T   A V S P I L L I N G")
                 } else if(s.mode===4){
                     title("S T E R E O")
                     for(var i=0;i<2;i++){var px=340+i*520;ctx.fillStyle="#20180f";ctx.fillRect(px-205,180,410,260);ctx.strokeStyle="#b1803e";ctx.lineWidth=2;ctx.strokeRect(px-205,180,410,260);scale(px,410,155,36);var level=s.audioActive?(s.signalLive?s.vuLevels[i]:0):(s.playing?.25+.5*Math.abs(Math.sin(t*(i?1.4:1.7))*.7+Math.sin(t*3.3)*.3):0);var a=Math.PI+level*Math.PI;line(px,410,px+Math.cos(a)*142,410+Math.sin(a)*142,bright,2);arc(px,410,7,0,7,gold,2);txt("VU",px,320,26,gold);txt(i?"RIGHT":"LEFT",px,460,12,gold,"sans-serif")}foot(s.audioActive?(s.signalLive?"FAKTISK RMS · FØR UTGANGSGRENSE":"INGET AKTIVT LYDSIGNAL"):"S I M U L E R T   L Y D")
                 } else if(s.mode===9){
                     title("E Q U A L I Z E R")
                     txt(s.eq_profile+(s.eqDirty?" *":"")+"   ·   "+(s.eq_enabled?"PÅ":"AV"),600,112,20,bright,"sans-serif")
-                    txt(s.audioActive?"LOKAL LYD · DIGITAL SIGNALBEHANDLING":"INGEN LYDKILDE · F12: VELG LYD",600,157,12,dim,"sans-serif")
+                    txt(s.audioActive?(s.radioActive?"NETTRADIO · DIGITAL SIGNALBEHANDLING":"LOKAL LYD · DIGITAL SIGNALBEHANDLING"):"INGEN LYDKILDE · F12: VELG LYD",600,157,12,dim,"sans-serif")
                     for(var j=0;j<=2;j++){var yy=225+j*90;line(122,yy,1078,yy,j===1?"#b98540":"#4b3219",j===1?1.5:1);txt(j===0?"+6":j===1?"0":"-6",94,yy,13,gold,"sans-serif")}
                     for(var i=0;i<10;i++){var x=165+i*97, y=315-s.eq_gains[i]*15, selected=i===s.eq_band;line(x,225,x,405,"#4b3219",2);ctx.fillStyle=selected?bright:"#a77435";ctx.fillRect(x-15,y-6,30,12);var f=s.eqFrequencies[i];txt(f>=1000?(f/1000)+"k":f,x,438,15,selected?bright:gold,"sans-serif");txt((s.eq_gains[i]>0?"+":"")+Number(s.eq_gains[i]).toFixed(1),x,468,13,selected?bright:dim,"sans-serif")}
                     txt((s.eqEditQ?"JUSTER Q":"JUSTER dB")+"   ·   Q "+Number(s.eq_qs[s.eq_band]).toFixed(1),600,505,14,gold,"sans-serif")
@@ -168,15 +163,15 @@ Window {
             Column {
                 anchors.fill: parent; anchors.margins: 35*smartView.unit; spacing: 13*smartView.unit
                 Text { width:parent.width; text:"S M A R T H J E M"; color:"#ffd580"; font.pixelSize:22*smartView.unit; horizontalAlignment:Text.AlignHCenter }
-                Text { objectName:"smartDataSource"; width:parent.width; text:root.smartPage==="Energi" ? (radio.ha.lighting.online ? "HOME ASSISTANT  ·  KUN AVLESNING" : "HOME ASSISTANT  ·  INGEN OPPDATERTE DATA") : radio.ha.configured && (root.smartPage==="Kamera" || root.smartPage==="Lys" || root.smartPage==="Scener") ? "HOME ASSISTANT  ·  EKTE ENHETER" : radio.stateMap.home.online ? "SIMULERING  ·  LOKALE DEMODATA" : "SIMULERING  ·  NETTVERK UTILGJENGELIG"; color:"#a4773d"; font.pixelSize:11*smartView.unit; horizontalAlignment:Text.AlignHCenter }
+                Text { objectName:"smartDataSource"; width:parent.width; text:root.smartPage==="Wi-Fi" ? (radio.wifi.available ? "RASPBERRY PI  ·  NETTVERKSOPPSETT" : "NETTVERKSOPPSETT  ·  IKKE TILGJENGELIG") : (root.smartPage==="Energi" || (root.smartPage==="Sensorer" && radio.ha.configured)) ? (radio.ha.lighting.online ? "HOME ASSISTANT  ·  KUN AVLESNING" : "HOME ASSISTANT  ·  INGEN OPPDATERTE DATA") : radio.ha.configured && (root.smartPage==="Kamera" || root.smartPage==="Lys" || root.smartPage==="Scener") ? "HOME ASSISTANT  ·  EKTE ENHETER" : radio.stateMap.home.online ? "SIMULERING  ·  LOKALE DEMODATA" : "SIMULERING  ·  NETTVERK UTILGJENGELIG"; color:"#a4773d"; font.pixelSize:11*smartView.unit; horizontalAlignment:Text.AlignHCenter }
                 Row {
                     width:parent.width; spacing:6*smartView.unit
                     Repeater {
-                        model:radio.stateMap.home_pages
+                        model:radio.stateMap.home_pages.concat(["Wi-Fi"])
                         delegate: Rectangle {
                             required property string modelData
                             objectName:"smart-tab-"+modelData
-                            width:(smartView.width-70*smartView.unit-(radio.stateMap.home_pages.length-1)*6*smartView.unit)/radio.stateMap.home_pages.length; height:45*smartView.unit
+                            width:(smartView.width-70*smartView.unit-(radio.stateMap.home_pages.length)*6*smartView.unit)/(radio.stateMap.home_pages.length+1); height:45*smartView.unit
                             color:root.smartPage===modelData?"#3a2916":"#100c08"; border.color:"#946a34"
                             Text { anchors.centerIn:parent; text:parent.modelData; color:"#f1c77f"; font.pixelSize:15*smartView.unit }
                             MouseArea { anchors.fill:parent; onClicked:{ if(root.smartPage==="Kamera" && parent.modelData!=="Kamera") radio.homeCommand("leave_camera",""); root.smartPage=parent.modelData } }
@@ -185,6 +180,11 @@ Window {
                 }
                 Item {
                     width:parent.width; height:330*smartView.unit
+                    WifiControl {
+                        objectName:"wifiControl"
+                        anchors.fill:parent; unit:smartView.unit; wifi:radio.wifi
+                        visible:root.smartPage==="Wi-Fi"
+                    }
                     LightControl {
                         anchors.fill: parent; unit: smartView.unit
                         visible: radio.ha.configured && (root.smartPage==="Lys" || root.smartPage==="Scener")
@@ -198,9 +198,14 @@ Window {
                         mappings:radio.stateMap.ha_energy_entities
                         configured:radio.ha.configured
                     }
+                    SensorControl {
+                        anchors.fill: parent; unit: smartView.unit
+                        visible: radio.ha.configured && root.smartPage==="Sensorer"
+                        lighting: radio.ha.lighting
+                    }
                     Column {
                         anchors.fill:parent; anchors.margins:20*smartView.unit; spacing:16*smartView.unit
-                        visible: root.smartPage!=="Energi" && !(radio.ha.configured && (root.smartPage==="Lys" || root.smartPage==="Scener"))
+                        visible: root.smartPage!=="Wi-Fi" && root.smartPage!=="Energi" && !(radio.ha.configured && (root.smartPage==="Lys" || root.smartPage==="Scener" || root.smartPage==="Sensorer"))
                         Text { text:root.smartPage.toUpperCase(); color:"#ffd580"; font.pixelSize:25*smartView.unit }
                         Text {
                             width:parent.width; wrapMode:Text.WordWrap; color:"#e6bd78"; font.pixelSize:19*smartView.unit
@@ -296,6 +301,15 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
             Column {
                 width: panel.width-65; spacing: 12
                 Row { spacing: 25; Label { text:"I N N S T I L L I N G E R"; color:"#ffd580"; font.pixelSize:14 } Button { text:"×"; onClicked:{root.panelVisible=false;keyTarget.forceActiveFocus()} } }
+                Label { text:"Nettradio"; color:"#ffd580"; font.pixelSize:16 }
+                ComboBox {
+                    objectName:"radioStationChoice"; width:parent.width
+                    model:radio.stateMap.radioStations; textRole:"name"
+                    currentIndex:radio.stateMap.radio_station
+                    onActivated:radio.setRadioStation(index)
+                }
+                Button { objectName:"prepareRadio"; text:"Klargjør nettradio"; onClicked:radio.prepareRadio() }
+                Label { width:parent.width; wrapMode:Text.Wrap; text:"Velg kanal og klargjør. Trykk Spill under og juster volumet."; color:"#b58c58" }
                 Label { text:"Lokal lyd og equalizer"; color:"#ffd580"; font.pixelSize:16 }
                 Label { width:parent.width; wrapMode:Text.Wrap; text:"Velg lydutgang og én eller flere lydfiler. Lyden går gjennom equalizeren."; color:"#eac48a" }
                 ComboBox {
@@ -313,10 +327,10 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                 Label { width:parent.width; wrapMode:Text.Wrap; text:radio.selectedAudioFiles.length ? radio.selectedAudioFiles.join("\n") : "Ingen filer valgt"; color:"#b58c58" }
                 Button { objectName:"prepareAudio"; text:"Klargjør lyd"; enabled:radio.selectedAudioOutput!=="" && radio.selectedAudioFiles.length>0; onClicked:radio.prepareAudio() }
                 Label { width:parent.width; wrapMode:Text.Wrap; text:radio.audioSetupStatus; color:"#eac48a" }
-                Label { visible:radio.stateMap.audioActive; width:parent.width; wrapMode:Text.Wrap; text:"Lokal lyd: " + radio.stateMap.audioStatus + " · maks strømnivå " + radio.stateMap.audioLimit + "%"; color:"#eac48a" }
+                Label { objectName:"audioSourceStatus"; visible:radio.stateMap.audioActive; width:parent.width; wrapMode:Text.Wrap; text:(radio.stateMap.radioActive ? "Nettradio: " : "Lokal lyd: ") + radio.stateMap.audioStatus + " · maks strømnivå " + radio.stateMap.audioLimit + "%"; color:"#eac48a" }
                 Row {
                     spacing: 8
-                    Button { objectName:"playAudio"; text:radio.stateMap.audioActive && radio.stateMap.playing?"Pause":"Spill"; enabled:radio.stateMap.audioAvailable; onClicked:radio.command("space") }
+                    Button { objectName:"playAudio"; text:radio.stateMap.audioActive && radio.stateMap.playing?"Pause":"Spill"; enabled:radio.stateMap.audioAvailable; onClicked:radio.toggleAudio() }
                     Button { text:"Avslutt lyd"; enabled:radio.stateMap.audioActive; onClicked:radio.closeAudio() }
                 }
                 Label { text:radio.stateMap.audioActive ? "Volum: " + radio.stateMap.volume + "%" : "Volum: klar etter lydvalg"; color:"#eac48a" }

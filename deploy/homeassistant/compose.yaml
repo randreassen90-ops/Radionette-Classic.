@@ -1,5 +1,7 @@
 # Optional. Start manually only after reading docs/HOME_ASSISTANT.md.
 # No privileged mode and no camera credentials are configured here.
+# SLZB-06M over LAN uses the existing host network; no USB mapping is required.
+# Configure Zigbee/ZHA in Home Assistant after the coordinator is installed.
 services:
   homeassistant:
     image: ghcr.io/home-assistant/home-assistant:2026.12.3
