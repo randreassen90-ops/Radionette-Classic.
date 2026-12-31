@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from PySide6.QtGui import QGuiApplication, QImage
-from PySide6.QtCore import QUrl, QPointF, Qt
+from PySide6.QtCore import QObject, QUrl, QPointF, Qt
 from PySide6.QtNetwork import QHostAddress
 from PySide6.QtTest import QTest
 from PySide6.QtWebSockets import QWebSocketServer
@@ -62,11 +62,35 @@ class NewMediaTests(unittest.TestCase):
                 radio.radioCatalog.changed.emit()
                 # Hide the keyboard to make results visible.
                 browser=find(window.contentItem(),'radioBrowser');browser.setProperty('showKeys',False);QTest.qWait(100)
+                result=find(window.contentItem(),'radio-result-play-touch-test');self.assertIsNotNone(result)
+                with patch.object(radio, 'prepare_radio', return_value=False) as prepare:
+                    click(result)
+                    prepare.assert_called_once_with({'id':'touch-test','name':'Synthetic FM','url':'https://example.test/stream'})
+                self.assertFalse(any(s['id']=='touch-test' for s in radio.state['radio_favorites']))
+                QTest.keyClick(window,Qt.Key.Key_Down);QTest.qWait(80)
+                self.assertEqual(radio.state['mode'],1)
+                radio.setValue('mode',10);QTest.qWait(200)
                 button=find(window.contentItem(),'radio-add-touch-test');self.assertIsNotNone(button)
                 click(button)
                 self.assertTrue(any(s['id']=='touch-test' for s in radio.state['radio_favorites']))
             finally:
                 radio.timer.stop();window.close();db.close();QTest.qWait(20)
+
+    def test_radio_search_field_releases_up_down_for_navigation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db=Settings(Path(tmp)/'settings.db');radio=Radio(db);engine=QQmlApplicationEngine()
+            engine.rootContext().setContextProperty('radio',radio);engine.rootContext().setContextProperty('skipStartup',True)
+            engine.load(QUrl.fromLocalFile(str(ROOT/'qml'/'Main.qml')))
+            self.assertTrue(engine.rootObjects());window=engine.rootObjects()[0]
+            try:
+                radio.setValue('mode',10);QTest.qWait(400)
+                field=window.findChild(QObject,'radio-search-text')
+                field.forceActiveFocus();QTest.qWait(100)
+                self.assertTrue(field.hasActiveFocus())
+                QTest.keyClick(window,Qt.Key.Key_Down);QTest.qWait(100)
+                self.assertEqual(radio.state['mode'],1)
+            finally:
+                radio.timer.stop();window.close();db.close()
 
     def test_catalog_validates_untrusted_data(self):
         raw=[{'stationuuid':'abc-12','name':'Test FM','url_resolved':'https://example.test/stream'}, {'stationuuid':'abc-12','name':'duplicate','url':'https://example.test/a'}, {'stationuuid':'bad','name':'Oops','url':'file:///tmp/a'}, {'stationuuid':'bad2','name':'Oops','url':'https://user:pass@example.test/a'}]
@@ -86,6 +110,45 @@ class NewMediaTests(unittest.TestCase):
                 self.assertEqual(len(db.load()['radio_favorites']),3)
                 self.assertLess(db.load()['radio_station'],3)
             finally: radio.timer.stop();db.close()
+
+    def test_search_station_plays_temporarily_and_favorite_switch_works(self):
+        from unittest.mock import Mock
+        class FakeAudio:
+            def __init__(self, files, device, max_percent, parent, stations=None):
+                self.stations=list(stations or []); self.is_radio=True; self.available=True
+                self.playing=False; self.index=0; self.changed=Mock(); self.player=Mock()
+                self.output=Mock(); self.eq=Mock(); self._received_any=False
+            def _source(self): return QUrl(self.stations[self.index]['url'])
+            def set_volume(self, value): pass
+            def configure_equalizer(self, *args): pass
+            def toggle(self): self.playing=not self.playing
+            def close(self): pass
+            def deleteLater(self): pass
+        with tempfile.TemporaryDirectory() as tmp:
+            db=Settings(Path(tmp)/'settings.db'); radio=Radio(db)
+            station={'id':'search-only','name':'Synthetic','url':'https://example.test/stream'}
+            radio.radioCatalog._results=[station]
+            radio._audio_outputs=[{'id':'aa','name':'Test'}]
+            try:
+                with patch('radionette.audio.LocalAudio', FakeAudio):
+                    radio.playFavoriteStation(1)
+                    self.assertTrue(radio.audio.playing)
+                    self.assertEqual(radio.audio.index,1)
+                    radio.playFavoriteStation(1)
+                    self.assertTrue(radio.audio.playing)
+                    radio.playSearchStation('search-only')
+                    self.assertTrue(radio.audio.playing)
+                    self.assertEqual(radio.audio.stations,[station])
+                    self.assertEqual(radio._temporary_station,station)
+                    self.assertNotIn(station, db.load()['radio_favorites'])
+                    radio.addRadioFavorite('search-only')
+                    self.assertEqual(radio.audio.stations,[station])
+                    radio.setRadioStation(0)
+                    self.assertIsNone(radio._temporary_station)
+                    self.assertTrue(radio.audio.playing)
+                    self.assertEqual(radio.audio.stations,radio.state['radio_favorites'])
+            finally:
+                radio.closeAudio();radio.timer.stop();db.close()
 
     def test_catalog_search_over_local_http(self):
         class Handler(BaseHTTPRequestHandler):

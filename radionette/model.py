@@ -22,6 +22,7 @@ RADIO_STATIONS = (
     {"name": "NRK P3", "region": "NORGE · RIKS", "url": "https://lyd.nrk.no/nrk_radio_p3_mp3_h", "position": 0.78},
 )
 DEFAULTS["mid"] = 0
+DEFAULTS.update(display_width=100, display_height=100, display_x=0, display_y=0)
 DEFAULTS["radio_station"] = 0
 DEFAULTS["radio_favorites"] = [dict(s, id="builtin-" + str(i)) for i, s in enumerate(RADIO_STATIONS)]
 DEFAULTS["radio_screen_migrated"] = False
@@ -96,6 +97,9 @@ class Settings:
         values["radio_favorites"] = favorites or deepcopy(DEFAULTS["radio_favorites"])
         values["radio_station"] = int(clamp(values["radio_station"], 0, len(values["radio_favorites"])-1)) if type(values.get("radio_station")) is int else 0
         values["bands"] = values["bands"] if values["bands"] in (32, 48, 64) else 48
+        for key, low, high, default in (("display_width", 40, 100, 100), ("display_height", 40, 100, 100), ("display_x", -30, 30, 0), ("display_y", -30, 30, 0)):
+            raw = values.get(key)
+            values[key] = int(clamp(raw, low, high)) if type(raw) in (int, float) and math.isfinite(raw) else default
         enabled = values.get("enabled_modes")
         values["enabled_modes"] = [v for v in enabled if type(v) is int and v in MODE_IDS] if isinstance(enabled, list) else list(MODE_IDS)
         if not values.get("eq_migrated"):

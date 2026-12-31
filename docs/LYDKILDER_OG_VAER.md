@@ -5,8 +5,8 @@ Dette er funksjoner som kan prøves på Windows med testdata, men som ennå ikke
 ## Nettradio og favoritter
 
 1. Åpne Radionette og bla med pil opp/ned eller skjermhjulet til **Nettradio**.
-2. NRK P1 Troms, P2 og P3 ligger som startfavoritter. Velg en favoritt med berøring/mus eller N/P på tastatur. Trykk **Spill**, venstre knott eller mellomrom. Velg eventuelt ønsket lydutgang i F12 først.
-3. Skriv minst to tegn i søkefeltet og trykk **Søk**. Berøringstastaturet vises når feltet får fokus. Resultatene hentes fra den eksterne, fellesskapsdrevne [Radio Browser-katalogen](https://www.radio-browser.info/); søkeord og nettverksadresse sendes dit. Trykk **+ Lagre** ved ønsket resultat.
+2. NRK P1 Troms, P2 og P3 ligger som startfavoritter. Trykk en favoritt med berøring/mus for å starte den. Med N/P på tastaturet velger du favoritt; venstre knott eller mellomrom styrer spill/pause. Velg eventuelt ønsket lydutgang i F12 først.
+3. Skriv minst to tegn i søkefeltet og trykk **Søk**. Trykk på selve kanalnavnet for å spille uten å lagre. Trykk **+ Lagre** for å legge den til i favorittene. Berøringstastaturet vises når feltet får fokus; bruk **Ferdig**, Escape eller pil opp/ned for å gå videre. Resultatene hentes fra den eksterne, fellesskapsdrevne [Radio Browser-katalogen](https://www.radio-browser.info/); søkeord og nettverksadresse sendes dit.
 4. Favorittene lagres lokalt i Radionettes database og er der også etter omstart. Trykk **Fjern** for å fjerne en favoritt; minst én må beholdes. Når du fjerner kanalen som er aktiv, stoppes avspillingen.
 
 Søk og strømming krever internett. Katalogen er ikke eid av Radionette; kanalene kan endre adresse, forsvinne eller returnere feil, og formater varierer. Avspillingsstatus vises i appen. Ikke anta at alle strømmer virker før de er prøvd. Katalogsøket er testet mot en lokal simulert tjeneste, og lydmotorens strømbehandling med en lokal syntetisk testtone. Eksterne kanaler og katalogen er ikke ende-til-ende-verifisert her.

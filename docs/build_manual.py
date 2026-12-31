@@ -10,7 +10,7 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 from reportlab.platypus.tableofcontents import TableOfContents
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "output" / "pdf" / "Radionette_installasjon_og_tilkobling_v24.pdf"
+OUT = ROOT / "output" / "pdf" / "Radionette_installasjon_og_tilkobling_v25.pdf"
 OUT.parent.mkdir(parents=True, exist_ok=True)
 pdfmetrics.registerFont(TTFont("Arial", "C:/Windows/Fonts/arial.ttf"))
 pdfmetrics.registerFont(TTFont("ArialBold", "C:/Windows/Fonts/arialbd.ttf"))
@@ -97,7 +97,7 @@ story += [
         ["Knapp 5", "Neste / forrige; trykk for spill / pause", "N / P og mellomrom"]
     ], [37*mm, 84*mm, 47*mm]),
     sub("Nettradio"),
-    P("Bla til Nettradio for å velge en favoritt, søke i Radio Browser og lagre kanaler. Trykk Spill og øk volumet forsiktig. Velg kanal med berøring eller N/P på tastaturet. Direktestrømmene krever internett og er ikke verifisert i prosjektet."),
+    P("Bla til Nettradio. Trykk et kanalnavn for å spille direkte, eller trykk + Lagre for å beholde en søkekanal som favoritt. Venstre knapp eller mellomrom styrer spill/pause. Øk volumet forsiktig. Direktestrømmene krever internett og er ikke verifisert i prosjektet."),
     sub("Lyd og equalizer"),
     P("Velg lydutgang og lokale lydfiler i F12. Equalizeren behandler lokal lyd og nettradio gjennom lydmotoren. Den endrer ikke JAB6s interne DSP, delefilter eller høyttalerbeskyttelse. Start med lavt nivå."),
     sub("Smarthjem"),
@@ -298,8 +298,8 @@ story += [
     P("Her finner du de nye sidene. Lokale lydfiler og nettradio som spilles i Radionette går gjennom appens equalizer. Spotify Soloist og Bluetooth har andre begrensninger, beskrevet på de neste sidene."),
     sub("Søk og lagre nettradio"),
     Image(str(ROOT / "docs" / "images" / "manual_nettradio.png"), width=168*mm, height=91*mm, kind="proportional"),
-    step(1, "Bla til Nettradio. Velg en favoritt med berøring eller N/P på tastaturet; trykk Spill eller venstre knott. I F12 kan du velge lydutgang."),
-    step(2, "Skriv minst to tegn i søkefeltet og trykk Søk. Berøringstastatur åpnes ved valg av feltet. Trykk + Lagre ved et resultat for å legge det til i favorittene."),
+    step(1, "Bla til Nettradio. Trykk et favorittnavn for å spille. Venstre vriknapp eller mellomrom styrer spill/pause; lydutgang kan velges i F12."),
+    step(2, "Skriv minst to tegn og trykk Søk. Trykk kanalnavnet i resultatet for å spille uten å lagre; + Lagre legger til en favoritt. Ferdig, Escape eller pil opp/ned lukker søkefokus."),
     P("Søket sendes til Radio Browser og krever internett. Favorittene lagres lokalt. Strømmer kan være utilgjengelige eller endre adresse. Katalogen er testet mot en lokal testtjeneste, ikke verifisert direkte på Pi.", "WarnR"),
     page(), P("24a  Spotify Soloist og QR-kode", "HeadingR"),
     Image(str(ROOT / "docs" / "images" / "manual_spotify_oppsett.png"), width=168*mm, height=91*mm, kind="proportional"),
@@ -317,6 +317,28 @@ story += [
     sub("Bluetooth"),
     P("Bluetooth i F12 er fortsatt simulert. Telefon → Bluetooth-mottak → Radionettes EQ → forsterker er ønsket signalvei, men mottak, ruting og lyd er ikke implementert eller testet på fysisk Pi ennå. Unngå å anta at direkte Bluetooth til forsterkeren bruker programvarens EQ.", "WarnR"),
     P("Mer detaljert veiledning: docs/LYDKILDER_OG_VAER.md."),
+]
+
+story += [
+    page(), title("25  Administratormeny og skjermtilpasning"),
+    P("Skjermåpningen og skjermen må måles før innstillingene velges. Bildets bredde, høyde og plassering kan justeres; ulike bredde- og høydeverdier kan strekke bildet."),
+    Image(str(ROOT / "docs" / "images" / "manual_admin.png"), width=168*mm, height=91*mm, kind="proportional"),
+    sub("Åpne administratormenyen"),
+    step(1, "Bla til Om radioen / Identification, og trykk tre ganger på skjermen innen to sekunder."),
+    step(2, "Skriv det midlertidige passordet <b>admin</b> og trykk Lås opp. Skjermtastatur eller tilkoblet tastatur kan brukes."),
+    step(3, "Under Bilde justeres bredde, høyde og plassering. Endringene lagres automatisk. Skjermer styrer rekkefølge og utvalg; Lysstyrke justerer lyset."),
+    step(4, "Velg Passord, oppgi gjeldende passord og et nytt passord på 8–128 tegn to ganger. Trykk Endre, og bytt midlertidig passord før vanlig bruk. Lukk låser menyen igjen."),
+    P("Passordet beskytter bare den lokale adminmenyen; det erstatter ikke operativsystemets, Home Assistants eller Spotifys sikkerhet. Etter fem feil forsøk venter du 30 sekunder. Personer med tilgang til operativsystemet kan tilbakestille passordet.", "WarnR"),
+    page(), P("25a  Engangsoppsett og glemt passord", "HeadingR"),
+    sub("Engangsoppsett når skjermen er montert"),
+    step(1, "Lukk Radionette. På Windows dobbeltklikker du setup-screen-windows.bat i prosjektmappen. På Pi åpner du Terminal i prosjektmappen og kjører:"),
+    code("sh scripts/setup_display.sh --fullscreen"),
+    step(2, "Juster bredde, høyde, venstre/høyre og opp/ned mens du ser forhåndsvisningen. Trykk Lagre og avslutt for å bruke innstillingene. Avbryt lagrer ikke. Tilbakestill bilde setter standardverdier i forhåndsvisningen."),
+    step(3, "Start Radionette og kontroller at hele bildet vises og at berøringspunktene stemmer. Den fysiske skjermen og Pi er ennå ikke testet; egen kalibrering av touchdriver kan være nødvendig."),
+    sub("Hvis adminpassordet glemmes"),
+    P("Lukk Radionette. Fra lokal terminal i prosjektmappen kan du tilbakestille bare administratorpassordet til den midlertidige standarden. Dette krever tilgang til radioens operativsystem."),
+    code("Windows: .\\setup-screen-windows.bat --reset-admin --confirm-reset-admin\nPi: sh scripts/setup_display.sh --reset-admin --confirm-reset-admin"),
+    P("Endre passordet igjen etter tilbakestillingen. Det egendefinerte passordet lagres som saltet hash i lokal database; databasen og private nøkler inngår ikke i overføringspakken. Hele veiledningen står i docs/ADMIN_OG_SKJERM.md.", "SmallR"),
 ]
 
 class ManualDocTemplate(SimpleDocTemplate):
@@ -342,7 +364,7 @@ def footer(canvas, doc):
     canvas.drawString(20*mm, h-11*mm, "RADIONETTE  /  SYMFONI SUPER DX")
     canvas.setFont("Arial", 7)
     canvas.setFillColor(dark)
-    canvas.drawRightString(w-20*mm, h-11*mm, "INSTALLASJON  |  0.24")
+    canvas.drawRightString(w-20*mm, h-11*mm, "INSTALLASJON  |  0.25")
     canvas.setStrokeColor(gold)
     canvas.line(20*mm, 16*mm, w-20*mm, 16*mm)
     canvas.setFont("Arial", 7.5)

@@ -13,11 +13,11 @@ FILES = [
     'deploy/radionette.service.example',
     'docs/PC_TIL_RASPBERRY_PI.md', 'docs/PI_FORSTE_OPPSTART.md',
     'docs/HOME_ASSISTANT.md', 'docs/HOME_ASSISTANT_FORSTE_GANG.md', 'docs/SMLIGHT_SLZB_06M.md',
-    'docs/LYDAVSPILLING.md', 'docs/EQUALIZER.md', 'docs/PHILIPS_HUE.md', 'docs/LYDKILDER_OG_VAER.md',
+    'docs/LYDAVSPILLING.md', 'docs/EQUALIZER.md', 'docs/PHILIPS_HUE.md', 'docs/LYDKILDER_OG_VAER.md', 'docs/ADMIN_OG_SKJERM.md',
     'docs/REOLINK.md', 'docs/RASPBERRY_PI_GPIO_I2S.md',
     'docs/ANDROID_FJERNKONTROLL.md', 'docs/FJERNHJELP_OG_EIERSKIFTE.md',
-    'scripts/remote_update.py',
-    'output/pdf/Radionette_installasjon_og_tilkobling_v24.pdf',
+    'scripts/remote_update.py', 'scripts/setup_display.sh',
+    'output/pdf/Radionette_installasjon_og_tilkobling_v25.pdf',
 ]
 for directory, patterns in [('radionette', ('*.py',)), ('qml', ('*.qml',)), ('assets', ('*.png', '*.jpg', '*.jpeg', '*.svg'))]:
     for pattern in patterns:

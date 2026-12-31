@@ -20,6 +20,7 @@ from .smarthome import SimulatedHome
 from .radio_catalog import RadioCatalog
 from .soloist import Soloist
 from .met_weather import MetWeather
+from .admin import AdminGate
 from .wifi import WifiManager
 from .home_assistant import HomeAssistant, validate_base_url
 
@@ -34,6 +35,7 @@ class Radio(QObject):
     def __init__(self, store):
         super().__init__()
         self.store, self.state = store, store.load()
+        self._admin = AdminGate(store.db, self)
         self.home = SimulatedHome()
         self._wifi = WifiManager(self)
         self._radio_catalog = RadioCatalog(self)
@@ -58,6 +60,7 @@ class Radio(QObject):
         self._audio_outputs = []
         self._audio_setup_status = "Velg lydutgang og minst én lokal lydfil."
         self._radio_error = ""
+        self._temporary_station = None
         self._audio_monitor = QMediaDevices(self)
         self._audio_monitor.audioOutputsChanged.connect(self.refreshAudioOutputs)
         self.refreshAudioOutputs()
@@ -98,6 +101,10 @@ class Radio(QObject):
         return self._soloist
 
     @Property(QObject, constant=True)
+    def admin(self):
+        return self._admin
+
+    @Property(QObject, constant=True)
     def radioCatalog(self):
         return self._radio_catalog
 
@@ -108,7 +115,7 @@ class Radio(QObject):
         if not station or len(favorites) >= 100 or any(item["id"] == ident for item in favorites):
             return
         favorites.append(dict(station))
-        if self.audio and self.audio.is_radio:
+        if self.audio and self.audio.is_radio and not self._temporary_station:
             self.audio.stations = list(favorites)
         self.store.save(self.state)
         self.changed.emit()
@@ -120,13 +127,13 @@ class Radio(QObject):
             return
         selected = self.state["radio_station"]
         del favorites[index]
-        if self.audio and self.audio.is_radio:
+        if self.audio and self.audio.is_radio and not self._temporary_station:
             if index == selected:
                 self.closeAudio()
             else:
                 self.audio.stations = list(favorites)
         self.state["radio_station"] = min(selected - (1 if index < selected else 0), len(favorites)-1)
-        if self.audio and self.audio.is_radio:
+        if self.audio and self.audio.is_radio and not self._temporary_station:
             self.audio.index = self.state["radio_station"]
         self.store.save(self.state)
         self.changed.emit()
@@ -228,6 +235,7 @@ class Radio(QObject):
             self.audio.close()
             self.audio.deleteLater()
         self.audio = candidate
+        self._temporary_station = None
         self._audio_files = [str(path) for path in candidate.files]
         self._audio_device = device_id
         self._audio_max_percent = max_percent
@@ -245,13 +253,14 @@ class Radio(QObject):
             self._audio_setup_status = str(exc)
             self.changed.emit()
 
-    def prepare_radio(self):
+    def prepare_radio(self, temporary_station=None):
         from .audio import LocalAudio
         self._radio_error = ""
         device = self._audio_device or (self._audio_outputs[0]["id"] if self._audio_outputs else "")
         try:
-            candidate = LocalAudio([], device, self._audio_max_percent, self, stations=self.state["radio_favorites"])
-            candidate.index = self.state["radio_station"]
+            stations = [temporary_station] if temporary_station else self.state["radio_favorites"]
+            candidate = LocalAudio([], device, self._audio_max_percent, self, stations=stations)
+            candidate.index = 0 if temporary_station else self.state["radio_station"]
             candidate.player.setSource(candidate._source())
         except (ValueError, OSError) as exc:
             self._audio_setup_status = str(exc)
@@ -266,6 +275,7 @@ class Radio(QObject):
         else:
             self.state["volume"] = 0
         self.audio = candidate
+        self._temporary_station = dict(temporary_station) if temporary_station else None
         self._audio_device = device
         self._sync_audio_eq()
         self.audio.set_volume(self.state["volume"])
@@ -273,6 +283,14 @@ class Radio(QObject):
         self._audio_setup_status = "Nettradio er klargjort."
         self.changed.emit()
         return True
+
+    @Slot(str)
+    def playSearchStation(self, ident):
+        """Play a validated search result without adding it to favorites."""
+        self.activity()
+        station = next((item for item in self._radio_catalog.results if item["id"] == ident), None)
+        if station and self.prepare_radio(station):
+            self.audio.toggle()
 
     @Slot()
     def prepareRadio(self):
@@ -286,12 +304,34 @@ class Radio(QObject):
     def setRadioStation(self, index):
         if 0 <= index < len(self.state["radio_favorites"]):
             self.activity()
-            if index != self.state["radio_station"]:
+            if index != self.state["radio_station"] or self._temporary_station:
                 self.select_radio_station(index - self.state["radio_station"])
+
+    @Slot(int)
+    def playFavoriteStation(self, index):
+        if not 0 <= index < len(self.state["radio_favorites"]):
+            return
+        self.setRadioStation(index)
+        if not self.audio or not self.audio.is_radio or not self.audio.available:
+            if not self.prepare_radio():
+                return
+        if not self.audio.playing:
+            self.audio.toggle()
 
     def select_radio_station(self, direction):
         station = (self.state["radio_station"] + int(direction)) % len(self.state["radio_favorites"])
+        old_station = self.state["radio_station"]
         self.state["radio_station"] = station
+        if self._temporary_station:
+            was_playing = bool(self.audio and self.audio.playing)
+            if not self.prepare_radio():
+                self.state["radio_station"] = old_station
+                return
+            if was_playing:
+                self.audio.toggle()
+            self.store.save(self.state)
+            self.changed.emit()
+            return
         if self.audio and self.audio.is_radio and self.audio.available:
             self.audio.navigate(direction)
         self.store.save(self.state)
@@ -311,6 +351,7 @@ class Radio(QObject):
             self.audio.close()
             self.audio.deleteLater()
             self.audio = None
+        self._temporary_station = None
         self._audio_setup_status = "Lokal lyd er avsluttet. Simulering er aktiv."
         self.changed.emit()
 
@@ -320,6 +361,8 @@ class Radio(QObject):
         result["modeName"] = MODES[result["mode"]]
         result["radioStations"] = list(self.state["radio_favorites"])
         result["radioActive"] = bool(self.audio and self.audio.is_radio)
+        result["radioTemporary"] = bool(self._temporary_station and result["radioActive"])
+        result["radioTemporaryId"] = self._temporary_station["id"] if result["radioTemporary"] else ""
         result["radioStatus"] = self.audio.status if result["radioActive"] else self._radio_error
         weather = self._ha.lighting.weather if self._ha.lighting.online else []
         selected = self.state.get("ha_weather_entity", "")
@@ -425,7 +468,13 @@ class Radio(QObject):
     def setValue(self, key, value):
         if isinstance(value, QJSValue):
             value = value.toVariant()
-        limits = {"mode": (0, len(MODES)-1), "brightness": (5, 100), "standby_seconds": (0, 3600), "default_mode": (0, len(MODES)-1), "weather_temp": (-50., 50.), "weather_wind": (0., 80.), "volume": (0, 100), "bass": (-10, 10), "mid": (-10, 10), "treble": (-10, 10), "light": (0, 100), "temperature": (10, 90), "track": (0, 2)}
+        if key in ("display_width", "display_height", "display_x", "display_y"):
+            try:
+                if isinstance(value, bool) or not math.isfinite(float(value)):
+                    return
+            except (TypeError, ValueError, OverflowError):
+                return
+        limits = {"display_width": (40, 100), "display_height": (40, 100), "display_x": (-30, 30), "display_y": (-30, 30), "mode": (0, len(MODES)-1), "brightness": (5, 100), "standby_seconds": (0, 3600), "default_mode": (0, len(MODES)-1), "weather_temp": (-50., 50.), "weather_wind": (0., 80.), "volume": (0, 100), "bass": (-10, 10), "mid": (-10, 10), "treble": (-10, 10), "light": (0, 100), "temperature": (10, 90), "track": (0, 2)}
         if key in limits:
             value = clamp(float(value), *limits[key])
             if key not in ("weather_temp", "weather_wind"):
@@ -500,6 +549,12 @@ class Radio(QObject):
                 self.home.close()
                 self._ha.stopPreview()
             self.state["mode"] = value[0]
+        self.store.save(self.state)
+        self.changed.emit()
+
+    @Slot()
+    def resetDisplayCalibration(self):
+        self.state.update(display_width=100, display_height=100, display_x=0, display_y=0)
         self.store.save(self.state)
         self.changed.emit()
 

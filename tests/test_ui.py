@@ -49,6 +49,34 @@ class UiTests(unittest.TestCase):
             # A blank black canvas must fail this test.
             self.assertTrue(any(image.pixelColor(x,y).red()>80 for x in range(0,image.width(),20) for y in range(0,image.height(),20)))
 
+    def test_01_display_calibration_persists_and_keeps_touch_aligned(self):
+        radio = self.radio
+        radio.resetDisplayCalibration()
+        radio.setValue("mode", 8)
+        for key, value in (("display_width", 80), ("display_height", 75), ("display_x", 5), ("display_y", -4)):
+            radio.setValue(key, value)
+        self.assertEqual([self.store.load()[key] for key in ("display_width", "display_height", "display_x", "display_y")], [80, 75, 5, -4])
+        QTest.qWait(400)
+        viewport = self.window.findChild(QObject, "displayViewport")
+        self.assertAlmostEqual(viewport.property("x"), self.window.width()*.15, delta=1)
+        self.assertAlmostEqual(viewport.property("y"), self.window.height()*.085, delta=1)
+        def find_visual(item, name):
+            if item.objectName() == name: return item
+            for child in item.childItems():
+                result = find_visual(child, name)
+                if result is not None: return result
+            return None
+        def click(item):
+            point = item.mapToScene(QPointF(item.width()/2, item.height()/2)).toPoint()
+            QTest.mouseClick(self.window, Qt.LeftButton, pos=point)
+            QTest.qWait(150)
+        click(find_visual(self.window.contentItem(), "smart-tab-Skjermer"))
+        self.assertEqual(self.window.property("smartPage"), "Skjermer")
+        radio.resetDisplayCalibration()
+        self.assertEqual([radio.state[key] for key in ("display_width", "display_height", "display_x", "display_y")], [100, 100, 0, 0])
+        self.assertEqual(self.store.load()["display_width"], 100)
+        radio.setValue("mode", 0)
+
     def test_01a_encoder_navigation_and_saved_settings(self):
         self.radio.setValue("enabled_modes", [0, 7, 8])
         self.radio.setValue("mode", 0)

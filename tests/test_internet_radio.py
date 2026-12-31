@@ -73,6 +73,30 @@ class InternetRadioTests(unittest.TestCase):
         finally:
             window.close()
 
+    def test_search_result_decodes_without_saving_favorite(self):
+        devices = list_outputs()
+        if not devices: self.skipTest("Ingen tilgjengelig lydutgang")
+        tone = Path(self.tmp.name) / "tone.wav"
+        write_tone(tone)
+        class SilentHandler(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *args): pass
+        handler = partial(SilentHandler, directory=self.tmp.name)
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True); thread.start()
+        station = {"id":"local-test", "name":"Testtone", "url":f"http://127.0.0.1:{server.server_port}/tone.wav"}
+        self.radio.radioCatalog._results = [station]
+        self.radio._audio_device = devices[0][0]
+        try:
+            self.radio.playSearchStation("local-test")
+            self.assertIsNotNone(self.radio.audio)
+            self.radio.audio.output.setVolume(0)
+            self.radio.setValue("volume", 30)
+            self.assertTrue(wait_until(lambda: self.radio.audio._received_any, timeout=8))
+            self.assertEqual(self.radio.stateMap["radioTemporaryId"], "local-test")
+            self.assertFalse(any(s["id"] == "local-test" for s in self.store.load()["radio_favorites"]))
+        finally:
+            self.radio.closeAudio(); server.shutdown(); server.server_close(); thread.join(timeout=2)
+
     def test_http_audio_is_decoded_and_processed_by_equalizer(self):
         devices = list_outputs()
         if not devices:

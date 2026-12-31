@@ -10,6 +10,8 @@ Window {
     visible: true; color: "#050403"; title: "Radionette Symfoni Super DX"
     property bool startupVisible: !skipStartup
     property bool panelVisible: false
+    property bool adminVisible: false
+    property int adminTapCount: 0
     property real fadeIn: 0
     property real signatureCover: 1
     property real bottomCover: 1
@@ -69,6 +71,7 @@ Window {
         NumberAnimation { target: splash; property: "opacity"; to: 0; duration: 600 }
         ScriptAction { script: { root.startupVisible = false; display.opacity = 1 } }
     }
+    Timer { id:adminTapTimer; interval:2000; repeat:false; onTriggered:root.adminTapCount=0 }
     Item {
         id: keyTarget; anchors.fill: parent; focus: true
         Keys.onPressed: function(event) {
@@ -87,6 +90,12 @@ Window {
             event.accepted = true
         }
     }
+    Item {
+        id: viewport; objectName:"displayViewport"
+        width:root.width; height:root.height
+        x:root.width*((100-radio.stateMap.display_width)/200 + radio.stateMap.display_x/100)
+        y:root.height*((100-radio.stateMap.display_height)/200 + radio.stateMap.display_y/100)
+        transform: Scale { xScale:radio.stateMap.display_width/100; yScale:radio.stateMap.display_height/100 }
     Item {
         id: display; objectName: "display"; anchors.fill: parent; opacity: 0
         Behavior on opacity { NumberAnimation { duration: 450 } }
@@ -192,6 +201,7 @@ Window {
             visible:radio.stateMap.mode===10
             width:Math.min(display.width,display.height*2); height:width/2; anchors.centerIn:parent
             unit:width/1200; radio:root.radioBridge
+            onLeaveSearch:keyTarget.forceActiveFocus()
         }
         Item {
             id: smartView; objectName: "smartView"
@@ -336,6 +346,14 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
         width: Math.min(root.width,root.height*2); height: width/2; anchors.centerIn: parent; visible: !root.startupVisible && radio.stateMap.mode===6 && radio.overlay===""
         Image { source:"../assets/signature.png"; x:parent.width*.25; y:parent.height*.48; width:parent.width*.5; height:parent.height*.2; fillMode:Image.PreserveAspectFit; smooth:true; mipmap:true }
     }
+    MouseArea {
+        objectName:"admin-trigger"; anchors.fill:parent
+        visible:!root.startupVisible && radio.stateMap.mode===6 && !root.adminVisible
+        onClicked:{
+            root.adminTapCount++; adminTapTimer.restart()
+            if(root.adminTapCount>=3) { root.adminTapCount=0; adminTapTimer.stop(); root.adminVisible=true }
+        }
+    }
     Rectangle {
         z: 10; anchors.fill: parent; color: "black"; visible: !root.startupVisible
         opacity: Math.max(0, 1 - Math.min(radio.stateMap.brightness, radio.stateMap.night_mode ? 35 : 100, radio.stateMap.auto_brightness ? Math.max(10, radio.stateMap.light) : 100) / 100)
@@ -355,6 +373,13 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
             Rectangle { x:0; y:parent.height*.49; width:parent.width; height:parent.height*.19; color:"black"; opacity:root.bottomCover }
             Rectangle { x:parent.width*(1-root.signatureCover); y:parent.height*.64; width:parent.width*root.signatureCover; height:parent.height*.30; color:"black" }
         }
+    }
+    AdminPanel {
+        id:adminPanel; objectName:"admin-panel"; z:15
+        width:Math.min(viewport.width,viewport.height*2); height:width/2; anchors.centerIn:parent
+        visible:root.adminVisible; unit:width/1200; radio:root.radioBridge
+        onCloseRequested:{root.adminVisible=false; keyTarget.forceActiveFocus()}
+    }
     }
     Rectangle {
         id: panel; visible: root.panelVisible; z: 20
