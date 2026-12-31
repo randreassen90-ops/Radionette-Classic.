@@ -122,13 +122,36 @@ Window {
                     var vals=radio.spectrum, pk=radio.peaks, n=vals.length
                     for(var i=0;i<n;i++){var px=150+i*900/n, bw=900/n-3;for(var k=0;k<31;k++){if(k/31<vals[i]){ctx.fillStyle=k>24?bright:k>12?"#d99b42":"#8e5b24";ctx.fillRect(px,440-k*9,bw,6)}}ctx.fillStyle=bright;ctx.fillRect(px,440-pk[i]*279,bw,2)}
                     line(150,456,1050,456,gold,1);var labels=["20","50","100","200","500","1k","2k","5k","10k","20k"]
-                    for(var j=0;j<labels.length;j++)txt(labels[j],150+j*100,477,12,gold,"sans-serif");foot(s.audioActive?(s.signalLive?"FAKTISK SIGNAL · FØR UTGANGSGRENSE":"INGET AKTIVT LYDSIGNAL"):"S I M U L E R T   L Y D")
+                    for(var j=0;j<labels.length;j++)txt(labels[j],150+j*100,477,12,gold,"sans-serif")
+                    if(!s.audioActive) foot("S I M U L E R T   L Y D")
                 } else if(s.mode===2){
                     title("N O W  P L A Y I N G");ctx.fillStyle="#16100b";ctx.fillRect(220,169,250,250);ctx.strokeStyle="#815624";ctx.strokeRect(220,169,250,250);scale(345,340,80,30);txt("R",345,275,71,gold);txt("R A D I O N E T T E",345,375,10,gold,"sans-serif")
                     txt(s.trackInfo[0],520,222,35,bright,"sans-serif","left");txt(s.trackInfo[1],520,269,15,gold,"sans-serif","left");txt(s.trackInfo[2],520,303,15,"#9c7847","serif","left");txt(s.playing?"▶":"Ⅱ",535,374,22,bright,"sans-serif");line(575,374,990,374,"#60401f",4);line(575,374,575+415*(s.displayRealMedia?s.audioProgress:(t%204)/204),374,bright,4);txt(s.radioActive?"DIREKTE":s.audioDuration,990,406,12,dim,"sans-serif","right");foot(s.displayRealMedia?s.audioStatus:"S I M U L E R T   A V S P I L L I N G")
                 } else if(s.mode===4){
                     title("S T E R E O")
-                    for(var i=0;i<2;i++){var px=340+i*520;ctx.fillStyle="#20180f";ctx.fillRect(px-205,180,410,260);ctx.strokeStyle="#b1803e";ctx.lineWidth=2;ctx.strokeRect(px-205,180,410,260);scale(px,410,155,36);var level=s.audioActive?(s.signalLive?s.vuLevels[i]:0):(s.playing?.25+.5*Math.abs(Math.sin(t*(i?1.4:1.7))*.7+Math.sin(t*3.3)*.3):0);var a=Math.PI+level*Math.PI;line(px,410,px+Math.cos(a)*142,410+Math.sin(a)*142,bright,2);arc(px,410,7,0,7,gold,2);txt("VU",px,320,26,gold);txt(i?"RIGHT":"LEFT",px,460,12,gold,"sans-serif")}foot(s.audioActive?(s.signalLive?"FAKTISK RMS · FØR UTGANGSGRENSE":"INGET AKTIVT LYDSIGNAL"):"S I M U L E R T   L Y D")
+                    for(var i=0;i<2;i++){
+                        var px=340+i*520, py=410
+                        var face=ctx.createLinearGradient(0,180,0,440)
+                        face.addColorStop(0,"#21180e");face.addColorStop(1,"#100c08")
+                        ctx.fillStyle=face;ctx.fillRect(px-205,180,410,260)
+                        ctx.strokeStyle="#b1803e";ctx.lineWidth=2;ctx.strokeRect(px-205,180,410,260)
+                        ctx.strokeStyle="#594020";ctx.lineWidth=1;ctx.strokeRect(px-198,187,396,246)
+                        scale(px,py,155,36)
+                        txt("VU",px,318,26,gold)
+                        var level=s.audioActive?(s.signalLive?s.vuLevels[i]:0):(s.playing?.25+.5*Math.abs(Math.sin(t*(i?1.4:1.7))*.7+Math.sin(t*3.3)*.3):0)
+                        var a=Math.PI+Math.max(0,Math.min(1,level))*Math.PI
+                        // Needle and its solid, directional hub rotate as one assembly.
+                        ctx.save();ctx.translate(px,py);ctx.rotate(a)
+                        ctx.fillStyle="#ffd580";ctx.beginPath();ctx.moveTo(0,-3.5);ctx.lineTo(143,-1);ctx.lineTo(146,0);ctx.lineTo(143,1);ctx.lineTo(0,3.5);ctx.closePath();ctx.fill()
+                        ctx.fillStyle="#9f6b2b";ctx.beginPath();ctx.arc(0,0,13,0,2*Math.PI);ctx.fill()
+                        ctx.strokeStyle="#efbc6b";ctx.lineWidth=1.4;ctx.stroke()
+                        ctx.fillStyle="#e9b968";ctx.beginPath();ctx.arc(0,0,9,0,2*Math.PI);ctx.fill()
+                        ctx.fillStyle="#725021";ctx.beginPath();ctx.moveTo(-6,-2);ctx.lineTo(5,-2);ctx.lineTo(8,0);ctx.lineTo(5,2);ctx.lineTo(-6,2);ctx.closePath();ctx.fill()
+                        ctx.fillStyle="#ffe0a0";ctx.beginPath();ctx.arc(-2,-4,2,0,2*Math.PI);ctx.fill()
+                        ctx.restore()
+                        txt(i?"RIGHT":"LEFT",px,460,12,gold,"sans-serif")
+                    }
+                    if(!s.audioActive) foot("S I M U L E R T   L Y D")
                 } else if(s.mode===9){
                     title("E Q U A L I Z E R")
                     txt(s.eq_profile+(s.eqDirty?" *":"")+"   ·   "+(s.eq_enabled?"PÅ":"AV"),600,112,20,bright,"sans-serif")
