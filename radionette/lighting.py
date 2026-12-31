@@ -89,6 +89,25 @@ def parse_sensors(raw):
                        "updated": str(item.get("last_updated") or "")[:40]})
     return sorted(result, key=lambda e: (e["name"].casefold(), e["id"]))
 
+def parse_weather(raw):
+    data = json.loads(raw)
+    if not isinstance(data, list):
+        raise ValueError("Invalid states")
+    result=[]
+    for item in data:
+        if not isinstance(item, dict): continue
+        ident=item.get("entity_id")
+        if not isinstance(ident,str) or not re.fullmatch(r"weather\.[a-z0-9_]+",ident): continue
+        attrs=item.get("attributes") if isinstance(item.get("attributes"),dict) else {}
+        state=str(item.get("state") or "unknown")[:80]
+        result.append({"id":ident,"name":str(attrs.get("friendly_name") or ident)[:120],
+            "condition":state,"available":state.lower() not in ("unknown","unavailable","none",""),
+            "temperature":_number(attrs.get("temperature"),None),"temperature_unit":str(attrs.get("temperature_unit") or "")[:12],
+            "wind_speed":_number(attrs.get("wind_speed"),None),"wind_speed_unit":str(attrs.get("wind_speed_unit") or "")[:12],
+            "pressure":_number(attrs.get("pressure"),None),"pressure_unit":str(attrs.get("pressure_unit") or "")[:12],
+            "updated":str(item.get("last_updated") or "")[:40]})
+    return sorted(result,key=lambda item:(item["name"].casefold(),item["id"]))
+
 class HomeLighting(QObject):
     changed = Signal()
 
@@ -103,6 +122,7 @@ class HomeLighting(QObject):
         self._active = self._online = self._busy = False
         self._lights, self._scenes = [], []
         self._sensors = []
+        self._weather = []
         self._selected = ""
         self._status = "Home Assistant er ikke tilkoblet."
         self._pending = {}
@@ -116,6 +136,9 @@ class HomeLighting(QObject):
 
     @Property("QVariantList", notify=changed)
     def sensors(self): return self._sensors
+
+    @Property("QVariantList", notify=changed)
+    def weather(self): return self._weather
 
     @Property("QVariantMap", notify=changed)
     def selected(self):
@@ -146,6 +169,7 @@ class HomeLighting(QObject):
         self._base = self._token = ""
         self._online = self._busy = False
         self._lights, self._scenes, self._sensors, self._selected = [], [], [], ""
+        self._weather = []
         self._status = "Home Assistant er ikke tilkoblet."
         self._refresh_pending = False
         pending, self._pending = self._pending, {}
@@ -288,6 +312,7 @@ class HomeLighting(QObject):
                 raw = bytes(state["buffer"])
                 self._lights, self._scenes = parse_entities(raw)
                 self._sensors = parse_sensors(raw)
+                self._weather = parse_weather(raw)
                 if self._selected and not any(x["id"] == self._selected for x in self._lights):
                     self._selected = ""
                 self._online = True

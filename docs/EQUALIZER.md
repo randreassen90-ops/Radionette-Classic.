@@ -10,19 +10,19 @@ Bruk skjermvelgeren til å velge **Equalizer**. Skjermbildet har ikke berørings
 
 | Encoder | Drei | Kort trykk | Langt trykk |
 |---|---|---|---|
-| 1, volum | Volum, alltid tilgjengelig | Etter valgt binding | Etter valgt binding |
+| 1, volum | Volum | Spill/pause | Ingen |
 | 2, bass | Velg ett av de ti båndene | Neste profil | Lagre som valgt Egen-profil, eller Egen 1 |
-| 3, diskant | Juster valgt bånd | Bytt mellom dB og Q | Flat: nullstill EQ, Q, bass og diskant |
-| 4, skjerm | Bytt hovedskjerm | Etter valgt binding | Etter valgt binding |
-| 5, media | Neste/forrige lydfil | Avspilling/pause | Slå equalizeren av/på |
+| 3, mellomtone | Juster valgt bånd | Bytt mellom dB og Q | Flat: nullstill EQ, Q og tonekontroller |
+| 4, diskant | Diskant | Nullstill diskant | Ingen |
+| 5, skjerm | Bytt hovedskjerm | Forsterker: ikke tilkoblet | Slå equalizeren av/på |
 
-Betjeningen følger funksjonene som er tilordnet encoderne. Hvis de er byttet i F12, følger EQ-kontrollene bindingene for bass, diskant og media. Utenfor EQ-skjermen justerer bass- og diskantencoderne lydens lave og høye frekvenser. Ved valgt lokal lyd eller nettradio påvirker de lydstrømmen; uten lokal lydadapter er de simulerte innstillinger.
+Betjeningen følger funksjonene som er tilordnet encoderne. Hvis de er byttet i F12, følger EQ-kontrollene bindingene for bass, mellomtone og skjermvalg. Utenfor EQ-skjermen justerer de tre midtre encoderne bass, mellomtone og diskant. Ved valgt lokal lyd eller nettradio påvirker de lydstrømmen; uten lokal lydadapter er de simulerte innstillinger.
 
 Fabrikkprofilene er **Flat, Varm, Detaljert, Tale, Natt, Pop, Rock, Jazz, Klassisk, Elektronisk, Hip-hop og Akustisk**, i tillegg til **Egen 1–3**. Musikkprofilene er moderate utgangspunkt for forskjellig klang, ikke en automatisk måling av rom, høyttalere eller innspilling. Prøv profilene med din egen musikk og juster etter smak. Når EQ står på AV, påvirker ikke de ti båndene lyden før EQ slås på igjen.
 
-Velg en Egen-plass ved å bla gjennom profilene, juster bånd og Q, og hold bassencoderens knapp inne for å lagre. En lagring fra en fabrikkprofil går til Egen 1. Brukerprofilen lagrer bånd, Q, bass og diskant. Fabrikkprofiler setter bass og diskant til null. `*` viser at innstillingene er endret siden valgt profil. Lagrede verdier, aktiv/av og valgt profil ligger i eksisterende SQLite-database og beholdes ved omstart.
+Velg en Egen-plass ved å bla gjennom profilene, juster bånd og Q, og hold bassencoderens knapp inne for å lagre. En lagring fra en fabrikkprofil går til Egen 1. Brukerprofilen lagrer bånd, Q, bass, mellomtone og diskant. Fabrikkprofiler setter tonekontrollene til null. `*` viser at innstillingene er endret siden valgt profil. Lagrede verdier, aktiv/av og valgt profil ligger i eksisterende SQLite-database og beholdes ved omstart.
 
-På/av gjelder de ti EQ-båndene; separate bass- og diskantinnstillinger er fortsatt virksomme. Velg eller nullstill til Flat for å sette både bånd og bass/diskant til null.
+På/av gjelder de ti EQ-båndene; separate bass-, mellomtone- og diskantinnstillinger er fortsatt virksomme. Velg eller nullstill til Flat for å sette både bånd og tonekontrollene til null.
 
 For tastaturtest på EQ-skjermen: Q/A velger bånd, W/S justerer verdi, T bytter mellom dB og Q, N/P velger profil, Y lagrer Egen-profil, E slår EQ av/på og R nullstiller til Flat. Piltastene bytter hovedskjerm og justerer volum som tidligere. Mellomrom spiller/pauser.
 
@@ -32,7 +32,7 @@ Volumvisningen blir stående en kort stund etter justering. Den forsvinner umidd
 
 ## Signalvei og beskyttelse
 
-For lokale filer og nettradio går signalet: kilde → Qt-dekoding til 48 kHz stereo float → ti peaking-filtre samt bass- og diskantfiltre → beregnet digital headroom → utjevnet programvolum → valgt Qt-lydutgang. Qt-avspillerens direkte utgang er dempet; kun det behandlede signalet sendes til den hørbare utgangen. Om dekoderen ikke leverer forventede lydprøver, eller utgangen feiler, stoppes/dempes avspillingen. Se [lydoppsettet](LYDAVSPILLING.md).
+For lokale filer og nettradio går signalet: kilde → Qt-dekoding til 48 kHz stereo float → ti peaking-filtre samt bass-, mellomtone- og diskantfiltre → beregnet digital headroom → utjevnet programvolum → valgt Qt-lydutgang. Qt-avspillerens direkte utgang er dempet; kun det behandlede signalet sendes til den hørbare utgangen. Om dekoderen ikke leverer forventede lydprøver, eller utgangen feiler, stoppes/dempes avspillingen. Se [lydoppsettet](LYDAVSPILLING.md).
 
 Denne løsningen bruker én dempet Qt-strøm som avspillingsklokke og én behandlet utgangsstrøm på samme valgte enhet. Lydsystemet må støtte begge samtidig, og Qt-backenden må levere dekodede buffere i ønsket format. Eksklusiv lydenhet, manglende støtte eller høy belastning kan hindre avspilling; dette må prøves på Pi. Det finnes ingen automatisk reserve som spiller ubehandlet lyd utenom EQ.
 

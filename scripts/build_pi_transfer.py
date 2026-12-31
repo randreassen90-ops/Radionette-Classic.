@@ -9,14 +9,15 @@ FILES = [
     'README.md', 'requirements.txt',
     'config/encoders.pi5.example.json', 'config/hardware.example.json',
     'deploy/homeassistant/compose.yaml', 'deploy/homeassistant/start.sh',
-    'deploy/homeassistant/stop.sh', 'deploy/pi5/i2s-config.txt.example',
+    'deploy/homeassistant/stop.sh', 'deploy/homeassistant/status.sh', 'deploy/pi5/i2s-config.txt.example',
     'deploy/radionette.service.example',
     'docs/PC_TIL_RASPBERRY_PI.md', 'docs/PI_FORSTE_OPPSTART.md',
-    'docs/HOME_ASSISTANT.md', 'docs/SMLIGHT_SLZB_06M.md',
-    'docs/LYDAVSPILLING.md', 'docs/EQUALIZER.md', 'docs/PHILIPS_HUE.md',
+    'docs/HOME_ASSISTANT.md', 'docs/HOME_ASSISTANT_FORSTE_GANG.md', 'docs/SMLIGHT_SLZB_06M.md',
+    'docs/LYDAVSPILLING.md', 'docs/EQUALIZER.md', 'docs/PHILIPS_HUE.md', 'docs/LYDKILDER_OG_VAER.md',
     'docs/REOLINK.md', 'docs/RASPBERRY_PI_GPIO_I2S.md',
-    'docs/ANDROID_FJERNKONTROLL.md',
-    'output/pdf/Radionette_installasjon_og_tilkobling_v19.pdf',
+    'docs/ANDROID_FJERNKONTROLL.md', 'docs/FJERNHJELP_OG_EIERSKIFTE.md',
+    'scripts/remote_update.py',
+    'output/pdf/Radionette_installasjon_og_tilkobling_v24.pdf',
 ]
 for directory, patterns in [('radionette', ('*.py',)), ('qml', ('*.qml',)), ('assets', ('*.png', '*.jpg', '*.jpeg', '*.svg'))]:
     for pattern in patterns:

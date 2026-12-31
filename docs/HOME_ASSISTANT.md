@@ -14,7 +14,23 @@ Status: HLS-videoforhandling, Qt-avspilling og automatisk innlogging er testet p
 
 Følg Home Assistants offisielle [Linux-veiledning](https://www.home-assistant.io/installation/linux/) for støttet Docker Engine og Docker Compose på en 64-bit installasjon. Ikke installer Home Assistant OS over Raspberry Pi OS dersom Pi-en også skal kjøre Radionette.
 
-Eksempelkonfigurasjonen ligger i `deploy/homeassistant/compose.yaml`. Den er ikke aktivert automatisk, bruker et versjonsfestet image og lagrer Home Assistants konfigurasjon i `deploy/homeassistant/data/`. Denne mappen kan inneholde sensitive opplysninger og er utelatt fra Git. Image-versjonen er et utgangspunkt som må verifiseres mot ønsket Home Assistant-versjon før installasjon.
+Eksempelkonfigurasjonen ligger i `deploy/homeassistant/compose.yaml`. Den er ikke aktivert automatisk, bruker et versjonsfestet image og lagrer Home Assistants konfigurasjon i `deploy/homeassistant/data/`. Denne mappen kan inneholde sensitive opplysninger og er utelatt fra Git. En fast mappe utenfor klonen anbefales som beskrevet nedenfor. Image-versjonen er et utgangspunkt som må verifiseres mot ønsket Home Assistant-versjon før installasjon.
+
+### Stabil lagringsmappe og oppstart
+
+For en ny installasjon anbefales en fast mappe utenfor appens Git-klone, slik at en ny appversjon ikke gir et tomt smarthjem. Eksemplet nedenfor bruker Pi-brukerens hjemmemappe. Opprett mappen og opprett deretter `deploy/homeassistant/.env` med én linje (bruk din faktiske absolutte bane; ikke legg passord der):
+
+```text
+HA_CONFIG_DIR=/home/robert/.local/share/radionette/homeassistant
+```
+
+Bruk `mkdir -p /home/robert/.local/share/radionette/homeassistant` med riktig brukernavn. `.env` er lokal og ikke med i Git eller overføringspakken. Før du bruker Compose fra en ny klone, opprett den lokale `.env` der også med **samme eksisterende mappe** og kontroller `docker compose config`. Prosjektnavnet `radionette-home` er fast, så Compose ikke lager en ny separat installasjon bare fordi klonens mappenavn er endret.
+
+Uten `.env` brukes den eksisterende standarden `deploy/homeassistant/data`. Dersom Home Assistant allerede er installert: ikke pek på en ny tom mappe eller start en ny instans. Ta sikkerhetskopi, stopp eksisterende container kontrollert, og planlegg eventuell flytting av data først. Endring av Compose-prosjektnavn på en allerede opprettet container kan ellers gi to instanser; kontroller `docker ps -a` og stopp den gamle før du starter den nye. Ikke slett en container eller data før sikkerhetskopien er kontrollert.
+
+Docker-tjenesten må starte ved oppstart. `restart: unless-stopped` forsøker å starte containeren igjen etter feil og ved neste Pi-oppstart, men ikke hvis du selv har stoppet den. Radionette og Home Assistant er uavhengige: radioen kan starte mens Home Assistant fortsatt laster. Automatisk tilkobling krever at nøkkellageret er tilgjengelig og at lagring av nøkkel faktisk lyktes. Test omstart og ventetid på fysisk Pi før løsningen brukes fast.
+
+Status fra `deploy/homeassistant`: `sh status.sh` viser Compose-status og om localhost:8123 svarer. HTTP-svar betyr bare at webtjenesten svarer, ikke at alle integrasjoner er friske. Undersøk eventuelt `docker compose logs --tail=100 homeassistant`; logger kan inneholde private data. Oppdater Home Assistant separat etter sikkerhetskopi og les leverandørens [container-veiledning](https://www.home-assistant.io/common-tasks/container/); tilbakeføring av programversjon tilbakestiller ikke automatisk databasemigreringer.
 
 Fra prosjektmappen på Pi-en, etter at Docker er installert og konfigurert, kan oppsettet kontrolleres og imaget lastes ned på et nett med tilstrekkelig datakvote:
 
@@ -60,7 +76,7 @@ cd deploy/homeassistant
 sh stop.sh
 ```
 
-Radionette kan fortsatt brukes som før. Ikke slett `data/` dersom oppsettet skal beholdes; ta en sikkerhetskopi av den separat på et beskyttet sted. For å stanse kameratilkoblingen i Radionette, velg **Koble fra** i F12-panelet. En lagret nøkkel huskes fortsatt; velg **Glem lagret nøkkel** hvis automatisk tilkobling og lagret nøkkel også skal fjernes. Prosjektets lokale simuleringsdata påvirkes ikke.
+Radionette kan fortsatt brukes som før. Ikke slett konfigurasjonsmappen (`HA_CONFIG_DIR` eller `data/`) dersom oppsettet skal beholdes; ta en sikkerhetskopi av den separat på et beskyttet sted. For å stanse kameratilkoblingen i Radionette, velg **Koble fra** i F12-panelet. En lagret nøkkel huskes fortsatt; velg **Glem lagret nøkkel** hvis automatisk tilkobling og lagret nøkkel også skal fjernes. Prosjektets lokale simuleringsdata påvirkes ikke.
 
 Før produksjonsbruk gjenstår ende-til-ende-test på Pi 5, Home Assistant og aktuell Reolink-modell, oppkobling av systemets nøkkellager ved kioskstart, kameraoppsett fra produktets vanlige grensesnitt, og verifisering av bildeforsinkelse, ytelse, batterikameraer, hub/NVR og nettverksbrudd.
 

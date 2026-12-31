@@ -4,6 +4,14 @@ from typing import Callable
 import time
 
 DEFAULT_BINDINGS = {
+    "1": {"rotate": "volume", "short": "play_pause", "long": "none"},
+    "2": {"rotate": "bass", "short": "reset_bass", "long": "none"},
+    "3": {"rotate": "mid", "short": "reset_mid", "long": "none"},
+    "4": {"rotate": "treble", "short": "reset_treble", "long": "none"},
+    "5": {"rotate": "display", "short": "amplifier", "long": "none"},
+}
+
+LEGACY_BINDINGS = {
     "1": {"rotate": "volume", "short": "none", "long": "none"},
     "2": {"rotate": "bass", "short": "reset_bass", "long": "none"},
     "3": {"rotate": "treble", "short": "reset_treble", "long": "none"},

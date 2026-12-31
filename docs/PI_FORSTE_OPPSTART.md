@@ -34,23 +34,22 @@ For fysiske encodere senere: følg [GPIO- og I²S-veiledningen](RASPBERRY_PI_GPI
 
 Raspberry Pi OS skal fortsatt være operativsystemet. Vi bruker **Home Assistant Container**, ikke Home Assistant OS. Container har ikke Home Assistant OS sin Supervisor eller innebygde appbutikk. Pi må være på for at Home Assistant skal virke; Hue Bridge og telefonens Hue-app brukes fortsatt separat.
 
-På et nytt Raspberry Pi OS Trixie 64-bit, uten eksisterende Docker-installasjon, kan OS-pakkene `docker.io` og `docker-compose` brukes som startpunkt. Dersom pakkene mangler eller Docker allerede er installert, stopp og følg [Dockers Debian ARM64-veiledning](https://docs.docker.com/engine/install/debian/) for din installasjon. Dette er ikke prøvd på prosjektets fysiske Pi.
+Følg installasjonsdel 12–16 i [den detaljerte Windows-til-Pi-veiledningen](PC_TIL_RASPBERRY_PI.md). Den beskriver Docker Engine og Compose-plugin, en fast mappe for Home Assistant-data og trinnvis kontroll. Dette er ikke prøvd på fysisk Pi. Ikke installer den eldre pakken `docker-compose` som erstatning for Compose-plugin uten å kontrollere kompatibiliteten.
+
+Når Docker og datamappen er klargjort, kan du bruke:
 
 ```sh
-sudo apt update
-sudo apt install docker.io docker-compose
-sudo systemctl enable --now docker
-sudo docker compose version
 cd ~/Radionette/deploy/homeassistant
 sudo docker compose config
 sudo docker compose pull
 sudo docker compose up -d --pull never
 sudo docker compose ps
+sudo sh status.sh
 ```
 
 Forvent at tjenesten `homeassistant` er startet. Første nedlasting krever internett. `compose.yaml` er versjonsfestet til `2026.12.3`; kontroller kompatibilitet og tilgjengelighet ved senere installasjon. Åpne `http://127.0.0.1:8123` på Pi-en og fullfør førstegangsoppsettet. Opprett en langvarig tilgangsnøkkel under brukerprofilens sikkerhetsinnstillinger. Åpne Radionette → F12 → Home Assistant, bruk samme adresse og nøkkel og trykk **Koble til**. Velg sikker lagring bare hvis systemets nøkkellager virker. Gi aldri nøkkelen til andre.
 
-Installer Philips Hue-integrasjonen i Home Assistant og bekreft at lys og rom reagerer der først. I Radionette velg Smarthus → Lys. Hue Bridge beholdes; telefonappen skal fortsatt virke. Sikkerhetskopier `deploy/homeassistant/data` beskyttet: mappen kan inneholde sensitive data. Stopp tjenesten med `sudo docker compose stop` fra samme mappe; dette sletter ikke konfigurasjonen. Følg [Home Assistants Container-veiledning](https://www.home-assistant.io/installation/linux/) ved problemer.
+Installer Philips Hue-integrasjonen i Home Assistant og bekreft at lys og rom reagerer der først. I Radionette velg Smarthus → Lys. Hue Bridge beholdes; telefonappen skal fortsatt virke. Sikkerhetskopier valgt `HA_CONFIG_DIR` (eller standardmappen `deploy/homeassistant/data`) beskyttet: mappen kan inneholde sensitive data. Stopp tjenesten med `sudo docker compose stop` fra samme mappe; dette sletter ikke konfigurasjonen. Følg [Home Assistants Container-veiledning](https://www.home-assistant.io/installation/linux/) ved problemer.
 
 ### Zigbee: SMLight SLZB-06M
 

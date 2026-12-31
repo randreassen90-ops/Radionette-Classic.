@@ -15,6 +15,17 @@ class ModelTests(unittest.TestCase):
             self.assertEqual(db.load()["volume"], 71)
             db.close()
 
+    def test_old_saved_selection_is_reordered_without_changing_screen_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Settings(Path(tmp) / "settings.db")
+            state = db.load()
+            state.update(mode=8, default_mode=6, enabled_modes=[0, 1, 2, 4, 6, 7, 8, 9], eq_migrated=True, radio_screen_migrated=False, spotify_screen_migrated=False)
+            db.save(state)
+            restored = db.load()
+            self.assertEqual(restored["enabled_modes"], [0, 2, 10, 1, 4, 9, 7, 8, 6])
+            self.assertEqual((restored["mode"], restored["default_mode"]), (8, 6))
+            db.close()
+
     def test_spectrum(self):
         values = demo_spectrum(1.0, 48)
         self.assertEqual(len(values), 48)
@@ -31,10 +42,10 @@ class ModelTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             db = Settings(Path(tmp) / "settings.db")
             state = db.load()
-            state.update(mode=5, default_mode=5, enabled_modes=[0, 5, 8, 9], eq_profile="Rock", volume=37)
+            state.update(mode=5, default_mode=5, enabled_modes=[0, 5, 8, 9], eq_profile="Rock", volume=37, radio_screen_migrated=True, spotify_screen_migrated=True)
             db.save(state)
             loaded = db.load()
-            self.assertEqual(loaded["enabled_modes"], [0, 8, 9])
+            self.assertEqual(loaded["enabled_modes"], [0, 9, 8])
             self.assertEqual((loaded["mode"], loaded["default_mode"]), (0, 0))
             self.assertEqual((loaded["eq_profile"], loaded["volume"]), ("Rock", 37))
             loaded["mode"] = 8

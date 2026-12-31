@@ -47,21 +47,21 @@ def shelf(frequency, gain_db, high=False, rate=RATE):
         a0 = (a+1)+(a-1)*c+beta; a1 = -2*((a-1)+(a+1)*c); a2 = (a+1)+(a-1)*c-beta
     return np.array([b0/a0, b1/a0, b2/a0, 1., a1/a0, a2/a0])
 
-def coefficients(gains, bass=0., treble=0., q=1.4, rate=RATE):
+def coefficients(gains, bass=0., treble=0., q=1.4, rate=RATE, mid=0.):
     widths = [q] * 10 if np.isscalar(q) else q
     if len(gains) != 10 or len(widths) != 10:
         raise ValueError("Ti bånd kreves")
-    return np.stack([shelf(120, bass, rate=rate), *[peaking(f, g, width, rate) for f, g, width in zip(FREQUENCIES, gains, widths)], shelf(8000, treble, high=True, rate=rate)])
+    return np.stack([shelf(120, bass, rate=rate), *[peaking(f, g, width, rate) for f, g, width in zip(FREQUENCIES, gains, widths)], shelf(8000, treble, high=True, rate=rate), peaking(1000, mid, .7, rate)])
 
 class Equalizer:
     """Stateful two-channel IIR with smoothed controls and sample peak ceiling."""
     def __init__(self, rate=RATE):
         self.rate = rate
-        self.target = np.zeros(12, dtype=np.float64)
+        self.target = np.zeros(13, dtype=np.float64)
         self.current = self.target.copy()
         self.target_q = np.full(10, 1.4)
         self.current_q = self.target_q.copy()
-        self.zi = np.zeros((12, 2, 2), dtype=np.float64)
+        self.zi = np.zeros((13, 2, 2), dtype=np.float64)
         self.volume = 0.0
         self.target_volume = 0.0
         self.preamp = 10 ** (-3 / 20)
@@ -71,16 +71,16 @@ class Equalizer:
         self.limited = False
         self._grid = 2 * np.pi * np.geomspace(10, self.rate * .499, 512) / self.rate
 
-    def configure(self, gains, enabled=True, bass=0, treble=0, q_values=None):
+    def configure(self, gains, enabled=True, bass=0, treble=0, q_values=None, mid=0):
         if len(gains) != 10 or not all(math.isfinite(float(v)) for v in gains):
             raise ValueError("Equalizeren krever ti gyldige båndverdier")
-        if not math.isfinite(float(bass)) or not math.isfinite(float(treble)):
-            raise ValueError("Ugyldig bass eller diskant")
+        if not all(math.isfinite(float(v)) for v in (bass, mid, treble)):
+            raise ValueError("Ugyldig tonekontroll")
         if q_values is not None:
             if len(q_values) != 10 or not all(math.isfinite(float(v)) for v in q_values):
                 raise ValueError("Ti gyldige Q-verdier kreves")
             self.target_q = np.clip(q_values, .5, 3).astype(np.float64)
-        self.target = np.array([np.clip(bass, -10, 10), *np.clip(gains if enabled else [0]*10, -6, 6), np.clip(treble, -10, 10)], dtype=np.float64)
+        self.target = np.array([np.clip(bass, -10, 10), *np.clip(gains if enabled else [0]*10, -6, 6), np.clip(treble, -10, 10), np.clip(mid, -10, 10)], dtype=np.float64)
 
     def set_volume(self, percent):
         self.target_volume = float(np.clip(percent, 0, 100)) / 100
@@ -105,7 +105,7 @@ class Equalizer:
             smoothing = 1 - math.exp(-n / (0.05 * self.rate))
             self.current += (self.target - self.current) * smoothing
             self.current_q += (self.target_q - self.current_q) * smoothing
-            sos = coefficients(self.current[1:11], self.current[0], self.current[11], q=self.current_q, rate=self.rate)
+            sos = coefficients(self.current[1:11], self.current[0], self.current[11], q=self.current_q, rate=self.rate, mid=self.current[12])
             # Dense logarithmic grid catches narrow low-frequency boosts.
             _, response = sosfreqz(sos, worN=self._grid)
             peak = max(1.0, float(np.max(np.abs(response))))

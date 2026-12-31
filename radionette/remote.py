@@ -38,7 +38,7 @@ class RemoteBridge(QObject):
             radio.activity()
             radio.setValue("volume", value)
         elif action == "station":
-            if type(value) is not int or not 0 <= value < len(RADIO_STATIONS):
+            if type(value) is not int or not 0 <= value < len(radio.state["radio_favorites"]):
                 raise ValueError("invalid station")
             # Use existing station selection, independent of the visible screen.
             radio.activity()
@@ -60,7 +60,7 @@ class RemoteBridge(QObject):
             "audioStatus": state["audioStatus"] if state["audioActive"] else "Ingen aktiv lydkilde",
             "radioActive": state["radioActive"],
             "station": state["radio_station"],
-            "stations": [s["name"] for s in RADIO_STATIONS],
+            "stations": [s["name"] for s in state["radioStations"]],
             "title": state["trackInfo"][0] if state["audioActive"] else "",
         }
 

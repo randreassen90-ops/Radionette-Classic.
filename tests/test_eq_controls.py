@@ -94,9 +94,9 @@ class EqControlTests(unittest.TestCase):
             db=Settings(Path(td)/"old.sqlite3")
             db.db.execute("INSERT INTO settings VALUES (?, ?)",("enabled_modes","[0, 2, 8]"))
             db.db.execute("INSERT INTO settings VALUES (?, ?)",("volume","71"));db.db.commit()
-            state=db.load();self.assertEqual(state["enabled_modes"],[0,2,8,9]);self.assertEqual(state["volume"],71)
+            state=db.load();self.assertEqual(state["enabled_modes"],[0,2,10,9,8]);self.assertEqual(state["volume"],71)
             state["enabled_modes"].remove(9);db.save(state)
-            self.assertEqual(db.load()["enabled_modes"],[0,2,8])
+            self.assertEqual(db.load()["enabled_modes"],[0,2,10,8])
             db.close()
 
     def test_volume_overlay_closes_when_changing_screen(self):
@@ -105,7 +105,7 @@ class EqControlTests(unittest.TestCase):
         self.assertTrue(radio.overlay.startswith("VOLUME|"))
         radio.setValue("mode", 9)
         self.assertTrue(radio.overlay.startswith("VOLUME|"))
-        radio.encoderEvent(4, "rotate", 1)
+        radio.encoderEvent(5, "rotate", 1)
         self.assertNotEqual(radio.state["mode"], 9)
         self.assertEqual(radio.overlay, "")
         radio.encoderEvent(1, "rotate", 1)

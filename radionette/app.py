@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 from PySide6.QtCore import QObject, Property, QTimer, Signal, Slot, QUrl, Qt
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QGuiApplication, QDesktopServices
 from PySide6.QtQml import QQmlApplicationEngine, QJSValue
 from PySide6.QtQuick import QQuickWindow
 from PySide6.QtMultimedia import QMediaDevices
@@ -17,6 +17,9 @@ from .model import MODES, MODE_IDS, TRACKS, Settings, clamp, demo_spectrum, oslo
 from .encoders import EncoderRouter, DEFAULT_BINDINGS
 from .equalizer import FREQUENCIES, PROFILE_NAMES, PRESETS
 from .smarthome import SimulatedHome
+from .radio_catalog import RadioCatalog
+from .soloist import Soloist
+from .met_weather import MetWeather
 from .wifi import WifiManager
 from .home_assistant import HomeAssistant, validate_base_url
 
@@ -33,6 +36,11 @@ class Radio(QObject):
         self.store, self.state = store, store.load()
         self.home = SimulatedHome()
         self._wifi = WifiManager(self)
+        self._radio_catalog = RadioCatalog(self)
+        self._soloist = Soloist(self)
+        self._soloist.changed.connect(self.changed)
+        self._met = MetWeather(self)
+        self._met.changed.connect(self.changed)
         self._ha = HomeAssistant(self)
         self._ha.setPreferredCamera(self.state.get("ha_last_camera", ""))
         self._ha.cameraSelected.connect(self._remember_camera)
@@ -49,6 +57,7 @@ class Radio(QObject):
         self._audio_max_percent = 20
         self._audio_outputs = []
         self._audio_setup_status = "Velg lydutgang og minst én lokal lydfil."
+        self._radio_error = ""
         self._audio_monitor = QMediaDevices(self)
         self._audio_monitor.audioOutputsChanged.connect(self.refreshAudioOutputs)
         self.refreshAudioOutputs()
@@ -64,6 +73,12 @@ class Radio(QObject):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
         self.timer.start(50)
+        if self.state["mode"] == 7:
+            QTimer.singleShot(0, self._refresh_met)
+
+    def _refresh_met(self):
+        if self.state.get("location", "").strip().casefold() == "silsand":
+            self._met.refresh()
 
     @Slot(bool, str)
     def _remember_vault(self, enabled, base):
@@ -79,6 +94,52 @@ class Radio(QObject):
         self.changed.emit()
 
     @Property(QObject, constant=True)
+    def soloist(self):
+        return self._soloist
+
+    @Property(QObject, constant=True)
+    def radioCatalog(self):
+        return self._radio_catalog
+
+    @Slot(str)
+    def addRadioFavorite(self, ident):
+        station = next((item for item in self._radio_catalog.results if item["id"] == ident), None)
+        favorites = self.state["radio_favorites"]
+        if not station or len(favorites) >= 100 or any(item["id"] == ident for item in favorites):
+            return
+        favorites.append(dict(station))
+        if self.audio and self.audio.is_radio:
+            self.audio.stations = list(favorites)
+        self.store.save(self.state)
+        self.changed.emit()
+
+    @Slot(int)
+    def removeRadioFavorite(self, index):
+        favorites = self.state["radio_favorites"]
+        if len(favorites) <= 1 or not 0 <= index < len(favorites):
+            return
+        selected = self.state["radio_station"]
+        del favorites[index]
+        if self.audio and self.audio.is_radio:
+            if index == selected:
+                self.closeAudio()
+            else:
+                self.audio.stations = list(favorites)
+        self.state["radio_station"] = min(selected - (1 if index < selected else 0), len(favorites)-1)
+        if self.audio and self.audio.is_radio:
+            self.audio.index = self.state["radio_station"]
+        self.store.save(self.state)
+        self.changed.emit()
+
+    @Slot()
+    def playRadio(self):
+        self.activity()
+        if not self.audio or not self.audio.is_radio or not self.audio.available:
+            if not self.prepare_radio():
+                return
+        self.audio.toggle()
+
+    @Property(QObject, constant=True)
     def wifi(self):
         return self._wifi
 
@@ -89,6 +150,14 @@ class Radio(QObject):
     @Property("QVariantList", constant=True)
     def availableModes(self):
         return [{"id": i, "name": MODES[i]} for i in MODE_IDS]
+
+    @Slot(str)
+    def setWeatherEntity(self, entity):
+        if entity and not any(item["id"] == entity for item in self.ha.lighting.weather):
+            return
+        self.state["ha_weather_entity"] = entity
+        self.store.save(self.state)
+        self.changed.emit()
 
     @Slot(str, str)
     def setEnergyEntity(self, role, entity):
@@ -178,13 +247,15 @@ class Radio(QObject):
 
     def prepare_radio(self):
         from .audio import LocalAudio
+        self._radio_error = ""
         device = self._audio_device or (self._audio_outputs[0]["id"] if self._audio_outputs else "")
         try:
-            candidate = LocalAudio([], device, self._audio_max_percent, self, stations=RADIO_STATIONS)
+            candidate = LocalAudio([], device, self._audio_max_percent, self, stations=self.state["radio_favorites"])
             candidate.index = self.state["radio_station"]
             candidate.player.setSource(candidate._source())
         except (ValueError, OSError) as exc:
             self._audio_setup_status = str(exc)
+            self._radio_error = str(exc)
             self.flash("NETTRADIO", "LYDUTGANG MANGLER")
             self.changed.emit()
             return False
@@ -213,12 +284,13 @@ class Radio(QObject):
 
     @Slot(int)
     def setRadioStation(self, index):
-        if 0 <= index < len(RADIO_STATIONS):
+        if 0 <= index < len(self.state["radio_favorites"]):
             self.activity()
-            self.select_radio_station(index - self.state["radio_station"])
+            if index != self.state["radio_station"]:
+                self.select_radio_station(index - self.state["radio_station"])
 
     def select_radio_station(self, direction):
-        station = (self.state["radio_station"] + int(direction)) % len(RADIO_STATIONS)
+        station = (self.state["radio_station"] + int(direction)) % len(self.state["radio_favorites"])
         self.state["radio_station"] = station
         if self.audio and self.audio.is_radio and self.audio.available:
             self.audio.navigate(direction)
@@ -246,12 +318,24 @@ class Radio(QObject):
     def stateMap(self):
         result = dict(self.state)
         result["modeName"] = MODES[result["mode"]]
-        result["radioStations"] = list(RADIO_STATIONS)
+        result["radioStations"] = list(self.state["radio_favorites"])
         result["radioActive"] = bool(self.audio and self.audio.is_radio)
-        result["radioStatus"] = self.audio.status if result["radioActive"] else "TRYKK SPILL FOR NETTRADIO"
+        result["radioStatus"] = self.audio.status if result["radioActive"] else self._radio_error
+        weather = self._ha.lighting.weather if self._ha.lighting.online else []
+        selected = self.state.get("ha_weather_entity", "")
+        result["weatherData"] = next((dict(item) for item in weather if item["id"] == selected), {})
+        if not selected and len(weather) == 1:
+            result["weatherData"] = dict(weather[0])
+        result["weatherConnected"] = bool(self._ha.configured)
+        result["weatherSource"] = "HOME ASSISTANT" if result["weatherData"] else "VELG VÆRKILDE I HOME ASSISTANT"
+        if not result["weatherData"].get("available") and self.state.get("location", "").strip().casefold() == "silsand":
+            result["weatherData"] = dict(self._met.data)
+            result["weatherSource"] = self._met.status
         result["home"] = self.home.snapshot()
         result["encoder_bindings"] = self.encoders.bindings
         result["trackInfo"] = list(TRACKS[result["track"] % len(TRACKS)])
+        result["coverUrl"] = ""
+        result["displayRealMedia"] = bool(self.audio)
         result.update(audioActive=bool(self.audio), audioAvailable=bool(self.audio and self.audio.available), audioProgress=0.0, audioDuration="3:24", audioStatus="Simulert avspilling", audioLimit=0)
         result["eqFrequencies"] = list(FREQUENCIES)
         result["eqEditQ"] = self.eq_edit_q
@@ -259,7 +343,8 @@ class Radio(QObject):
         result["signalLive"] = bool(self.audio and self.audio.playing and self.audio.available and self.audio._received_any)
         result["vuLevels"] = [0.0, 0.0]
         if self.audio:
-            result["trackInfo"] = [self.audio.title[:32], "NETTRADIO" if self.audio.is_radio else "LOKAL FIL", self.audio.device_name[:45]]
+            result["trackInfo"] = [self.audio.title[:80], self.audio.artist or ("NETTRADIO" if self.audio.is_radio else "LOKAL FIL"), self.audio.album or self.audio.device_name[:45]]
+            result["coverUrl"] = self.audio.cover
             result["playing"] = self.audio.playing
             result["audioProgress"] = self.audio.progress
             result["audioDuration"] = self.audio.duration_text
@@ -267,7 +352,19 @@ class Radio(QObject):
             result["audioLimit"] = self.audio.max_percent
             result["vuLevels"] = [float(clamp((20*math.log10(float(v)+1e-7)+50)/50, 0, 1)) for v in self.audio.eq.rms]
         result["clock"], result["date"] = oslo_clock()
+        if self._spotify_selected():
+            result["trackInfo"] = [self._soloist.track or "Spotify", self._soloist.artist or "SPOTIFY SOLOIST", self._soloist.album or "Spotify Connect"]
+            result["playing"] = self._soloist.playing
+            result["audioProgress"] = self._soloist.progress
+            result["audioDuration"] = self._soloist.duration_text
+            result["audioStatus"] = self._soloist.status
+            result["displayRealMedia"] = True
+            result["coverUrl"] = self._soloist.cover
+            result["radioActive"] = False
         return result
+
+    def _spotify_selected(self):
+        return bool(self._soloist.connected and self._soloist.active and (not self.audio or not self.audio.playing))
 
     @Property("QVariantList", notify=frameChanged)
     def spectrum(self):
@@ -288,6 +385,8 @@ class Radio(QObject):
     @Slot()
     def tick(self):
         self.elapsed = time.monotonic() - self.started
+        if self.state["mode"] == 7 and time.time() >= self._met._next:
+            self._refresh_met()
         timeout = self.state["standby_seconds"]
         if timeout and not self.idle_applied and time.monotonic() - self.last_activity >= timeout:
             self.idle_applied = True
@@ -326,7 +425,7 @@ class Radio(QObject):
     def setValue(self, key, value):
         if isinstance(value, QJSValue):
             value = value.toVariant()
-        limits = {"mode": (0, len(MODES)-1), "brightness": (5, 100), "standby_seconds": (0, 3600), "default_mode": (0, len(MODES)-1), "weather_temp": (-50., 50.), "weather_wind": (0., 80.), "volume": (0, 100), "bass": (-10, 10), "treble": (-10, 10), "light": (0, 100), "temperature": (10, 90), "track": (0, 2)}
+        limits = {"mode": (0, len(MODES)-1), "brightness": (5, 100), "standby_seconds": (0, 3600), "default_mode": (0, len(MODES)-1), "weather_temp": (-50., 50.), "weather_wind": (0., 80.), "volume": (0, 100), "bass": (-10, 10), "mid": (-10, 10), "treble": (-10, 10), "light": (0, 100), "temperature": (10, 90), "track": (0, 2)}
         if key in limits:
             value = clamp(float(value), *limits[key])
             if key not in ("weather_temp", "weather_wind"):
@@ -338,8 +437,12 @@ class Radio(QObject):
         elif key in ("eq_gains", "eq_qs"):
             value = eq_values(value, 0 if key == "eq_gains" else 1.4, -6 if key == "eq_gains" else .5, 6 if key == "eq_gains" else 3)
         elif key == "enabled_modes":
-            value = sorted(set(int(v) for v in value if isinstance(v, (int, float)) and int(v) in MODE_IDS))
+            selected = {int(v) for v in value if isinstance(v, (int, float)) and int(v) in MODE_IDS}
+            value = [mode for mode in self.state["mode_order"] if mode in selected]
             if not value:
+                return
+        elif key == "mode_order":
+            if not isinstance(value, list) or len(value) != len(MODE_IDS) or any(type(v) is not int for v in value) or set(value) != set(MODE_IDS):
                 return
         elif key == "home_pages":
             allowed = ("Lys", "Kamera", "Klima", "Energi", "Sensorer", "Scener")
@@ -380,12 +483,16 @@ class Radio(QObject):
         if key == "mode" and old_mode == 8 and value != 8:
             self.home.close()
             self._ha.stopPreview()
-        if key in ("bass", "treble") and value != self.state[key]:
+        if key in ("bass", "mid", "treble") and value != self.state[key]:
             self.state["eq_dirty"] = True
         self.state[key] = value
+        if key == "mode" and value == 7 or key == "location" and self.state["mode"] == 7:
+            self._refresh_met()
+        if key == "mode_order":
+            self.state["enabled_modes"] = [mode for mode in value if mode in self.state["enabled_modes"]]
         if key == "volume" and self.audio:
             self.audio.set_volume(value)
-        if key in ("eq_gains", "eq_qs", "eq_enabled", "bass", "treble"):
+        if key in ("eq_gains", "eq_qs", "eq_enabled", "bass", "mid", "treble"):
             self._sync_audio_eq()
         if key == "enabled_modes" and self.state["mode"] not in value:
             self._clear_overlay()
@@ -396,6 +503,51 @@ class Radio(QObject):
         self.store.save(self.state)
         self.changed.emit()
 
+    @Slot(result=bool)
+    def openLocalHomeAssistant(self):
+        """Open only this device's Home Assistant setup page in the system browser."""
+        return QDesktopServices.openUrl(QUrl("http://127.0.0.1:8123/"))
+
+    @Slot()
+    def resetHomeSetup(self):
+        # The vault reports deletion success or failure asynchronously.
+        self.home.close()
+        self._ha.forgetCredentials()
+        self._ha.setPreferredCamera("")
+        self.state["ha_url"] = "http://127.0.0.1:8123"
+        self.state["ha_last_camera"] = ""
+        self.state["ha_energy_entities"] = {}
+        self.state["ha_weather_entity"] = ""
+        self.store.save(self.state)
+        self.changed.emit()
+
+    @Slot(int, int)
+    def moveMode(self, mode, direction):
+        order = list(self.state["mode_order"])
+        if mode not in order or direction not in (-1, 1):
+            return
+        index = order.index(mode)
+        other = index + direction
+        if 0 <= other < len(order):
+            order[index], order[other] = order[other], order[index]
+            self.setValue("mode_order", order)
+
+    @Slot(int)
+    def toggleMode(self, mode):
+        # Keep the page containing this control reachable.
+        if mode not in MODE_IDS or mode == 8:
+            return
+        enabled = list(self.state["enabled_modes"])
+        if mode in enabled:
+            enabled.remove(mode)
+        else:
+            enabled.append(mode)
+        self.setValue("enabled_modes", enabled)
+
+    @Slot()
+    def resetModeOrder(self):
+        self.setValue("mode_order", list(MODE_IDS))
+
     @Slot(int, str, int)
     def encoderEvent(self, number, kind, delta):
         self.activity()
@@ -404,7 +556,7 @@ class Radio(QObject):
                 action = self.encoders.bindings.get(str(number), {}).get("rotate")
                 if action == "bass":
                     self.eq_action("band", delta); return
-                if action == "treble":
+                if action == "mid" or (action == "treble" and not any(b.get("rotate") == "mid" for b in self.encoders.bindings.values())):
                     self.eq_action("adjust", delta); return
             self.encoders.rotate(number, delta)
         elif kind in ("short", "long"):
@@ -415,15 +567,15 @@ class Radio(QObject):
             action = self.encoders.bindings.get(str(number), {}).get("rotate")
             if action == "bass":
                 self.eq_action("profile" if kind == "short" else "save", 1); return
-            if action == "treble":
+            if action == "mid" or (action == "treble" and not any(b.get("rotate") == "mid" for b in self.encoders.bindings.values())):
                 self.eq_action("edit" if kind == "short" else "flat", 1); return
-            if action == "media" and kind == "long":
+            if action in ("display", "media") and kind == "long":
                 self.eq_action("toggle", 1); return
         self.encoders.press(number, kind)
 
     def _sync_audio_eq(self):
         if self.audio:
-            self.audio.configure_equalizer(self.state["eq_gains"], self.state["eq_enabled"], self.state["bass"], self.state["treble"], self.state["eq_qs"])
+            self.audio.configure_equalizer(self.state["eq_gains"], self.state["eq_enabled"], self.state["bass"], self.state["treble"], self.state["eq_qs"], self.state["mid"])
 
     def eq_action(self, action, delta=1):
         state = self.state
@@ -439,7 +591,7 @@ class Radio(QObject):
         elif action == "edit":
             self.eq_edit_q = not self.eq_edit_q
         elif action == "flat":
-            state["eq_gains"] = [0.0]*10; state["eq_qs"] = [1.4]*10; state["bass"] = 0; state["treble"] = 0; state["eq_profile"] = "Flat"; state["eq_dirty"] = False
+            state["eq_gains"] = [0.0]*10; state["eq_qs"] = [1.4]*10; state["bass"] = 0; state["mid"] = 0; state["treble"] = 0; state["eq_profile"] = "Flat"; state["eq_dirty"] = False
         elif action == "profile":
             i = PROFILE_NAMES.index(state["eq_profile"])
             name = PROFILE_NAMES[(i + int(delta)) % len(PROFILE_NAMES)]
@@ -447,12 +599,13 @@ class Radio(QObject):
             state["eq_gains"] = list(PRESETS[name]) if name in PRESETS else list(selected.get("gains", [0.0]*10))
             state["eq_qs"] = [1.4]*10 if name in PRESETS else list(selected.get("qs", [1.4]*10))
             state["bass"] = 0 if name in PRESETS else selected.get("bass", 0)
+            state["mid"] = 0 if name in PRESETS else selected.get("mid", 0)
             state["treble"] = 0 if name in PRESETS else selected.get("treble", 0)
             state["eq_profile"] = name; state["eq_dirty"] = False
         elif action == "save":
             name = state["eq_profile"] if state["eq_profile"].startswith("Egen ") else "Egen 1"
             profiles = dict(state["eq_user_profiles"])
-            profiles[name] = {"gains": state["eq_gains"].copy(), "qs": state["eq_qs"].copy(), "bass": state["bass"], "treble": state["treble"]}
+            profiles[name] = {"gains": state["eq_gains"].copy(), "qs": state["eq_qs"].copy(), "bass": state["bass"], "mid": state["mid"], "treble": state["treble"]}
             state["eq_user_profiles"] = profiles; state["eq_profile"] = name; state["eq_dirty"] = False
         else:
             return
@@ -466,9 +619,14 @@ class Radio(QObject):
         self.encoders.button_edge(number, down, timestamp)
 
     def encoder_action(self, action, delta):
-        if action in ("volume", "bass", "treble"):
+        if action == "volume" and self._spotify_selected():
+            if self._soloist.connected:
+                self._soloist.setVolume(int(clamp(self._soloist.volume + delta * 2, 0, 100)))
+                self.flash("Spotify volum", str(int(clamp(self._soloist.volume + delta * 2, 0, 100))) + "%")
+            return
+        if action in ("volume", "bass", "mid", "treble"):
             self.setValue(action, self.state[action] + delta * (2 if action == "volume" else 1))
-            self.flash(action, str(self.state[action]) + ("%" if action == "volume" else " dB"))
+            self.flash("Mellomtone" if action == "mid" else action, str(self.state[action]) + ("%" if action == "volume" else " dB"))
         elif action == "display":
             direction = 1 if delta > 0 else -1
             for _ in range(abs(delta)):
@@ -476,14 +634,19 @@ class Radio(QObject):
         elif action == "media":
             self.command("n" if delta > 0 else "p")
         elif action == "play_pause":
-            self.command("space")
-        elif action in ("reset_bass", "reset_treble"):
+            if self._spotify_selected():
+                self._soloist.toggle()
+            else:
+                self.command("space")
+        elif action in ("reset_bass", "reset_mid", "reset_treble"):
             self.setValue(action.split("_")[1], 0)
+        elif action == "amplifier":
+            self.flash("Forsterker", "Ikke tilkoblet")
 
     def navigate(self, direction):
         modes = self.state["enabled_modes"]
         index = modes.index(self.state["mode"]) if self.state["mode"] in modes else 0
-        target = modes[(index + direction) % len(modes)]
+        target = modes[int(clamp(index + direction, 0, len(modes) - 1))]
         if target != self.state["mode"]:
             self.setValue("mode", target)
             self.modeNavigated.emit(direction)
@@ -509,6 +672,16 @@ class Radio(QObject):
             eq_keys = {"q": ("band", -1), "a": ("band", 1), "w": ("adjust", 1), "s": ("adjust", -1), "n": ("profile", 1), "p": ("profile", -1), "eq_toggle": ("toggle", 1), "eq_flat": ("flat", 1), "eq_edit": ("edit", 1), "eq_save": ("save", 1)}
             if key in eq_keys:
                 self.eq_action(*eq_keys[key]); return
+        if self._spotify_selected() and s["mode"] != 10:
+            if key in ("left", "right"):
+                if self._soloist.connected: self._soloist.setVolume(int(clamp(self._soloist.volume + (2 if key == "right" else -2), 0, 100)))
+                return
+            if key == "space":
+                if self._soloist.connected: self._soloist.toggle()
+                return
+            if key in ("n", "p"):
+                if self._soloist.connected: self._soloist.command("skip_next" if key == "n" else "skip_prev")
+                return
         if key in ("left", "right"):
             self.setValue("volume", s["volume"] + (2 if key == "right" else -2))
             self.flash("Volume", f'{s["volume"]}%')
@@ -519,13 +692,15 @@ class Radio(QObject):
         elif key in ("up", "down"):
             self.navigate(1 if key == "down" else -1)
         elif key == "space":
-            if self.audio:
+            if s["mode"] == 10:
+                self.playRadio()
+            elif self.audio:
                 self.audio.toggle()
             else:
                 self.setValue("playing", not s["playing"])
                 self.flash("Playback", "Playing" if s["playing"] else "Paused")
         elif key in ("n", "p"):
-            if self.audio and self.audio.is_radio:
+            if s["mode"] == 10 or (self.audio and self.audio.is_radio):
                 self.select_radio_station(1 if key == "n" else -1)
                 return
             if self.audio:
@@ -535,7 +710,7 @@ class Radio(QObject):
             self.setValue("mode", 2)
         elif key == "b":
             self.setValue("connected", not s["connected"])
-            self.flash("Bluetooth", "On" if s["connected"] else "Off")
+            self.flash("Bluetooth simulert", "On" if s["connected"] else "Off")
 
 class GpioBridge(QObject):
     rotated = Signal(int, str, int)
@@ -566,7 +741,7 @@ def main():
     parser.add_argument("--remote-port", type=int, default=8765)
     args = parser.parse_args()
     app = QGuiApplication(sys.argv[:1])
-    app.setApplicationName("Radionette Classic Edition")
+    app.setApplicationName("Radionette Symfoni Super DX")
     if args.list_audio_devices:
         from .audio import list_outputs
         for device_id, description in list_outputs():

@@ -35,7 +35,7 @@ class InternetRadioTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_removed_screen_is_skipped_and_old_settings_are_migrated(self):
-        self.radio.setValue("mode", 2)
+        self.radio.setValue("mode", 1)
         self.radio.navigate(1)
         self.assertEqual(self.radio.state["mode"], 4)
         self.radio.setValue("mode", 3)

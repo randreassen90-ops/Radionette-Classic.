@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from PySide6.QtCore import QObject, Qt, QUrl, QPointF
 from PySide6.QtGui import QGuiApplication
@@ -51,9 +52,16 @@ class UiTests(unittest.TestCase):
     def test_01a_encoder_navigation_and_saved_settings(self):
         self.radio.setValue("enabled_modes", [0, 7, 8])
         self.radio.setValue("mode", 0)
-        self.radio.encoderEvent(4, "rotate", -1)
+        self.radio.encoderEvent(5, "rotate", -1)
+        self.assertEqual(self.radio.state["mode"], 0)
+        self.radio.encoderEvent(5, "rotate", 1)
+        self.assertEqual(self.radio.state["mode"], 7)
+        self.radio.encoderEvent(5, "rotate", 1)
         self.assertEqual(self.radio.state["mode"], 8)
-        self.radio.encoderEvent(4, "rotate", 1)
+        self.radio.encoderEvent(5, "rotate", 1)
+        self.assertEqual(self.radio.state["mode"], 8)
+        self.radio.encoderEvent(5, "rotate", -1)
+        self.radio.encoderEvent(5, "rotate", -1)
         self.assertEqual(self.radio.state["mode"], 0)
         old = self.radio.state["volume"]
         self.radio.encoderEvent(1, "rotate", 1)
@@ -75,6 +83,30 @@ class UiTests(unittest.TestCase):
         self.radio._overlay = ""
         self.radio.overlayChanged.emit()
         QTest.qWait(400)
+
+    def test_screen_sequence_has_clear_ends_and_preserves_enabled_selection(self):
+        self.radio.setValue("enabled_modes", list(reversed(MODE_IDS)))
+        self.assertEqual(self.radio.state["enabled_modes"], list(MODE_IDS))
+        self.radio.setValue("mode", MODE_IDS[0])
+        self.radio.navigate(-1)
+        self.assertEqual(self.radio.state["mode"], 0)
+        visited = [self.radio.state["mode"]]
+        for _ in range(len(MODE_IDS) - 1):
+            self.radio.navigate(1)
+            visited.append(self.radio.state["mode"])
+        self.assertEqual(visited, [0, 2, 10, 1, 4, 9, 7, 8, 6])
+        self.radio.navigate(1)
+        self.assertEqual(self.radio.state["mode"], 6)
+        self.radio.navigate(-1)
+        self.assertEqual(self.radio.state["mode"], 8)
+        self.radio.setValue("enabled_modes", [6, 0, 8])
+        self.radio.setValue("mode", 0)
+        self.radio.navigate(1)
+        self.assertEqual(self.radio.state["mode"], 8)
+        self.radio.navigate(1)
+        self.assertEqual(self.radio.state["mode"], 6)
+        self.radio.setValue("enabled_modes", list(MODE_IDS))
+        self.radio.setValue("mode", 0)
 
     def test_01b_smart_home_touch_and_camera_cleanup(self):
         self.radio.setValue("mode", 0)
@@ -106,13 +138,95 @@ class UiTests(unittest.TestCase):
         self.radio.setValue("mode", 0)
         self.assertFalse(self.radio.home.snapshot()["camera_active"])
 
+    def test_01c_smart_home_screen_settings_touch_and_persistence(self):
+        self.radio.resetModeOrder()
+        self.radio.setValue("enabled_modes", list(MODE_IDS))
+        self.radio.setValue("mode", 8)
+        QTest.qWait(200)
+        def find_visual(item, name):
+            if item.objectName() == name:
+                return item
+            for child in item.childItems():
+                result = find_visual(child, name)
+                if result is not None:
+                    return result
+            return None
+        def click(name):
+            item = find_visual(self.window.contentItem(), name)
+            self.assertIsNotNone(item, name)
+            point = item.mapToScene(QPointF(item.width()/2, item.height()/2)).toPoint()
+            QTest.mouseClick(self.window, Qt.LeftButton, pos=point)
+            QTest.qWait(100)
+        click("smart-tab-Skjermer")
+        self.assertEqual(self.window.property("smartPage"), "Skjermer")
+        click("screen-down-0")
+        self.assertEqual(self.radio.state["mode_order"][:2], [2, 0])
+        click("screen-toggle-0")
+        self.assertNotIn(0, self.radio.state["enabled_modes"])
+        restored = self.store.load()
+        self.assertEqual(restored["mode_order"][:2], [2, 0])
+        self.assertNotIn(0, restored["enabled_modes"])
+        self.radio.toggleMode(8)
+        self.assertIn(8, self.radio.state["enabled_modes"])
+        click("screen-toggle-0")
+        self.assertIn(0, self.radio.state["enabled_modes"])
+        click("screen-reset-order")
+        self.assertEqual(self.radio.state["mode_order"], list(MODE_IDS))
+        self.radio.setValue("mode", 0)
+
+    def test_01d_home_setup_and_handover(self):
+        self.radio.setValue("enabled_modes", list(MODE_IDS))
+        self.radio.setValue("mode", 8)
+        self.window.setProperty("smartPage", "Hjem")
+        QTest.qWait(100)
+        self.assertIsNotNone(self.window.findChild(QObject, "homeSetup"))
+        self.assertIsNotNone(self.window.findChild(QObject, "home-setup-token"))
+        def find_visual(item, name):
+            if item.objectName() == name:
+                return item
+            for child in item.childItems():
+                result = find_visual(child, name)
+                if result is not None:
+                    return result
+            return None
+        onboarding = find_visual(self.window.contentItem(), "home-onboarding")
+        self.assertIsNotNone(onboarding)
+        point = onboarding.mapToScene(QPointF(onboarding.width()/2, onboarding.height()/2)).toPoint()
+        QTest.mouseClick(self.window, Qt.LeftButton, pos=point)
+        QTest.qWait(100)
+        guide = self.window.findChild(QObject, "home-onboarding-guide")
+        self.assertTrue(guide.property("visible"))
+        with patch("radionette.app.QDesktopServices.openUrl", return_value=True) as open_url:
+            self.assertTrue(self.radio.openLocalHomeAssistant())
+            self.assertEqual(open_url.call_args.args[0].toString(), "http://127.0.0.1:8123/")
+        guide.reject()
+        QTest.qWait(100)
+        reset = find_visual(self.window.contentItem(), "home-reset")
+        self.assertIsNotNone(reset)
+        point = reset.mapToScene(QPointF(reset.width()/2, reset.height()/2)).toPoint()
+        QTest.mouseClick(self.window, Qt.LeftButton, pos=point)
+        QTest.qWait(100)
+        dialog = self.window.findChild(QObject, "home-reset-confirm")
+        self.assertIsNotNone(dialog)
+        self.assertTrue(dialog.property("visible"))
+        dialog.reject()
+        self.radio.setValue("ha_url", "https://example.org:8123")
+        self.radio.state["ha_last_camera"] = "camera.test"
+        self.radio.state["ha_energy_entities"] = {"home_power": "sensor.old_house"}
+        self.radio.resetHomeSetup()
+        saved = self.store.load()
+        self.assertEqual(saved["ha_url"], "http://127.0.0.1:8123")
+        self.assertEqual(saved["ha_last_camera"], "")
+        self.assertEqual(saved["ha_energy_entities"], {})
+        self.radio.setValue("mode", 0)
+
     def test_02_controls_and_developer_mode(self):
         self.window.requestActivate()
         QTest.qWait(150)
         mode=self.radio.state["mode"]
         QTest.keyClick(self.window,Qt.Key_Down)
         QTest.qWait(100)
-        self.assertEqual(self.radio.state["mode"], MODE_IDS[(MODE_IDS.index(mode)+1)%len(MODE_IDS)])
+        self.assertEqual(self.radio.state["mode"], MODE_IDS[min(MODE_IDS.index(mode)+1,len(MODE_IDS)-1)])
         QTest.keyClick(self.window,Qt.Key_F12)
         QTest.qWait(100)
         self.assertTrue(self.window.property("panelVisible"))
@@ -134,7 +248,7 @@ class UiTests(unittest.TestCase):
         self.assertEqual(self.radio.state["enabled_modes"], list(MODE_IDS))
         self.radio.setValue("mode", 4)
         self.radio.navigate(1)
-        self.assertEqual(self.radio.state["mode"], 6)
+        self.assertEqual(self.radio.state["mode"], 9)
         self.radio.navigate(-1)
         self.assertEqual(self.radio.state["mode"], 4)
         self.radio.setValue("mode", 5)

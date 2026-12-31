@@ -1,4 +1,6 @@
-# Radionette Classic Edition
+# Radionette Symfoni Super DX
+
+Modellbetegnelsen er foreløpig og må bekreftes mot merkingen på radioen.
 
 A Windows development prototype for Robert Andreassen's restored Radionette. The primary application is Python/PySide6/Qt Quick. It runs offline after its dependencies are installed and does not require radio hardware.
 
@@ -8,7 +10,7 @@ En detaljert guide fra Windows til Pi finnes i [PC til Raspberry Pi](docs/PC_TIL
 
 ## Norsk installasjons- og tilkoblingsmanual
 
-[Åpne PDF-manualen](output/pdf/Radionette_installasjon_og_tilkobling_v19.pdf) for Windows, Raspberry Pi 5, tilkoblingsforslag for Bourns PEC11R-4215F-S0024 og WONDOM JAB6, Home Assistant, Hue, Reolink, Zaptec og testing. Radioen er planlagt uten batteri. Manualen inneholder skjematiske illustrasjoner og en konseptillustrasjon basert på det opplastede Radionette-kabinettet. Maskinvareforslaget er ikke verifisert på fysisk utstyr. Manualen kan oppdateres med `docs/build_manual.py` på Windows med ReportLab og Pillow installert separat; de skjematiske bildene genereres av `docs/build_wiring_images.py`.
+[Åpne PDF-manualen](output/pdf/Radionette_installasjon_og_tilkobling_v24.pdf) for Windows, Raspberry Pi 5, tilkoblingsforslag for Waveshare 9533, Geekworm G469 og WONDOM JAB6, Home Assistant, Hue, Reolink, Zaptec og testing. Radioen er planlagt uten batteri. Manualen inneholder kildeangitte produktbilder, et delt referansebilde av radiokabinettet og skjematiske koblingsillustrasjoner. Maskinvareforslaget er ikke verifisert på fysisk utstyr. Manualen kan oppdateres med `docs/build_manual.py` på Windows med ReportLab og Pillow installert separat; de skjematiske bildene genereres av `docs/build_wiring_images.py`.
 
 [Første oppstart på Raspberry Pi](docs/PI_FORSTE_OPPSTART.md) beskriver installasjon og test av Home Assistant, lyd, EQ og Zaptec steg for steg. Brukerveiledningen finnes også i PDF-manualens kapittel 15–19.
 
@@ -18,9 +20,17 @@ En valgfri adapter spiller lokale lydfiler via en valgt Qt-lydutgang, med progra
 
 For å prøve selv: Dobbeltklikk `run-windows.bat`, trykk **F12**, velg lydutgang og **Velg lydfil(er)**, og trykk **Klargjør lyd**. Trykk **Spill** og øk volumet forsiktig. Lukk panelet med × og bla til Equalizer med pil opp/ned. Q/A velger bånd, W/S justerer, E slår EQ på/av og R nullstiller. Ingen avspilling starter automatisk.
 
-Lokale filer og nettradio går gjennom en ti-bånds digital equalizer og separate bass- og diskantfiltre. EQ-skjermen betjenes uten berøring og har profiler og tre brukerplasser. Etter oppdatering, installer nye avhengigheter med `python -m pip install -r requirements.txt` i prosjektets virtuelle miljø. Se [equalizerveiledningen](docs/EQUALIZER.md) for kontroller, signalvei, kilder og begrensninger. Pi-ytelse og lyd på faktisk JAB6 er ikke verifisert.
+Lokale filer og nettradio går gjennom en ti-bånds digital equalizer og separate bass-, mellomtone- og diskantfiltre. EQ-skjermen betjenes uten berøring og har profiler og tre brukerplasser. Etter oppdatering, installer nye avhengigheter med `python -m pip install -r requirements.txt` i prosjektets virtuelle miljø. Se [equalizerveiledningen](docs/EQUALIZER.md) for kontroller, signalvei, kilder og begrensninger. Pi-ytelse og lyd på faktisk JAB6 er ikke verifisert.
 
 På Equalizer-skjermen velger du profil med N/P på tastaturet eller et kort trykk på bassencoderens knapp. Musikkprofilene Pop, Rock, Jazz, Klassisk, Elektronisk, Hip-hop og Akustisk er justerbare utgangspunkt. Sørg for at EQ viser PÅ; valg av profil endrer ikke på/av-innstillingen.
+
+Nybegynnerveiledning: [Sett opp Home Assistant for første gang](docs/HOME_ASSISTANT_FORSTE_GANG.md).
+
+## Fjernhjelp, oppdatering og eierskifte
+
+Valgfri fjernhjelp er forberedt med Tailscale SSH. Et manuelt oppdateringsverktøy kontrollerer Git-kilde og krever en bestemt gjennomgått revisjon; det installerer ikke avhengigheter eller starter appen på nytt. Se [stegvis veiledning](docs/FJERNHJELP_OG_EIERSKIFTE.md). Dette er ikke testet på fysisk Raspberry Pi, og fjernhjelp er ikke automatisk aktivert.
+
+Under **Smarthjem → Hjem** kan du koble til et annet Home Assistant-hjem eller bekrefte fjerning av smarthjemoppsettet. Kontroll av nøkkellagerets resultat og separat sletting av Wi-Fi, VPN og andre persondata er nødvendig før overlevering.
 
 ## Zigbee: SMLight SLZB-06M
 
@@ -36,13 +46,13 @@ HLS-avspilling og innloggingsflyten er testet på Windows med lokale testtjenest
 
 ## Videreutvikling 0.3 – status
 
-Åpne programmet ved å dobbeltklikke `run-windows.bat`. De eksisterende radio- og oppstartsskjermene er beholdt. Pil opp/ned blar sirkulært gjennom tilgjengelige skjermbilder; neste visning glir inn horisontalt. Volum er tilgjengelig med venstre/høyre også i smarthjemmet.
+Åpne programmet ved å dobbeltklikke `run-windows.bat`. De eksisterende radio- og oppstartsskjermene er beholdt. Pil opp/ned blar gjennom skjermbildene og stopper ved første og siste. Standardrekkefølgen er Klokke, Spiller nå, Nettradio, Spotify, Spektrum, VU-meter, Equalizer, Vær, Smarthjem og Om radioen. I Smarthjem → Skjermer kan du velge hvilke som vises og endre rekkefølgen; valgene lagres automatisk. Smarthjem kan ikke slås av fra denne siden, slik at innstillingene forblir tilgjengelige. Volum er tilgjengelig med venstre/høyre også i smarthjemmet.
 
-Trykk **F12** for Windows-simulatoren. Rull ned til «Fem simulerte encodere» for å prøve rotasjon og korte/lange trykk og velge funksjoner. Utgangspunktet er encoder 1 volum, 2 bass, 3 diskant, 4 skjermvalg og 5 mediekontroll. Dette er endringsbare simuleringsvalg, ikke en fastlagt GPIO-fordeling. Endring av volum- eller skjermencoderen bytter plass med den tidligere funksjonen, slik at begge fortsatt er dedikerte. Panelet kan også aktivere/deaktivere skjermbilder og smarthjemsider, simulere nettverksfeil, endre vær og sensorer, og stille lysstyrke, nattmodus og automatisk retur til en standardskjerm. Null sekunder slår automatisk retur av.
+Trykk **F12** for Windows-simulatoren. Rull ned til «Fem simulerte encodere» for å prøve rotasjon og korte/lange trykk og velge funksjoner. Utgangspunktet er encoder 1 volum/spill-pause, 2 bass, 3 mellomtone, 4 diskant og 5 skjermvalg/forsterkerknapp. Forsterkerknappen viser foreløpig «Ikke tilkoblet»; fysisk JAB6-styring er ikke implementert. Dette er endringsbare valg. Endring av volum- eller skjermencoderen bytter plass med den tidligere funksjonen, slik at begge fortsatt er dedikerte. Panelet kan også aktivere/deaktivere skjermbilder og smarthjemsider, simulere nettverksfeil, endre vær og sensorer, og stille lysstyrke, nattmodus og automatisk retur til en standardskjerm. Null sekunder slår automatisk retur av.
 
-Smarthjemsiden betjenes med mus eller berøring. Uten Home Assistant vises simulerte lamper, kamera, klima, sensorer og scener; energisiden viser ingen faktiske verdier. Med Home Assistant tilkoblet brukes reelle tilgjengelige lys, scener, kameraer og sensorer på de respektive sidene. Sensorer er kun avlesning; værskjermen og øvrige smarthjemdata er simulerte; sted og enkelte verdier kan endres i F12-panelet. Klassiske skjermbilder har ingen berøringsnavigasjon; F12-panelet er et utviklerunntak.
+Smarthjemsiden betjenes med mus eller berøring. Uten Home Assistant vises simulerte lamper, kamera, klima, sensorer og scener; energisiden viser ingen faktiske verdier. Med Home Assistant tilkoblet brukes reelle tilgjengelige lys, scener, kameraer og sensorer på de respektive sidene. Sensorer er kun avlesning; vær kan hentes fra en valgt Home Assistant-værentitet. Uten Home Assistant er værdata simulert. Stedsnavn kan endres i Smarthjem → Hjem. Nettradio- og smarthjembildene støtter berøring.
 
-**Dette er ikke ferdig maskinvareintegrasjon.** Home Assistant-klienten støtter lys og scener, kameraoversikt, forsøksvis HLS-video og valgfri systembasert nøkkellagring. Energisiden kan vise eksplisitt valgte Home Assistant-sensorer for bolig og lader, kun for avlesning; ukjente verdier er ikke simulerte. Zaptec-laderen krever egen Home Assistant-integrasjon, og direkte Sense HAN-data er ikke bekreftet støttet. Ekte Hue, Reolink, Zaptec og kameravideo er ikke verifisert. Tapo, strømpriser, historikk, værkilde og termostatstyring er ikke integrert. Den øvrige smarthjemleverandøren er fortsatt en lokal simulator; øvrige lokale funksjoner er ikke avhengige av nettverket; nettradio krever internett. En valgfri GPIO-driver er lagt til, men ikke testet på Pi. Lysdiode, skjermens faktiske baklys, fysisk I²S/JAB6, Bluetooth, Spotify, AUX, lydutgang og kontrollert avslutning er ikke integrert eller testet. Ingen DSP-parametere styres. Lysstyrken i simulatoren er et grafisk overlegg. Raspberry Pi er ikke testet; `config/hardware.example.json` og `deploy/radionette.service.example` er dokumentasjonseksempler som ikke lastes eller installeres.
+**Dette er ikke ferdig maskinvareintegrasjon.** Home Assistant-klienten støtter lys og scener, kameraoversikt, forsøksvis HLS-video og valgfri systembasert nøkkellagring. Energisiden kan vise eksplisitt valgte Home Assistant-sensorer for bolig og lader, kun for avlesning; ukjente verdier er ikke simulerte. Zaptec-laderen krever egen Home Assistant-integrasjon, og direkte Sense HAN-data er ikke bekreftet støttet. Ekte Hue, Reolink, Zaptec og kameravideo er ikke verifisert. Tapo, strømpriser, historikk og termostatstyring er ikke integrert. Den øvrige smarthjemleverandøren er fortsatt en lokal simulator; øvrige lokale funksjoner er ikke avhengige av nettverket; nettradio krever internett. En valgfri GPIO-driver er lagt til, men ikke testet på Pi. Lysdiode, skjermens faktiske baklys, fysisk I²S/JAB6, Bluetooth-mottak, Spotify-lydruting, AUX og kontrollert avslutning er ikke integrert eller fysisk testet. Spotify Soloist kan styres lokalt når brukeren selv har installert og startet den; Soloist-lyd går foreløpig utenom appens EQ. Ingen DSP-parametere styres. Lysstyrken i simulatoren er et grafisk overlegg. Raspberry Pi er ikke testet; `config/hardware.example.json` og `deploy/radionette.service.example` er dokumentasjonseksempler som ikke lastes eller installeres.
 
 Nye valg lagres i den eksisterende SQLite-databasen uten å slette ukjente eller tidligere lagrede verdier. Gjenopprettingspunktet og gjennomgangen er beskrevet i `EXISTING_REVIEW.md`. Første versjon av signaturanimasjonen er fremdeles et bildeavsløringsfilter, ikke vektorstreker.
 
@@ -83,18 +93,18 @@ The capture script generates screenshots of all ten screens at 16:9 and 8:3 aspe
 
 ## Current scope and limitations
 
-The startup uses the supplied reference artwork, preserving its signature and proportions; the system screen reuses a transparent raster extraction of that signature. Its reveal is a left-to-right image mask, **not** a true stroke-by-stroke vector animation. A hand-traced vector and independently animated logo, scale and lettering are still needed. The other screens are original Qt renderings inspired by the reference, not exact reproductions. Typography depends on locally installed system fonts; licensed portable fonts have not yet been bundled. The clock is not as thin as the approved illustration. Album artwork is a placeholder. Screen changes do not yet crossfade.
+The startup uses the supplied reference artwork, preserving its signature and proportions; the system screen reuses a transparent raster extraction of that signature. Its reveal is a left-to-right image mask, **not** a true stroke-by-stroke vector animation. A hand-traced vector and independently animated logo, scale and lettering are still needed. The other screens are original Qt renderings inspired by the reference, not exact reproductions. Typography depends on locally installed system fonts; licensed portable fonts have not yet been bundled. The clock is not as thin as the approved illustration. Album artwork is shown only when embedded in source metadata; otherwise a placeholder remains. Screen changes do not yet crossfade.
 
-With local audio active, the spectrum and RMS-style VU displays analyze the processed signal before the output cap. Without the local audio adapter, the spectrum and VU are simulated. Bluetooth and sensor readings remain simulated. The opt-in local playback adapter uses an explicitly selected output; its EQ, bass and treble affect only this software stream. GPIO and audio have not been verified on Raspberry Pi or JAB6. Bluetooth, Spotify, and Raspberry Pi deployment remain future work.
+With local audio active, the spectrum and RMS-style VU displays analyze the processed signal before the output cap. Without the local audio adapter, the spectrum and VU are simulated. Bluetooth remains simulated; Home Assistant sensors can provide real readings when connected. The opt-in local playback adapter uses an explicitly selected output; its EQ, bass and treble affect only this software stream. GPIO and audio have not been verified on Raspberry Pi or JAB6. Bluetooth reception, Spotify audio routing through the EQ, and Raspberry Pi deployment remain future work.
 
 The legacy browser files remain for comparison; they are not the primary application.
 
 
-### Nettradio
+### Nettradio, Spotify og vær
 
-Åpne F12, velg NRK P1 Troms, NRK P2 eller NRK P3 under Nettradio og trykk Klargjør nettradio. Trykk Spill og øk volumet forsiktig. Mediehjulet eller N/P velger kanal når nettradio er aktiv; trykk mediahjulet eller mellomrom for spill/pause. P1 er Troms-distriktet; P2 og P3 er riksdekkende. Første gang uten valgt lydutgang brukes første tilgjengelige utgang, med volum 0 og maksimalt 20 % utgangsnivå. Volumet kan justeres som vanlig. Velg lokale filer og trykk Klargjør lyd i F12 for å gå tilbake til lokal avspilling.
+Bla til **Nettradio** for å søke i Radio Browser og lagre favoritter. Strømmer gjennom Radionettes lydmotor går gjennom programvarens EQ. **Smarthjem → Spotify** har Soloist-oppsett; **Spiller nå** viser tilgjengelige Spotify-metadata og omslag. Soloist bruker separat lydutgang og går ikke gjennom Radionettes EQ. Bluetooth er fortsatt simulert. **Vær** bruker en Home Assistant-værentitet eller METs direkte varsel for Silsand. Andre steder krever foreløpig Home Assistant; endring av stedsnavn endrer ikke koordinatene.
 
-Nettradio krever internett, fungerende NRK-strøm og en Qt-backend som leverer dekodet lyd til behandlingsmotoren. Strømmen behandles av samme programvare-equalizer og volumkontroll som lokale filer; spektrum og VU viser behandlet signal når lyd mottas. Ved feil vises status i F12 og avspillingsvisningen. Offline fungerer øvrige lokale funksjoner fortsatt. NRK kan endre strømadressene. Kanalbytte kan medføre buffering og kort avbrudd.
+Se [lydkilder og vær](docs/LYDKILDER_OG_VAER.md) for betjening, installasjon og begrensninger. Ingen faktisk Pi, Spotify Soloist, Bluetooth-mottak, ekstern katalog eller Home Assistant-værkilde er verifisert på prosjektets utstyr.
 
 ### Android-fjernkontroll
 

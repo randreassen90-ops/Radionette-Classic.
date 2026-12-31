@@ -2,9 +2,33 @@
 from pathlib import Path
 import time
 import numpy as np
-from PySide6.QtCore import QObject, Signal, QUrl, QTimer
-from PySide6.QtMultimedia import QAudioBufferOutput, QAudioFormat, QAudioOutput, QAudioSink, QMediaDevices, QMediaPlayer
+from PySide6.QtCore import QObject, Signal, QUrl, QTimer, QByteArray, QBuffer, QIODevice, Qt
+from PySide6.QtMultimedia import QAudioBufferOutput, QAudioFormat, QAudioOutput, QAudioSink, QMediaDevices, QMediaPlayer, QMediaMetaData
+from PySide6.QtGui import QImage, QPixmap
 from .equalizer import Equalizer, RATE
+
+def metadata_fields(metadata):
+    """Use metadata supplied by the current source; do not look up artwork online."""
+    def text(key):
+        value = metadata.value(key)
+        if isinstance(value, (list, tuple)):
+            value = ", ".join(str(v) for v in value if v)
+        return str(value).strip()[:120] if value is not None else ""
+    title = text(QMediaMetaData.Key.Title)
+    artist = text(QMediaMetaData.Key.ContributingArtist) or text(QMediaMetaData.Key.AlbumArtist)
+    album = text(QMediaMetaData.Key.AlbumTitle)
+    image = metadata.value(QMediaMetaData.Key.CoverArtImage)
+    if not isinstance(image, (QImage, QPixmap)):
+        image = metadata.value(QMediaMetaData.Key.ThumbnailImage)
+    if isinstance(image, QPixmap): image = image.toImage()
+    art = ""
+    if isinstance(image, QImage) and not image.isNull():
+        image = image.scaled(512,512,Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.SmoothTransformation)
+        data=QByteArray(); buffer=QBuffer(data); buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+        if image.save(buffer,"PNG") and data.size() <= 2_000_000:
+            art = "data:image/png;base64," + bytes(data.toBase64()).decode("ascii")
+        buffer.close()
+    return title, artist, album, art
 
 def list_outputs():
     return [(bytes(device.id()).hex(), device.description()) for device in QMediaDevices.audioOutputs()]
@@ -43,6 +67,7 @@ class LocalAudio(QObject):
         self.index = 0
         self.available = True
         self.status = "Klar"
+        self._meta_title = self._meta_artist = self._meta_album = self._meta_art = ""
         self.monitor = QMediaDevices(self)
         self.eq = Equalizer()
         self.pcm_format = QAudioFormat()
@@ -77,6 +102,7 @@ class LocalAudio(QObject):
         self.player.playbackStateChanged.connect(self._state_changed)
         self.player.positionChanged.connect(self._position_changed)
         self.player.durationChanged.connect(self._position_changed)
+        self.player.metaDataChanged.connect(self._metadata_changed)
         self.player.mediaStatusChanged.connect(self._media_status)
         self.player.errorOccurred.connect(self._error)
         self.monitor.audioOutputsChanged.connect(self._outputs_changed)
@@ -91,7 +117,20 @@ class LocalAudio(QObject):
 
     @property
     def title(self):
-        return self.stations[self.index]["name"] if self.is_radio else self.files[self.index].stem
+        return self._meta_title or (self.stations[self.index]["name"] if self.is_radio else self.files[self.index].stem)
+
+    @property
+    def artist(self): return self._meta_artist
+
+    @property
+    def album(self): return self._meta_album
+
+    @property
+    def cover(self): return self._meta_art
+
+    def _metadata_changed(self):
+        self._meta_title, self._meta_artist, self._meta_album, self._meta_art = metadata_fields(self.player.metaData())
+        self.changed.emit()
 
     @property
     def progress(self):
@@ -108,8 +147,8 @@ class LocalAudio(QObject):
         if self.available:
             self.eq.set_volume(value)
 
-    def configure_equalizer(self, gains, enabled=True, bass=0, treble=0, q_values=None):
-        self.eq.configure(gains, enabled, bass, treble, q_values)
+    def configure_equalizer(self, gains, enabled=True, bass=0, treble=0, q_values=None, mid=0):
+        self.eq.configure(gains, enabled, bass, treble, q_values, mid)
 
     def toggle(self):
         if not self.available:
@@ -143,6 +182,7 @@ class LocalAudio(QObject):
         self._received_any = False
         self.eq.reset_stream()
         self.index = (self.index + direction) % len(self.stations if self.is_radio else self.files)
+        self._meta_title = self._meta_artist = self._meta_album = self._meta_art = ""
         self.player.setSource(self._source())
         if was_playing:
             self.toggle()
