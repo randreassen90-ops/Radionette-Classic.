@@ -10,7 +10,7 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 from reportlab.platypus.tableofcontents import TableOfContents
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "output" / "pdf" / "Radionette_installasjon_og_tilkobling_v25.pdf"
+OUT = ROOT / "output" / "pdf" / "Radionette_installasjon_og_tilkobling_v26.pdf"
 OUT.parent.mkdir(parents=True, exist_ok=True)
 pdfmetrics.registerFont(TTFont("Arial", "C:/Windows/Fonts/arial.ttf"))
 pdfmetrics.registerFont(TTFont("ArialBold", "C:/Windows/Fonts/arialbd.ttf"))
@@ -90,16 +90,18 @@ story += [
     P("Radioen betjenes med de fem planlagte vribryterne. Smarthjemsiden er i tillegg laget for berøring. På Windows kan du prøve funksjonene med tastatur og F12-panelet. Modellbetegnelsen Symfoni Super DX må bekreftes på radioens merking."),
     table([
         ["Betjening", "Standardfunksjon", "Prøv på Windows"],
-        ["Knapp 1", "Volum", "Venstre / høyre"],
+        ["Knapp 1", "Volum; trykk for spill / pause", "Venstre / høyre, mellomrom"],
         ["Knapp 2", "Bass; på EQ-skjermen velges bånd", "Q / A"],
-        ["Knapp 3", "Diskant; på EQ-skjermen justeres valgt verdi", "W / S"],
-        ["Knapp 4", "Bytt skjermbilde", "Pil opp / ned"],
-        ["Knapp 5", "Neste / forrige; trykk for spill / pause", "N / P og mellomrom"]
+        ["Knapp 3", "Mellomtone; på EQ-skjermen justeres verdi", "W / S på EQ"],
+        ["Knapp 4", "Diskant; hold på EQ-skjermen for EQ på / av", "E på EQ"],
+        ["Knapp 5", "Bytt skjerm; hold for radiohvile", "Pil opp / ned; F8"]
     ], [37*mm, 84*mm, 47*mm]),
     sub("Nettradio"),
     P("Bla til Nettradio. Trykk et kanalnavn for å spille direkte, eller trykk + Lagre for å beholde en søkekanal som favoritt. Venstre knapp eller mellomrom styrer spill/pause. Øk volumet forsiktig. Direktestrømmene krever internett og er ikke verifisert i prosjektet."),
     sub("Lyd og equalizer"),
     P("Velg lydutgang og lokale lydfiler i F12. Equalizeren behandler lokal lyd og nettradio gjennom lydmotoren. Den endrer ikke JAB6s interne DSP, delefilter eller høyttalerbeskyttelse. Start med lavt nivå."),
+    sub("Radiohvile"),
+    P("Hold knapp 5 inne for radiohvile. Lokal lyd stoppes og skjermbildet blir svart. Berør skjermen, trykk en tast eller bruk en knapp for å vekke; oppstartsbildet og deretter klokken vises uten at musikken starter automatisk."),
     sub("Smarthjem"),
     P("Velg Skjermer i smarthjem for å endre rekkefølgen og slå skjermbilder på eller av. Skjermvalgene lagres automatisk, og blaing stopper ved første og siste bilde. Smarthjem kan ikke slås av herfra. Koble Home Assistant til Radionette i F12. Lys, scener, kamera og sensorer kan deretter vises der integrasjonen støtter det. Energisiden krever at relevante sensorer velges. Uten Home Assistant er enkelte sider tydelig merket som simulering."),
     page(),
@@ -182,7 +184,7 @@ story += [title("9  Anleggsnotater og kilder"), P("Fyll ut før endelig koblings
 
 story += [page(), title("10  Lokal lyd og volum"), P("Lokal lydavspilling og programvarevolum kan aktiveres med en valgt Qt-lydutgang og lokale filer. Denne versjonen må testes på Raspberry Pi og JAB6. Utgangen i Qt må være korrekt rutet til I²S-kortet; at ALSA viser et kort bekrefter ikke dette."), sub("1. Finn utgangen"), code("python -m radionette.app --list-audio-devices"), P("Kopier hex-ID for utgangen som faktisk er koblet til JAB6. Qt på Linux kan kreve PipeWire/PulseAudio-ruting. Kontroller strøm, inngangsvalg, høyttalere og kabling før forsterkeren slås på."), sub("2. Start med en lokal fil"), code("python -m radionette.app --gpio-config config/encoders.local.json \\\n  --audio-device UTGANGENS_HEX_ID --audio-file /sti/til/lydfil.wav"), P("Utelat GPIO-flagget ved test med tastatur. Gjenta --audio-file for flere lokale filer. Avspillingen starter pauset med volum 0. Trykk mellomrom eller volumencoderens korte trykk for å spille; vri volumknappen eller bruk venstre/høyre forsiktig."), P("Appens 0-100 volum skaleres til høyst 20 prosent av Qt-lydstrømmen som standard. Valget --audio-max-percent 1-100 endrer grensen. Dette styrer ikke systemvolum, JAB6-forsterkning eller DSP og garanterer ikke trygt lydnivå. Start med lav fysisk forsterkning.", "WarnR"), sub("3. Kontroller"), P("Test pause, volum og filbytte, og kontroller at riktig høyttaler spiller. Ved feil eller mistet utgang skal strømmen stoppes og dempes; velg utgang igjen ved ny oppstart. Fysisk frakobling og formatstøtte må testes på Pi. EQ, bass, mellomtone og diskant behandler lokal lyd; spektrum og VU bruker behandlede lydprøver."), P("Fullstendig veiledning: docs/LYDAVSPILLING.md. JAB6-kobling og Pi-installasjon står på tidligere sider.", "SmallR")]
 
-story += [page(), title("11  Equalizer og lydprofiler"), P("Ti bånd fra 31,5 Hz til 16 kHz justeres fra -6 til +6 dB. Q-verdien kan justeres per bånd. Skjermen betjenes med encodere, uten berøring."), Image(str(ROOT / "docs" / "images" / "equalizer.png"), width=168*mm, height=91*mm, kind="proportional"), P("Skjermbildet viser innstillinger uten aktiv lokal lydkilde.", "SmallR"), sub("Standard betjening"), table([["Encoder", "Drei / kort trykk / langt trykk"], ["1 · volum", "Volum / spill-pause."], ["2 · bass", "Velg bånd / neste profil / lagre Egen-profil."], ["3 · mellomtone", "Juster verdi / bytt dB og Q / nullstill Flat."], ["4 · diskant", "Diskant / nullstill diskant."], ["5 · skjerm", "Bytt skjerm / forsterker ikke tilkoblet / EQ på eller av."]], [42*mm, 126*mm]), P("Flat, Varm, Detaljert, Tale, Natt, Pop, Rock, Jazz, Klassisk, Elektronisk, Hip-hop og Akustisk er forhåndsvalg. Musikkprofilene er utgangspunkt som kan justeres etter smak; EQ må være PÅ. Egen 1-3 kan lagres; velg ønsket Egen-plass og hold bassencoderens knapp inne. Fra fabrikkprofil lagres til Egen 1. Flat nullstiller også bass, mellomtone og diskant. Utenfor EQ-skjermen nullstiller korte trykk på knapp 2-4 tilhørende tonekontroll. Knapp 5 viser bare «Ikke tilkoblet»: fysisk JAB6-styring er ikke implementert."), P("På tastatur: Q/A bånd, W/S verdi, T dB/Q, N/P profil, Y lagre, E på/av, R Flat. Volume og EQ glattes; digital headroom og en siste sample-begrensning er lagt inn. Dette erstatter ikke JAB6s høyttalerbeskyttelse og er ikke en true-peak-garanti.", "WarnR"), P("EQ og reelle spektrum-/RMS-verdier gjelder lokale filer og nettradio gjennom Radionettes lydmotor. Direkte AUX/Bluetooth til JAB6 og lyd fra andre programmer går utenom. Pi-ytelse og hørbar kvalitet er ikke testet. Se docs/EQUALIZER.md.", "SmallR")]
+story += [page(), title("11  Equalizer og lydprofiler"), P("Ti bånd fra 31,5 Hz til 16 kHz justeres fra -6 til +6 dB. Q-verdien kan justeres per bånd. Skjermen betjenes med encodere, uten berøring."), Image(str(ROOT / "docs" / "images" / "equalizer.png"), width=168*mm, height=91*mm, kind="proportional"), P("Skjermbildet viser innstillinger uten aktiv lokal lydkilde.", "SmallR"), sub("Standard betjening"), table([["Encoder", "Drei / kort trykk / langt trykk"], ["1 · volum", "Volum / spill-pause."], ["2 · bass", "Velg bånd / neste profil / lagre Egen-profil."], ["3 · mellomtone", "Juster verdi / bytt dB og Q / nullstill Flat."], ["4 · diskant", "Diskant / nullstill / EQ på eller av."], ["5 · skjerm", "Bytt skjerm / forsterker ikke tilkoblet / radiohvile."]], [42*mm, 126*mm]), P("Flat, Varm, Detaljert, Tale, Natt, Pop, Rock, Jazz, Klassisk, Elektronisk, Hip-hop og Akustisk er forhåndsvalg. Musikkprofilene er utgangspunkt som kan justeres etter smak; EQ må være PÅ. Egen 1-3 kan lagres; velg ønsket Egen-plass og hold bassencoderens knapp inne. Fra fabrikkprofil lagres til Egen 1. Flat nullstiller også bass, mellomtone og diskant. Utenfor EQ-skjermen nullstiller korte trykk på knapp 2-4 tilhørende tonekontroll. Knapp 5 viser bare «Ikke tilkoblet»: fysisk JAB6-styring er ikke implementert."), P("På tastatur: Q/A bånd, W/S verdi, T dB/Q, N/P profil, Y lagre, E på/av, R Flat. Volume og EQ glattes; digital headroom og en siste sample-begrensning er lagt inn. Dette erstatter ikke JAB6s høyttalerbeskyttelse og er ikke en true-peak-garanti.", "WarnR"), P("EQ og reelle spektrum-/RMS-verdier gjelder lokale filer og nettradio gjennom Radionettes lydmotor. Direkte AUX/Bluetooth til JAB6 og lyd fra andre programmer går utenom. Pi-ytelse og hørbar kvalitet er ikke testet. Se docs/EQUALIZER.md.", "SmallR")]
 
 story += [page(), title("12  Velg lyd direkte i appen"), P("Du kan prøve equalizeren med en lokal lydfil uten å skrive kommandoer. Dette er et alternativ til kommandolinjene i kapittel 10."), step(1, "Åpne prosjektmappen og dobbeltklikk run-windows.bat. Etter oppstartsbildet trykker du F12 for innstillinger."), step(2, "Under Lokal lyd og equalizer velger du lydutgang. Trykk Oppdater lydutganger hvis den ønskede utgangen mangler."), step(3, "Trykk Velg lydfil(er), velg en eller flere lokale lydfiler, og trykk Klargjør lyd."), step(4, "Trykk Spill og øk volumet forsiktig med glidebryteren. Nye lydvalg starter alltid pauset på volum 0. Utgangsgrensen er 20 prosent av Qt-lydstrømmens nivå, men begrenser ikke forsterker eller systemvolum."), step(5, "Lukk panelet med ×. Bruk pil opp/ned til Equalizer. Q/A velger bånd og W/S justerer; E slår EQ på/av og R nullstiller. F12 åpner panelet igjen."), sub("Hvis du ikke hører lyd"), P("Kontroller at riktig utgang er valgt, at avspilling er startet, at appens og systemets volum er tilstrekkelig, og at filformatet støttes. Panelet viser feil fra lydmotoren. Bytt fil eller utgang og trykk Klargjør lyd for å ta valget i bruk. Ved bortfall av utgang stoppes lyden; den starter ikke igjen automatisk."), P("Lokal lyd går gjennom programvarens EQ. Direkte AUX eller Bluetooth til JAB6 og lyd fra andre programmer går utenom. Raspberry Pi, I²S og JAB6 er ennå ikke testet fysisk.", "WarnR")]
 
@@ -341,6 +343,33 @@ story += [
     P("Endre passordet igjen etter tilbakestillingen. Det egendefinerte passordet lagres som saltet hash i lokal database; databasen og private nøkler inngår ikke i overføringspakken. Hele veiledningen står i docs/ADMIN_OG_SKJERM.md.", "SmallR"),
 ]
 
+story += [
+    page(), title("26  Radiohvile og kontinuerlig drift"),
+    P("Radiohvile gir en avslått radiovisning mens Raspberry Pi og Home Assistant fortsetter å kjøre."),
+    sub("Sett radioen i hvile"),
+    step(1, "Hold høyre vriknapp, nummer 5, inne. På PC kan du også trykke F8 eller velge Sett radio i hvile i F12-panelet."),
+    step(2, "Lokal lyd og nettradio stoppes, og programmet viser svart skjerm. Kilden beholdes for et senere, nytt avspillingsvalg."),
+    step(3, "Berør skjermen, trykk en tast eller bruk en encoder for å vekke radioen. Første handling vekker bare. Oppstartsbildet vises og deretter klokken, uten at musikken starter automatisk."),
+    P("Spotify Soloist tilbyr ikke en egen stop-kommando: appen sender pause og deaktivering av aktiv enhet. Dette er ikke testet med faktisk Spotify-konto eller Raspberry Pi.", "SmallR"),
+    sub("Hva er fysisk slått av?"),
+    P("Svart bilde er implementert i programvaren. Det er ikke bekreftet at skjermens baklys eller strøm slås av. JAB6-forsterkeren styres ikke fysisk ennå. Raspberry Pi, Radionette og Home Assistant fortsetter i bakgrunnen.", "WarnR"),
+    sub("Pi på hele døgnet"),
+    P("Bruk en egnet strømforsyning, aktiv kjøler og god lufting i kabinettet. Home Assistant lagrer historikk til disk; ta sikkerhetskopier og følg med på minnekortets kapasitet og tilstand. Kontroller temperatur og stabilitet når hele radioen er bygget."),
+    P('Les mer: <link href="https://www.raspberrypi.com/products/raspberry-pi-5/" color="#8f5a16">Raspberry Pi 5</link> og <link href="https://www.home-assistant.io/integrations/recorder/" color="#8f5a16">Home Assistant Recorder</link>. Utførlig veiledning: docs/RADIO_HVILE.md.', "SmallR"),
+]
+
+story += [
+    page(), title("27  Forsterker – automatisk styring"),
+    P("Forberedt funksjon: Avspilling ber om forsterker på. Etter 10 minutter uten avspilling bes det om hvile; ny avspilling starter tiden på nytt. Langt trykk på høyre vriknapp ber om hvile straks."),
+    P("VIKTIG: Dette er foreløpig simulert programvarelogikk. Ingen fysisk GPIO-driver er koblet til, og programmet kan ikke bekrefte at JAB6 er slått av eller på.", "WarnR"),
+    sub("Mulig signal fra Raspberry Pi"),
+    P("WONDOMs JAB6 Application Note viser SHDN på J23 pinne 7. Ekstern styring avhenger av moduloppsett og SW1. Et passende grensesnitt mellom Pi og JAB6 må velges etter at faktisk kort og signal er kontrollert. Ikke koble GPIO direkte til en ukjent inngang eller forsterkerens strømforsyning."),
+    P("Kontroller kortrevisjon, pinnenummerering, signalnivå, polaritet og om signalet skal holdes eller pulseres. Bekreft om funksjonen betyr standby eller fysisk strømutkobling. Test oppstart uten høyttalersmell før bruk."),
+    sub("Hvilke lydkilder registreres?"),
+    P("Radionettes lokale lyd og nettradio følges av lydmotoren. Spotify følges når Soloist rapporterer aktiv avspilling. AUX eller Bluetooth direkte til JAB6 omgår registreringen og kan ikke automatisk styre denne logikken."),
+    P('Kilde: <link href="https://www.manualslib.com/manual/4665404/Wondom-Jab6.html?page=4" color="#8f5a16">WONDOM JAB6 Application Note, side 4</link>. Detaljer: docs/JAB6_STYRING.md.', "SmallR"),
+]
+
 class ManualDocTemplate(SimpleDocTemplate):
     def beforeDocument(self):
         self._chapter_counter = 0
@@ -364,7 +393,7 @@ def footer(canvas, doc):
     canvas.drawString(20*mm, h-11*mm, "RADIONETTE  /  SYMFONI SUPER DX")
     canvas.setFont("Arial", 7)
     canvas.setFillColor(dark)
-    canvas.drawRightString(w-20*mm, h-11*mm, "INSTALLASJON  |  0.25")
+    canvas.drawRightString(w-20*mm, h-11*mm, "INSTALLASJON  |  0.26")
     canvas.setStrokeColor(gold)
     canvas.line(20*mm, 16*mm, w-20*mm, 16*mm)
     canvas.setFont("Arial", 7.5)

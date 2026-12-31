@@ -83,7 +83,7 @@ class Soloist(QObject):
 
     @Slot(str)
     def command(self, action):
-        if self._connected and action in ('play','pause','skip_next','skip_prev','get_state'):
+        if self._connected and action in ('play','pause','skip_next','skip_prev','get_state','deactivate'):
             self._socket.sendTextMessage(json.dumps({'type':'command','command':action}))
 
     @Slot(int)

@@ -17,6 +17,10 @@ Window {
     property real bottomCover: 1
     property string smartPage: "Lys"
     property var radioBridge: radio
+    function replayIntro() {
+        intro.stop(); splash.opacity=1; root.fadeIn=0; root.signatureCover=1; root.bottomCover=1
+        display.opacity=0; root.startupVisible=true; intro.start()
+    }
     function modeIndex(id) {
         for (var i=0; i<radio.availableModes.length; i++)
             if (radio.availableModes[i].id===id) return i
@@ -41,6 +45,13 @@ Window {
     onPanelVisibleChanged: syncCameraPage()
     onStartupVisibleChanged: syncCameraPage()
     Connections { target:radio; function onChanged() { root.syncCameraPage() } }
+    Connections {
+        target:radio
+        function onScreenSleepingChanged() {
+            if(radio.screenSleeping) {root.panelVisible=false; root.adminVisible=false; radio.admin.lock(); keyTarget.forceActiveFocus()}
+        }
+        function onScreenWoken() {root.replayIntro()}
+    }
     function assignEncoder(number, kind, action) {
         var bindings=JSON.parse(JSON.stringify(radio.stateMap.encoder_bindings))
         var key=String(number), previous=bindings[key][kind]
@@ -76,8 +87,10 @@ Window {
         id: keyTarget; anchors.fill: parent; focus: true
         Keys.onPressed: function(event) {
             var k = event.key
+            if (radio.screenSleeping) {radio.wakeScreen();event.accepted=true;return}
             if (k === Qt.Key_F12) root.panelVisible = !root.panelVisible
-            else if (k === Qt.Key_F5) { intro.stop(); splash.opacity=1; root.fadeIn=0; root.signatureCover=1; root.bottomCover=1; display.opacity=0; root.startupVisible=true; intro.start() }
+            else if (k === Qt.Key_F5) root.replayIntro()
+            else if (k === Qt.Key_F8) radio.sleepScreen()
             else if (k === Qt.Key_Escape) root.panelVisible = false
             else if (k === Qt.Key_F11) root.visibility = root.visibility === Window.FullScreen ? Window.Windowed : Window.FullScreen
             else {
@@ -170,7 +183,7 @@ Window {
                     txt((s.eqEditQ?"JUSTER Q":"JUSTER dB")+"   ·   Q "+Number(s.eq_qs[s.eq_band]).toFixed(1),600,505,14,gold,"sans-serif")
                     txt("KNAPP 2 · VRI: VELG BÅND    ·    TRYKK: NESTE PROFIL    ·    HOLD: LAGRE PROFIL",600,531,13,"#d2a463","sans-serif")
                     txt("KNAPP 3 · VRI: JUSTER    ·    TRYKK: BYTT dB / Q    ·    HOLD: NULLSTILL TIL FLAT",600,550,13,"#d2a463","sans-serif")
-                    txt("KNAPP 5 · HOLD: SLÅ EQUALIZER PÅ / AV",600,569,13,"#d2a463","sans-serif")
+                    txt("KNAPP 4 · HOLD: SLÅ EQUALIZER PÅ / AV",600,569,13,"#d2a463","sans-serif")
                 } else if(s.mode===7){
                     title("V Æ R")
                     var w=s.weatherData || {}, usable=w.id && w.available
@@ -389,6 +402,8 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
             Column {
                 width: panel.width-65; spacing: 12
                 Row { spacing: 25; Label { text:"I N N S T I L L I N G E R"; color:"#ffd580"; font.pixelSize:14 } Button { text:"×"; onClicked:{root.panelVisible=false;keyTarget.forceActiveFocus()} } }
+                Button { objectName:"sleep-screen"; text:"Sett radio i hvile"; onClicked:radio.sleepScreen() }
+                Label { width:parent.width; wrapMode:Text.Wrap; text:radio.amplifier.status; color:"#b58c58" }
                 Label { text:"Nettradio"; color:"#ffd580"; font.pixelSize:16 }
                 ComboBox {
                     objectName:"radioStationChoice"; width:parent.width
@@ -522,13 +537,13 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                             width:parent.width; spacing:4
                             ComboBox {
                                 width:(parent.width-4)/2
-                                model:["none","play_pause","reset_bass","reset_mid","reset_treble","amplifier"]
+                                model:["none","play_pause","reset_bass","reset_mid","reset_treble","amplifier","screen_sleep"]
                                 currentIndex:Math.max(0,model.indexOf(radio.stateMap.encoder_bindings[String(parent.parent.index+1)].short))
                                 onActivated:root.assignEncoder(parent.parent.index+1,"short",currentText)
                             }
                             ComboBox {
                                 width:(parent.width-4)/2
-                                model:["none","play_pause","reset_bass","reset_mid","reset_treble","amplifier"]
+                                model:["none","play_pause","reset_bass","reset_mid","reset_treble","amplifier","screen_sleep"]
                                 currentIndex:Math.max(0,model.indexOf(radio.stateMap.encoder_bindings[String(parent.parent.index+1)].long))
                                 onActivated:root.assignEncoder(parent.parent.index+1,"long",currentText)
                             }
@@ -572,5 +587,10 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                 Label { width:parent.width; wrapMode:Text.Wrap; text:radio.stateMap.audioActive?"Lokal lyd bruker digital EQ, bass, mellomtone og diskant. Spektrum og VU viser behandlet signal.":"Målinger og avspilling er simulert."; color:"#ab8553" }
             }
         }
+    }
+    Rectangle {
+        objectName:"radio-standby"; z:100; anchors.fill:parent
+        visible:radio.screenSleeping; color:"black"
+        MouseArea { anchors.fill:parent; onClicked:radio.wakeScreen() }
     }
 }

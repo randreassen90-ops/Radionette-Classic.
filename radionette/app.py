@@ -21,6 +21,7 @@ from .radio_catalog import RadioCatalog
 from .soloist import Soloist
 from .met_weather import MetWeather
 from .admin import AdminGate
+from .amplifier import AmplifierPolicy
 from .wifi import WifiManager
 from .home_assistant import HomeAssistant, validate_base_url
 
@@ -31,10 +32,15 @@ class Radio(QObject):
     frameChanged = Signal()
     overlayChanged = Signal()
     modeNavigated = Signal(int)
+    screenSleepingChanged = Signal()
+    screenWoken = Signal()
 
     def __init__(self, store):
         super().__init__()
         self.store, self.state = store, store.load()
+        # Startup always begins at the clock when it is enabled. The separate
+        # default_mode setting controls idle return, not the last viewed page.
+        self.state["mode"] = 0 if 0 in self.state["enabled_modes"] else self.state["enabled_modes"][0]
         self._admin = AdminGate(store.db, self)
         self.home = SimulatedHome()
         self._wifi = WifiManager(self)
@@ -61,6 +67,10 @@ class Radio(QObject):
         self._audio_setup_status = "Velg lydutgang og minst én lokal lydfil."
         self._radio_error = ""
         self._temporary_station = None
+        self._screen_sleeping = False
+        self._screen_wake_buttons = set()
+        self._amp_waiting_for_spotify_idle = False
+        self._amplifier = AmplifierPolicy(parent=self)
         self._audio_monitor = QMediaDevices(self)
         self._audio_monitor.audioOutputsChanged.connect(self.refreshAudioOutputs)
         self.refreshAudioOutputs()
@@ -103,6 +113,40 @@ class Radio(QObject):
     @Property(QObject, constant=True)
     def admin(self):
         return self._admin
+
+    @Property(QObject, constant=True)
+    def amplifier(self):
+        return self._amplifier
+
+    @Property(bool, notify=screenSleepingChanged)
+    def screenSleeping(self):
+        return self._screen_sleeping
+
+    @Slot()
+    def sleepScreen(self):
+        if not self._screen_sleeping:
+            if self.audio:
+                self.audio.stop()
+            if self._soloist.connected and self._soloist.active:
+                self._amp_waiting_for_spotify_idle = self._soloist.playing
+                if self._soloist.playing:
+                    self._soloist.command("pause")
+                self._soloist.command("deactivate")
+            self.setValue("playing", False)
+            self._screen_sleeping = True
+            self._amplifier.update(False, standby=True)
+            self.screenSleepingChanged.emit()
+
+    @Slot()
+    def wakeScreen(self):
+        if self._screen_sleeping:
+            self._screen_sleeping = False
+            self.activity()
+            target = 0 if 0 in self.state["enabled_modes"] else self.state["enabled_modes"][0]
+            self.setValue("mode", target)
+            self._clear_overlay()
+            self.screenSleepingChanged.emit()
+            self.screenWoken.emit()
 
     @Property(QObject, constant=True)
     def radioCatalog(self):
@@ -428,6 +472,12 @@ class Radio(QObject):
     @Slot()
     def tick(self):
         self.elapsed = time.monotonic() - self.started
+        spotify_playing = bool(self._soloist.connected and self._soloist.active and self._soloist.playing)
+        if self._amp_waiting_for_spotify_idle and not spotify_playing:
+            self._amp_waiting_for_spotify_idle = False
+        playing = bool((self.audio and self.audio.available and self.audio.playing) or
+                       (spotify_playing and not self._amp_waiting_for_spotify_idle))
+        self._amplifier.update(playing, standby=self._screen_sleeping)
         if self.state["mode"] == 7 and time.time() >= self._met._next:
             self._refresh_met()
         timeout = self.state["standby_seconds"]
@@ -606,6 +656,9 @@ class Radio(QObject):
     @Slot(int, str, int)
     def encoderEvent(self, number, kind, delta):
         self.activity()
+        if self._screen_sleeping:
+            self.wakeScreen()
+            return
         if kind == "rotate":
             if self.state["mode"] == 9:
                 action = self.encoders.bindings.get(str(number), {}).get("rotate")
@@ -624,7 +677,9 @@ class Radio(QObject):
                 self.eq_action("profile" if kind == "short" else "save", 1); return
             if action == "mid" or (action == "treble" and not any(b.get("rotate") == "mid" for b in self.encoders.bindings.values())):
                 self.eq_action("edit" if kind == "short" else "flat", 1); return
-            if action in ("display", "media") and kind == "long":
+            if action == "treble" and kind == "long" and self.encoders.bindings.get(str(number), {}).get("long", "none") == "none" and any(b.get("rotate") == "mid" for b in self.encoders.bindings.values()):
+                self.eq_action("toggle", 1); return
+            if action in ("display", "media") and kind == "long" and self.encoders.bindings.get(str(number), {}).get("long") != "screen_sleep":
                 self.eq_action("toggle", 1); return
         self.encoders.press(number, kind)
 
@@ -671,6 +726,15 @@ class Radio(QObject):
     @Slot(int, bool, float)
     def physicalButton(self, number, down, timestamp):
         self.activity()
+        if number in self._screen_wake_buttons:
+            if not down:
+                self._screen_wake_buttons.discard(number)
+            return
+        if self._screen_sleeping:
+            if down:
+                self._screen_wake_buttons.add(number)
+                self.wakeScreen()
+            return
         self.encoders.button_edge(number, down, timestamp)
 
     def encoder_action(self, action, delta):
@@ -697,6 +761,8 @@ class Radio(QObject):
             self.setValue(action.split("_")[1], 0)
         elif action == "amplifier":
             self.flash("Forsterker", "Ikke tilkoblet")
+        elif action == "screen_sleep":
+            self.sleepScreen()
 
     def navigate(self, direction):
         modes = self.state["enabled_modes"]

@@ -34,7 +34,7 @@ class EqControlTests(unittest.TestCase):
         self.assertEqual(r.state["eq_gains"][1],.5)
         self.assertEqual(r.state["eq_qs"][1],1.5)
         self.assertEqual((r.state["bass"],r.state["treble"]),(3,-2))
-        r.physicalButton(5,True,10); r.physicalButton(5,False,11)
+        r.physicalButton(4,True,10); r.physicalButton(4,False,11)
         self.assertFalse(r.state["eq_enabled"])
         saved=self.store.load()
         self.assertEqual(saved["eq_user_profiles"]["Egen 1"]["gains"][1],.5)

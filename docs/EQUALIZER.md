@@ -13,10 +13,10 @@ Bruk skjermvelgeren til å velge **Equalizer**. Skjermbildet har ikke berørings
 | 1, volum | Volum | Spill/pause | Ingen |
 | 2, bass | Velg ett av de ti båndene | Neste profil | Lagre som valgt Egen-profil, eller Egen 1 |
 | 3, mellomtone | Juster valgt bånd | Bytt mellom dB og Q | Flat: nullstill EQ, Q og tonekontroller |
-| 4, diskant | Diskant | Nullstill diskant | Ingen |
-| 5, skjerm | Bytt hovedskjerm | Forsterker: ikke tilkoblet | Slå equalizeren av/på |
+| 4, diskant | Diskant | Nullstill diskant | Slå equalizeren av/på |
+| 5, skjerm | Bytt hovedskjerm | Forsterker: ikke tilkoblet | Sett radioen i hvile |
 
-Betjeningen følger funksjonene som er tilordnet encoderne. Hvis de er byttet i F12, følger EQ-kontrollene bindingene for bass, mellomtone og skjermvalg. Utenfor EQ-skjermen justerer de tre midtre encoderne bass, mellomtone og diskant. Ved valgt lokal lyd eller nettradio påvirker de lydstrømmen; uten lokal lydadapter er de simulerte innstillinger.
+Betjeningen følger funksjonene som er tilordnet encoderne. Hvis de er byttet i F12, følger EQ-kontrollene bindingene for bass, mellomtone og diskant. Utenfor EQ-skjermen justerer de tre midtre encoderne bass, mellomtone og diskant. Ved valgt lokal lyd eller nettradio påvirker de lydstrømmen; uten lokal lydadapter er de simulerte innstillinger.
 
 Fabrikkprofilene er **Flat, Varm, Detaljert, Tale, Natt, Pop, Rock, Jazz, Klassisk, Elektronisk, Hip-hop og Akustisk**, i tillegg til **Egen 1–3**. Musikkprofilene er moderate utgangspunkt for forskjellig klang, ikke en automatisk måling av rom, høyttalere eller innspilling. Prøv profilene med din egen musikk og juster etter smak. Når EQ står på AV, påvirker ikke de ti båndene lyden før EQ slås på igjen.
 

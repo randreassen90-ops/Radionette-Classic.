@@ -8,8 +8,12 @@ DEFAULT_BINDINGS = {
     "2": {"rotate": "bass", "short": "reset_bass", "long": "none"},
     "3": {"rotate": "mid", "short": "reset_mid", "long": "none"},
     "4": {"rotate": "treble", "short": "reset_treble", "long": "none"},
-    "5": {"rotate": "display", "short": "amplifier", "long": "none"},
+    "5": {"rotate": "display", "short": "amplifier", "long": "screen_sleep"},
 }
+
+# Older untouched defaults can adopt the new sleep action; custom bindings are preserved.
+PREVIOUS_BINDINGS = {key: dict(value) for key, value in DEFAULT_BINDINGS.items()}
+PREVIOUS_BINDINGS["5"]["long"] = "none"
 
 LEGACY_BINDINGS = {
     "1": {"rotate": "volume", "short": "none", "long": "none"},

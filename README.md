@@ -10,7 +10,7 @@ En detaljert guide fra Windows til Pi finnes i [PC til Raspberry Pi](docs/PC_TIL
 
 ## Norsk installasjons- og tilkoblingsmanual
 
-[Åpne PDF-manualen](output/pdf/Radionette_installasjon_og_tilkobling_v25.pdf) for Windows, Raspberry Pi 5, tilkoblingsforslag for Waveshare 9533, Geekworm G469 og WONDOM JAB6, Home Assistant, Hue, Reolink, Zaptec og testing. Radioen er planlagt uten batteri. Manualen inneholder kildeangitte produktbilder, et delt referansebilde av radiokabinettet og skjematiske koblingsillustrasjoner. Maskinvareforslaget er ikke verifisert på fysisk utstyr. Manualen kan oppdateres med `docs/build_manual.py` på Windows med ReportLab og Pillow installert separat; de skjematiske bildene genereres av `docs/build_wiring_images.py`.
+[Åpne PDF-manualen](output/pdf/Radionette_installasjon_og_tilkobling_v26.pdf) for Windows, Raspberry Pi 5, tilkoblingsforslag for Waveshare 9533, Geekworm G469 og WONDOM JAB6, Home Assistant, Hue, Reolink, Zaptec og testing. Radioen er planlagt uten batteri. Manualen inneholder kildeangitte produktbilder, et delt referansebilde av radiokabinettet og skjematiske koblingsillustrasjoner. Maskinvareforslaget er ikke verifisert på fysisk utstyr. Manualen kan oppdateres med `docs/build_manual.py` på Windows med ReportLab og Pillow installert separat; de skjematiske bildene genereres av `docs/build_wiring_images.py`.
 
 [Første oppstart på Raspberry Pi](docs/PI_FORSTE_OPPSTART.md) beskriver installasjon og test av Home Assistant, lyd, EQ og Zaptec steg for steg. Brukerveiledningen finnes også i PDF-manualens kapittel 15–19.
 
@@ -47,6 +47,8 @@ HLS-avspilling og innloggingsflyten er testet på Windows med lokale testtjenest
 ## Videreutvikling 0.3 – status
 
 Åpne programmet ved å dobbeltklikke `run-windows.bat`. De eksisterende radio- og oppstartsskjermene er beholdt. Pil opp/ned blar gjennom skjermbildene og stopper ved første og siste. Standardrekkefølgen er Klokke, Spiller nå, Nettradio, Spektrum, VU-meter, Equalizer, Vær, Smarthjem og Om radioen. I Smarthjem → Skjermer kan du velge hvilke som vises og endre rekkefølgen; valgene lagres automatisk. Smarthjem kan ikke slås av fra denne siden. Volum er tilgjengelig med venstre/høyre også i smarthjemmet.
+
+Oppstart begynner på klokken når den er aktivert. Hold høyre vriknapp inne, eller trykk F8 på PC, for radiohvile: lokal lyd/nettradio stoppes og bildet blir svart. Berøring, tast eller encoder vekker med oppstartsbildet og klokken uten automatisk avspilling. Spotify Soloist får pause og deaktivering fordi det ikke tilbyr en stop-kommando. Dette slår ikke Pi-en av og er foreløpig ikke fysisk styring av skjermens baklys eller JAB6. Se [radiohvile](docs/RADIO_HVILE.md).
 
 Skjermens bredde, høyde og plassering kan stilles inn med det separate engangsverktøyet `setup-screen-windows.bat` på PC eller `sh scripts/setup_display.sh --fullscreen` på Pi. For senere endringer: trykk tre ganger på **Om radioen** for administratormenyen. Det midlertidige passordet er `admin` og bør endres før vanlig bruk. Menyen har også skjermvalg, lysstyrke og passordbytte. Se [admin- og skjermveiledningen](docs/ADMIN_OG_SKJERM.md) for lagring, passord og gjenoppretting. Fysisk skjerm og berøring på Pi er ikke testet.
 

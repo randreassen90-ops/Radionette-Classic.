@@ -49,6 +49,25 @@ class UiTests(unittest.TestCase):
             # A blank black canvas must fail this test.
             self.assertTrue(any(image.pixelColor(x,y).red()>80 for x in range(0,image.width(),20) for y in range(0,image.height(),20)))
 
+    def test_startup_uses_clock_instead_of_last_visited_screen(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Settings(Path(tmp) / "restart.sqlite3")
+            state = store.load(); state.update(mode=10, default_mode=9)
+            store.save(state)
+            radio = Radio(store)
+            try:
+                self.assertEqual(radio.state["mode"], 0)
+                self.assertEqual(radio.state["default_mode"], 9)
+                radio.setValue("enabled_modes", [8, 9])
+                radio.setValue("mode_order", [9, 8, 0, 2, 10, 1, 4, 7, 6])
+            finally:
+                radio.timer.stop()
+            reopened = Radio(store)
+            try:
+                self.assertEqual(reopened.state["mode"], 9)
+            finally:
+                reopened.timer.stop(); store.close()
+
     def test_01_display_calibration_persists_and_keeps_touch_aligned(self):
         radio = self.radio
         radio.resetDisplayCalibration()

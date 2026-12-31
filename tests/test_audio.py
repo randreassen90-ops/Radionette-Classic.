@@ -54,6 +54,22 @@ class AudioTests(unittest.TestCase):
         self.audio.set_volume(-5)
         self.assertEqual(self.audio.eq.target_volume, 0)
 
+    def test_stop_resets_stream_without_resuming_and_can_start_again(self):
+        self.audio.output.setVolume(0)
+        self.audio.set_volume(20)
+        self.audio.toggle()
+        self.assertTrue(wait_until(lambda: self.audio.written_bytes > 0, timeout=8))
+        self.audio.stop()
+        self.assertFalse(self.audio.playing)
+        self.assertFalse(self.audio._started)
+        self.assertFalse(self.audio._pending)
+        self.assertEqual(self.audio.status, "Stoppet")
+        written = self.audio.written_bytes
+        QTest.qWait(250)
+        self.assertEqual(self.audio.written_bytes, written)
+        self.audio.toggle()
+        self.assertTrue(wait_until(lambda: self.audio.written_bytes > written, timeout=8))
+
     def test_missing_source_and_device_fail_closed(self):
         with self.assertRaises(ValueError): LocalAudio(["nonexistent.wav"], self.device_id)
         with self.assertRaises(ValueError): LocalAudio([str(self.path)], "not-hex")

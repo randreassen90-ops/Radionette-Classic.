@@ -88,6 +88,7 @@ class LocalAudio(QObject):
         self._device = None
         self._pending = bytearray()
         self._started = False
+        self._source_needs_reload = False
         self.written_bytes = 0
         self._received_any = False
         self._last_buffer_at = time.monotonic()
@@ -158,6 +159,9 @@ class LocalAudio(QObject):
             self.output.suspend()
             self._pump_timer.stop()
         else:
+            if self._source_needs_reload:
+                self.player.setSource(self._source())
+                self._source_needs_reload = False
             if not self._started:
                 self._device = self.output.start()
                 if self._device is None:
@@ -169,6 +173,22 @@ class LocalAudio(QObject):
             self._last_buffer_at = time.monotonic()
             self._pump_timer.start()
             self.player.play()
+
+    def stop(self):
+        """Stop and reset the stream while retaining the selected source."""
+        self._pump_timer.stop()
+        self._started = False
+        self.output.stop()
+        self.player.stop()
+        self.player.setSource(QUrl())
+        self._source_needs_reload = True
+        self._pending.clear()
+        self._received_any = False
+        self.eq.reset_stream()
+        self._meta_title = self._meta_artist = self._meta_album = self._meta_art = ""
+        if self.available:
+            self.status = "Stoppet"
+        self.changed.emit()
 
     def navigate(self, direction):
         if not self.available:
@@ -184,6 +204,7 @@ class LocalAudio(QObject):
         self.index = (self.index + direction) % len(self.stations if self.is_radio else self.files)
         self._meta_title = self._meta_artist = self._meta_album = self._meta_art = ""
         self.player.setSource(self._source())
+        self._source_needs_reload = False
         if was_playing:
             self.toggle()
         self.changed.emit()

@@ -1,10 +1,10 @@
-# Raspberry Pi 5: Bourns-encodere og JAB6 I²S
+# Raspberry Pi 5: Waveshare-encodere og JAB6 I²S
 
 Status: GPIO-driver og testverktøy er implementert og kontrollert på Windows med GPIO Zeros MockFactory og simulerte enheter. Verken fysisk Raspberry Pi, encodere, JAB6 eller I²S-oppsett er testet. Dette er et oppsett for første praktiske test, ikke en bekreftelse på at lydavspilling eller DSP-kontroll er ferdig integrert. Ingen endringer gjøres automatisk i operativsystemet.
 
 ## 1. Forberedelser og tilkoblinger
 
-Bruk Raspberry Pi 5 Model B og fem Bourns PEC11R-4215F-S0024 med trykkbryter, eller kompatible passive encodere med identifiserte A-, B-, C- og bryterkontakter. Følg [Bourns' datablad](https://www.bourns.com/docs/product-datasheets/pec11r.pdf). A og B kobles til hver sin GPIO, C til GND. En trykkontakt kobles til GPIO, den andre til GND. GPIO bruker intern pull-up til 3,3 V; aldri tilfør 5 V til GPIO. Slå av og koble fra strøm før kabling. Måle og verifisere faktisk kontaktorientering og kabling først.
+Prosjektets valgte utgangspunkt er Raspberry Pi 5 Model B, G469 koblingsbrett og fem Waveshare 9533-encodermoduler med trykk. SIA, SIB og SW går til tre separate GPIO-innganger per modul; VCC til 3,3 V og GND til jord. Følg merkingen på faktisk modul og [Waveshares dokumentasjon](https://www.waveshare.com/wiki/Rotary_Encoder_Module). GPIO bruker 3,3 V; aldri tilfør 5 V til GPIO. Slå av og koble fra strøm før kabling. Mål og verifiser kontaktorientering og kabling først; PDF-manualen har koblingstabell for G469.
 
 Følgende tall er BCM-numre; tall i parentes er fysiske pinner. Oppsettet ligger i `config/encoders.pi5.example.json`:
 
@@ -12,9 +12,9 @@ Følgende tall er BCM-numre; tall i parentes er fysiske pinner. Oppsettet ligger
 |---|---|---|---|
 | 1 volum | 17 (11) | 27 (13) | 22 (15) |
 | 2 bass | 23 (16) | 24 (18) | 25 (22) |
-| 3 diskant | 5 (29) | 6 (31) | 13 (33) |
-| 4 skjermvalg | 16 (36) | 26 (37) | 4 (7) |
-| 5 media | 7 (26) | 8 (24) | 9 (21) |
+| 3 mellomtone | 5 (29) | 6 (31) | 13 (33) |
+| 4 diskant | 16 (36) | 26 (37) | 4 (7) |
+| 5 skjermvalg / hvile | 7 (26) | 8 (24) | 9 (21) |
 
 Kontroller alle andre enheter og Pi-ens pinnefunksjoner først: GPIO 7–9 kan være SPI, og GPIO 22–27 kan brukes til ekstra I²S-kanaler. Forslaget forutsetter I²S kanal 0 og ingen slik konflikt. Bruk `pinctrl get` på Pi for å undersøke valgt oppsett. Driveren avviser dubletter, ID/I²C-pinnene 0–3 og lydpinnene 18–21, men kan ikke garantere at andre programmer, HAT-er eller overlegg ikke bruker de øvrige pinnene. Eksempelfilen endrer ingen GPIO før den eksplisitt oppgis ved oppstart.
 

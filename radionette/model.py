@@ -150,8 +150,8 @@ class Settings:
                         except (TypeError, ValueError):
                             return 0
                     values["eq_user_profiles"][name] = {"gains": eq_values(profile.get("gains"), 0, -6, 6), "qs": eq_values(profile.get("qs"), 1.4, .5, 3), "bass": tone("bass"), "mid": tone("mid"), "treble": tone("treble")}
-        from .encoders import LEGACY_BINDINGS
-        if values.get("encoder_bindings") == LEGACY_BINDINGS:
+        from .encoders import LEGACY_BINDINGS, PREVIOUS_BINDINGS
+        if values.get("encoder_bindings") in (LEGACY_BINDINGS, PREVIOUS_BINDINGS):
             values["encoder_bindings"] = None
         try:
             mid = float(values.get("mid", 0))
