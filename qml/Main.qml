@@ -159,7 +159,9 @@ Window {
                     for(var j=0;j<=2;j++){var yy=225+j*90;line(122,yy,1078,yy,j===1?"#b98540":"#4b3219",j===1?1.5:1);txt(j===0?"+6":j===1?"0":"-6",94,yy,13,gold,"sans-serif")}
                     for(var i=0;i<10;i++){var x=165+i*97, y=315-s.eq_gains[i]*15, selected=i===s.eq_band;line(x,225,x,405,"#4b3219",2);ctx.fillStyle=selected?bright:"#a77435";ctx.fillRect(x-15,y-6,30,12);var f=s.eqFrequencies[i];txt(f>=1000?(f/1000)+"k":f,x,438,15,selected?bright:gold,"sans-serif");txt((s.eq_gains[i]>0?"+":"")+Number(s.eq_gains[i]).toFixed(1),x,468,13,selected?bright:dim,"sans-serif")}
                     txt((s.eqEditQ?"JUSTER Q":"JUSTER dB")+"   ·   Q "+Number(s.eq_qs[s.eq_band]).toFixed(1),600,505,14,gold,"sans-serif")
-                    foot("BASS: BÅND / PROFIL · MELLOMTONE: NIVÅ / Q · LANGT TRYKK: LAGRE / FLAT · SKJERM LANGT: PÅ/AV")
+                    txt("KNAPP 2 · VRI: VELG BÅND    ·    TRYKK: NESTE PROFIL    ·    HOLD: LAGRE PROFIL",600,531,13,"#d2a463","sans-serif")
+                    txt("KNAPP 3 · VRI: JUSTER    ·    TRYKK: BYTT dB / Q    ·    HOLD: NULLSTILL TIL FLAT",600,550,13,"#d2a463","sans-serif")
+                    txt("KNAPP 5 · HOLD: SLÅ EQUALIZER PÅ / AV",600,569,13,"#d2a463","sans-serif")
                 } else if(s.mode===7){
                     title("V Æ R")
                     var w=s.weatherData || {}, usable=w.id && w.available
