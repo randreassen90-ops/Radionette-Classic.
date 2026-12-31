@@ -6,7 +6,7 @@ Med standardoppsettet: **hold høyre vriknapp (nummer 5) inne** for å sette rad
 
 Radionette stopper lokal lyd eller nettradio og lukker lydstrømmen. Valgt lokal kilde beholdes, men den starter ikke automatisk når radioen vekkes. Spotify Soloists dokumenterte grensesnitt har ingen egen `stop`-kommando: Radionette sender `pause` og deretter `deactivate` for å gi fra seg aktiv enhet. Dette er klargjort i programmet, men ikke testet med faktisk Spotify-konto eller Raspberry Pi.
 
-Berør skjermen, trykk en tast, eller trykk/vri en av encoderne for å vekke radioen. Den første handlingen brukes bare til oppvåkning. Oppstartsbildet vises på nytt, deretter klokken. Er klokkesiden uttrykkelig slått av, brukes første aktiverte skjerm. Den lokale lydkilden kan startes på nytt med et nytt trykk på venstre vriknapp/mellomrom; ingenting startes automatisk.
+Berør skjermen, trykk en tast, eller trykk/vri en av encoderne for å vekke radioen. Den første handlingen brukes bare til oppvåkning. Det gjelder også en kommando fra Radionettes fjernkontroll; statusavlesning vekker ikke radioen. Oppstartsbildet vises på nytt, deretter klokken. Er klokkesiden uttrykkelig slått av, brukes første aktiverte skjerm. Den lokale lydkilden kan startes på nytt med et nytt trykk på venstre vriknapp/mellomrom; ingenting startes automatisk.
 
 På equalizerskjermen brukes nå **langt trykk på knapp 4** til å slå de ti EQ-båndene på/av. Langt trykk på knapp 5 setter også der radioen i hvile. Egendefinerte encoderbindinger beholdes og kan oppføre seg annerledes; i F12 kan `screen_sleep` tildeles et trykk. Den gamle standardfordelingen oppdateres automatisk.
 

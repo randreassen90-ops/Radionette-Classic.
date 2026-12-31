@@ -349,7 +349,7 @@ story += [
     sub("Sett radioen i hvile"),
     step(1, "Hold høyre vriknapp, nummer 5, inne. På PC kan du også trykke F8 eller velge Sett radio i hvile i F12-panelet."),
     step(2, "Lokal lyd og nettradio stoppes, og programmet viser svart skjerm. Kilden beholdes for et senere, nytt avspillingsvalg."),
-    step(3, "Berør skjermen, trykk en tast eller bruk en encoder for å vekke radioen. Første handling vekker bare. Oppstartsbildet vises og deretter klokken, uten at musikken starter automatisk."),
+    step(3, "Berør skjermen, trykk en tast, bruk en encoder eller send en fjernkontrollkommando for å vekke radioen. Første handling vekker bare. Oppstartsbildet vises og deretter klokken, uten at musikken starter automatisk."),
     P("Spotify Soloist tilbyr ikke en egen stop-kommando: appen sender pause og deaktivering av aktiv enhet. Dette er ikke testet med faktisk Spotify-konto eller Raspberry Pi.", "SmallR"),
     sub("Hva er fysisk slått av?"),
     P("Svart bilde er implementert i programvaren. Det er ikke bekreftet at skjermens baklys eller strøm slås av. JAB6-forsterkeren styres ikke fysisk ennå. Raspberry Pi, Radionette og Home Assistant fortsetter i bakgrunnen.", "WarnR"),

@@ -11,6 +11,7 @@ from PySide6.QtTest import QTest
 from radionette.app import Radio, ROOT
 from radionette.encoders import DEFAULT_BINDINGS, PREVIOUS_BINDINGS
 from radionette.model import Settings
+from radionette.remote import RemoteBridge
 
 
 class StandbyTests(unittest.TestCase):
@@ -50,6 +51,26 @@ class StandbyTests(unittest.TestCase):
         self.radio.physicalButton(1,False,11.0)
         self.assertFalse(self.radio.screenSleeping)
         self.assertEqual(self.radio.state["playing"],before)
+
+    def test_remote_commands_wake_without_starting_or_changing_radio(self):
+        bridge = RemoteBridge(self.radio)
+        original_volume = self.radio.state["volume"]
+        original_station = self.radio.state["radio_station"]
+        for action, value in (("toggle", None), ("volume", 1), ("station", 0)):
+            self.radio.sleepScreen()
+            with patch.object(self.radio, "prepare_radio") as prepare:
+                result = bridge.execute(action, value)
+                self.assertFalse(self.radio.screenSleeping)
+                prepare.assert_not_called()
+                self.assertFalse(result["playing"])
+                self.assertEqual(self.radio.state["volume"], original_volume)
+                self.assertEqual(self.radio.state["radio_station"], original_station)
+        self.radio.sleepScreen()
+        bridge.execute("state")
+        self.assertTrue(self.radio.screenSleeping)
+        with self.assertRaises(ValueError):
+            bridge.execute("volume", -1)
+        self.assertTrue(self.radio.screenSleeping)
 
     def test_old_default_bindings_gain_standby_without_overwriting_custom(self):
         state=self.store.load();state["encoder_bindings"]={k:dict(v) for k,v in PREVIOUS_BINDINGS.items()};self.store.save(state)

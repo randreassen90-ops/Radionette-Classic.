@@ -35,20 +35,29 @@ class RemoteBridge(QObject):
         if action == "volume":
             if type(value) is not int or not 0 <= value <= 100:
                 raise ValueError("invalid volume")
-            radio.activity()
-            radio.setValue("volume", value)
+            if radio.screenSleeping:
+                radio.wakeScreen()
+            else:
+                radio.activity()
+                radio.setValue("volume", value)
         elif action == "station":
             if type(value) is not int or not 0 <= value < len(radio.state["radio_favorites"]):
                 raise ValueError("invalid station")
-            # Use existing station selection, independent of the visible screen.
-            radio.activity()
-            radio.select_radio_station(value - radio.state["radio_station"])
+            # The first remote command wakes the radio without changing stations.
+            if radio.screenSleeping:
+                radio.wakeScreen()
+            else:
+                radio.activity()
+                radio.select_radio_station(value - radio.state["radio_station"])
         elif action == "toggle":
-            radio.activity()
-            if radio.audio:
-                radio.toggleAudio()
-            elif radio.prepare_radio():
-                radio.audio.toggle()
+            if radio.screenSleeping:
+                radio.wakeScreen()
+            else:
+                radio.activity()
+                if radio.audio:
+                    radio.toggleAudio()
+                elif radio.prepare_radio():
+                    radio.audio.toggle()
         elif action != "state":
             raise ValueError("unknown action")
         state = radio.stateMap
