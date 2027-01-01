@@ -61,6 +61,57 @@ class ClimateTests(LightingTests):
         self.assertEqual(self.light.climates,[])
         self.assertEqual(self.light.selectedClimate,{})
 
+    def test_two_real_devices_are_selected_and_addressed_independently(self):
+        other = climate(); other["entity_id"] = "climate.andre"; other["attributes"]["friendly_name"] = "Andre etasje"
+        Handler.states.append(other); self.light.refresh()
+        self.assertTrue(until(lambda: len(self.light.climates)==2))
+        self.light.selectClimate("climate.andre")
+        self.light.climateOption("climate.stue", "mode", "off")
+        QTest.qWait(50); self.assertEqual(Handler.commands, [])
+        self.light.climateOption("climate.andre", "mode", "off"); self.wait_action(1)
+        self.assertEqual(Handler.commands[0][1]["entity_id"], "climate.andre")
+        self.light.selectClimate("climate.stue")
+        self.light.climateTemperature("climate.stue", 21.5); self.wait_action(2)
+        self.assertEqual(Handler.commands[1][1]["entity_id"], "climate.stue")
+
+    def test_demo_two_units_isolated_and_replaced_on_connection(self):
+        tmp=tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        store=Settings(Path(tmp.name)/"demo.sqlite"); self.addCleanup(store.close)
+        radio=Radio(store); radio.ha.setLiveEnabled(False)
+        engine=QQmlApplicationEngine(); engine.rootContext().setContextProperty("radio",radio)
+        engine.rootContext().setContextProperty("skipStartup",True)
+        engine.load(QUrl.fromLocalFile(str(ROOT/"qml"/"Main.qml")))
+        self.assertTrue(engine.rootObjects()); window=engine.rootObjects()[0]
+        window.resize(1200,675); radio.setValue("mode",8); window.setProperty("smartPage","Klima")
+        def find(item,name):
+            if item.objectName()==name:return item
+            for child in item.childItems():
+                found=find(child,name)
+                if found:return found
+            return None
+        def click(item):
+            self.assertIsNotNone(item)
+            QTest.mouseClick(window,Qt.LeftButton,pos=item.mapToScene(QPointF(item.width()/2,item.height()/2)).toPoint())
+        try:
+            QTest.qWait(150); click(find(window.contentItem(),"climate-demo-toggle"))
+            panel=find(window.contentItem(),"climateControl")
+            self.assertTrue(panel.property("demo"))
+            self.assertIn("SIMULERING",find(window.contentItem(),"smartDataSource").property("text"))
+            self.assertTrue(until(lambda:find(window.contentItem(),"ha-climate-demo.etasje") is not None))
+            click(find(window.contentItem(),"ha-climate-demo.etasje"))
+            self.assertEqual(panel.property("chosen").toVariant()["target"],20)
+            click(find(window.contentItem(),"climate-temp-up"))
+            self.assertEqual(panel.property("chosen").toVariant()["target"],20.5)
+            click(find(window.contentItem(),"ha-climate-demo.stue"))
+            self.assertEqual(panel.property("chosen").toVariant()["target"],22)
+            self.assertEqual(Handler.commands,[])
+            radio.ha.connectTo(self.url,"test-token")
+            self.assertTrue(until(lambda:radio.ha.configured))
+            self.assertFalse(panel.property("demo"))
+            self.assertEqual(Handler.commands,[])
+        finally:
+            radio.timer.stop(); radio.ha.disconnectFrom(); window.close()
+
     def test_climate_qml_interaction(self):
         tmp=tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
         store=Settings(Path(tmp.name)/"settings.sqlite"); self.addCleanup(store.close)

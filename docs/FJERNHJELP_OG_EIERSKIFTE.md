@@ -46,7 +46,7 @@ Dette er ingen signaturverifisering av hver versjon eller garanti for at en GitH
 
 ## 4. Ved eierskifte
 
-I Radionette åpner du **Smarthjem → Hjem → Fjern smarthjemoppsett** og bekrefter. Vent på status om at lagret nøkkel er fjernet; hvis nøkkellageret melder feil, prøv igjen og kontroller systemets nøkkellager. Tilbakekall også den gamle tilgangsnøkkelen i Home Assistant. Den nye eieren oppretter sin egen Home Assistant-tilkobling og velger sine egne sensorer.
+I Radionette åpner du **Administrator → Hjem → Fjern smarthjemoppsett** og bekrefter. Vent på status om at lagret nøkkel er fjernet; hvis nøkkellageret melder feil, prøv igjen og kontroller systemets nøkkellager. Tilbakekall også den gamle tilgangsnøkkelen i Home Assistant. Den nye eieren oppretter sin egen Home Assistant-tilkobling og velger sine egne sensorer.
 
 Dette er ikke en full fabrikktilbakestilling: Wi-Fi-passord, Tailscale-medlemskap, OS-brukere, filer, appens øvrige innstillinger og eventuell lokal Home Assistant-installasjon kan fortsatt inneholde persondata. Fjern enheten fra Tailscale og andre kontoer, sikkerhetskopier det du vil beholde, og slett/installer lagringsmediet på nytt før overlevering. Ny eier må selv opprette nye kontoer og installere ønskede integrasjoner. Hue Bridge, kameraer og andre enheter tilhører det opprinnelige hjemmet og overføres ikke automatisk.
 
@@ -56,7 +56,7 @@ Dette er ikke en full fabrikktilbakestilling: Wi-Fi-passord, Tailscale-medlemska
 Dette forutsetter at selger har levert en ren, fungerende installasjon av Raspberry Pi OS, Radionette og Home Assistant Container, uten tidligere brukeres data. Å reinstallere lagringsmediet fjerner også programmene: selger må derfor installere og teste dem på nytt før overlevering. Prosjektet har foreløpig ingen automatisert, testet fabrikktilbakestilling eller ferdig gjenopprettingsimage.
 
 1. Start radioen, koble til tastatur, og velg eget nettverk under **Smarthjem → Wi-Fi**.
-2. Velg **Smarthjem → Hjem → Oppsett for nytt hjem**. Trykk **Åpne Home Assistant på radioen**. Knappen åpner den lokale adressen i systemets nettleser, men installerer eller starter ikke Home Assistant. Hvis siden ikke vises, kontroller først at containeren er startet og klar.
+2. Velg **Administrator → Hjem → Oppsett for nytt hjem**. Trykk **Åpne Home Assistant på radioen**. Knappen åpner den lokale adressen i systemets nettleser, men installerer eller starter ikke Home Assistant. Hvis siden ikke vises, kontroller først at containeren er startet og klar.
 3. I Home Assistant velger du opprettelse av nytt hjem og lager din egen eierkonto. Hvis du allerede har en bruker på denne installasjonen, logger du inn. Legg til ønskede integrasjoner under Innstillinger → Enheter og tjenester.
 4. Opprett en langvarig tilgangsnøkkel under brukerprofil → Sikkerhet i Home Assistant. Gå tilbake til Radionette, lim inn nøkkelen, velg eventuelt sikker lagring og trykk **Koble til**. Nøkkelen er som et passord og må ikke deles. Automatisk tilkobling avhenger av fungerende og opplåst nøkkellager.
 5. Kontroller et lys eller en sensor. Dersom enheter ikke oppdages, følg integrasjonens egne oppsettsanvisninger. Enheter fra tidligere eiers hjem er ikke automatisk tilgjengelige.

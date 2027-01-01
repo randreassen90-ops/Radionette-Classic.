@@ -27,6 +27,8 @@ Item {
             spacing:8*panel.unit
             HomeButton { objectName:"home-setup-connect"; text:"Koble til"; onClicked:{ panel.radio.setValue("ha_url",base.text); panel.radio.ha.connectRemember(base.text,token.text,remember.checked); token.clear() } }
             HomeButton { text:"Koble fra"; onClicked:panel.radio.ha.disconnectFrom() }
+            HomeButton { objectName:"home-refresh"; text:"Oppdater"; onClicked:panel.radio.ha.refresh() }
+            HomeButton { objectName:"home-forget"; text:"Glem lagret nøkkel"; onClicked:panel.radio.ha.forgetCredentials() }
             CheckBox { id:remember; text:"Lagre nøkkel sikkert"; checked:panel.radio.stateMap.ha_remember; palette.windowText:"#eac48a"; font.pixelSize:13*panel.unit }
         }
         Text { width:parent.width; wrapMode:Text.WordWrap; text:panel.radio.ha.status; color:"#eac48a"; font.pixelSize:13*panel.unit }

@@ -224,9 +224,16 @@ class UiTests(unittest.TestCase):
     def test_01d_home_setup_and_handover(self):
         self.radio.setValue("enabled_modes", list(MODE_IDS))
         self.radio.setValue("mode", 8)
-        self.window.setProperty("smartPage", "Hjem")
+        self.window.setProperty("smartPage", "Lys")
+        self.assertFalse(self.radio.admin.unlocked)
+        self.window.setProperty("adminVisible", True)
+        admin = self.window.findChild(QObject, "admin-panel")
+        admin.setProperty("page", "Hjem")
+        self.assertFalse(self.window.findChild(QObject, "homeSetup").property("visible"))
+        self.assertTrue(self.radio.admin.unlock("admin"))
         QTest.qWait(100)
         self.assertIsNotNone(self.window.findChild(QObject, "homeSetup"))
+        self.assertTrue(self.window.findChild(QObject, "homeSetup").property("visible"))
         self.assertIsNotNone(self.window.findChild(QObject, "home-setup-token"))
         def find_visual(item, name):
             if item.objectName() == name:
@@ -265,6 +272,10 @@ class UiTests(unittest.TestCase):
         self.assertEqual(saved["ha_url"], "http://127.0.0.1:8123")
         self.assertEqual(saved["ha_last_camera"], "")
         self.assertEqual(saved["ha_energy_entities"], {})
+        close = find_visual(self.window.contentItem(), "admin-close")
+        point = close.mapToScene(QPointF(close.width()/2, close.height()/2)).toPoint()
+        QTest.mouseClick(self.window, Qt.LeftButton, pos=point)
+        QTest.qWait(100)
         self.radio.setValue("mode", 0)
 
     def test_02_controls_and_developer_mode(self):

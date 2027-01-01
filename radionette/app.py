@@ -22,6 +22,7 @@ from .soloist import Soloist
 from .met_weather import MetWeather
 from .admin import AdminGate
 from .amplifier import AmplifierPolicy
+from .brightness import display_brightness
 from .wifi import WifiManager
 from .home_assistant import HomeAssistant, validate_base_url
 
@@ -50,6 +51,7 @@ class Radio(QObject):
         self._met = MetWeather(self)
         self._met.changed.connect(self.changed)
         self._ha = HomeAssistant(self)
+        self._ha.lighting.changed.connect(self.changed)
         self._ha.setPreferredCamera(self.state.get("ha_last_camera", ""))
         self._ha.cameraSelected.connect(self._remember_camera)
         self._ha.rememberChanged.connect(self._remember_vault)
@@ -201,6 +203,14 @@ class Radio(QObject):
     @Property("QVariantList", constant=True)
     def availableModes(self):
         return [{"id": i, "name": MODES[i]} for i in MODE_IDS]
+
+    @Slot(str)
+    def setBrightnessSensor(self, entity):
+        if entity and not any(item["id"] == entity and (item.get("device_class") == "illuminance" or item.get("unit", "").lower() in ("lx", "lux")) for item in self.ha.lighting.sensors):
+            return
+        self.state["ha_light_sensor"] = entity
+        self.store.save(self.state)
+        self.changed.emit()
 
     @Slot(str)
     def setWeatherEntity(self, entity):
@@ -402,6 +412,7 @@ class Radio(QObject):
     @Property("QVariantMap", notify=changed)
     def stateMap(self):
         result = dict(self.state)
+        result["effectiveBrightness"], result["brightnessStatus"] = display_brightness(self.state, self._ha.lighting.sensors, self._ha.lighting.online)
         result["modeName"] = MODES[result["mode"]]
         result["radioStations"] = list(self.state["radio_favorites"])
         result["radioActive"] = bool(self.audio and self.audio.is_radio)
@@ -623,6 +634,7 @@ class Radio(QObject):
         self.state["ha_last_camera"] = ""
         self.state["ha_energy_entities"] = {}
         self.state["ha_weather_entity"] = ""
+        self.state["ha_light_sensor"] = ""
         self.store.save(self.state)
         self.changed.emit()
 

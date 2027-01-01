@@ -72,7 +72,7 @@ Docker-konfigurasjonen er ment å forsøke å starte Home Assistant igjen ved om
 
 ## 4. Lag ditt eget hjem i Home Assistant
 
-1. På Pi, åpne nettleseren og skriv **http://127.0.0.1:8123/**. Knappen **Smarthjem → Hjem → Oppsett for nytt hjem → Åpne Home Assistant på radioen** åpner samme lokale adresse. Knappen installerer eller starter ikke Home Assistant.
+1. På Pi, åpne nettleseren og skriv **http://127.0.0.1:8123/**. Knappen **Administrator → Hjem → Oppsett for nytt hjem → Åpne Home Assistant på radioen** åpner samme lokale adresse. Knappen installerer eller starter ikke Home Assistant.
 2. Når velkomstsiden vises, velg opprettelse av et nytt hjem. Velg navn, brukernavn og et eget sterkt passord, og følg Home Assistants oppsett for sted og øvrige valg. Ikke send passordet til noen.
 3. Velg **Innstillinger → Enheter og tjenester → Legg til integrasjon**. Start med for eksempel Philips Hue, følg instruksjonene og trykk eventuelt på knappen på bridgen når Home Assistant ber om det. Eksisterende Hue-app skal fortsatt fungere. Du kan legge til andre integrasjoner senere.
 4. Hvis du heller vil bruke PC/telefon i samme hjemmenett: finn Pi-adressen på Pi med `hostname -I`, og åpne `http://PI-ADRESSE:8123/` på den andre enheten. Adressen 127.0.0.1 på telefonen betyr telefonen selv, ikke radioen. Lokal HTTP er ukryptert: bruk bare et betrodd hjemmenett og åpne ikke porten mot internett.
@@ -82,7 +82,7 @@ Offisiell guide med bilder: [Home Assistants førstegangsoppsett](https://www.ho
 ## 5. Koble Home Assistant til Radionette
 
 1. I Home Assistant: åpne din **brukerprofil → Sikkerhet**, finn langvarige tilgangsnøkler og opprett en for Radionette. Kopier nøkkelen når Home Assistant viser den. Den er som et passord og må ikke deles.
-2. Åpne Radionette, bla til **Smarthjem**, og velg **Hjem**. La adressen være `http://127.0.0.1:8123` når Home Assistant kjører på samme Pi.
+2. Åpne Radionette, bla til **Om radioen**, trykk tre ganger, lås opp administrator, og velg **Hjem**. La adressen være `http://127.0.0.1:8123` når Home Assistant kjører på samme Pi.
 3. Lim inn nøkkelen og trykk **Koble til**. Velg **Lagre nøkkel sikkert** hvis du vil prøve automatisk tilkobling, og kontroller statusmeldingen. Det krever et fungerende og opplåst nøkkellager i den grafiske Pi-økten; dette er ikke testet på Pi. Uten lagring må nøkkelen oppgis igjen etter omstart.
 4. Gå til **Lys** eller **Sensorer** og kontroller én faktisk enhet. Er Home Assistant ikke tilkoblet, kan enkelte sider vise tydelig merkede simulerte data.
 

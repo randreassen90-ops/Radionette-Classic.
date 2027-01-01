@@ -14,7 +14,7 @@ MODES = ("Clock", "Spectrum", "Now playing", None, "VU meters", None, "System", 
 # Navigation order is independent of persistent screen IDs.
 MODE_IDS = (0, 2, 10, 1, 4, 9, 7, 8, 6)
 TRACKS = (("Nordlys", "SENJA", "Northern Lights"), ("Hav og Himmel", "SENJA", "Coastal sketches"), ("Midnight Sun", "SENJA", "Northern Lights"))
-DEFAULTS = dict(mode=0, volume=55, bass=0, treble=0, light=55, temperature=42, connected=False, playing=True, bands=48, track=0, enabled_modes=list(MODE_IDS), mode_order=list(MODE_IDS), brightness=100, night_mode=False, auto_brightness=False, location="Silsand", language="no", encoder_bindings=None, weather_temp=4.2, weather_wind=4.0, standby_seconds=0, default_mode=0, home_pages=["Lys","Kamera","Klima","Energi","Sensorer","Scener"], ha_last_camera="", ha_url="http://127.0.0.1:8123", ha_remember=False, ha_saved_url="", eq_enabled=True, eq_gains=[0.0]*10, eq_qs=[1.4]*10, eq_band=0, eq_profile="Flat", eq_user_profiles={}, eq_migrated=False, eq_dirty=False)
+DEFAULTS = dict(mode=0, volume=55, bass=0, treble=0, light=55, temperature=42, connected=False, playing=True, bands=48, track=0, enabled_modes=list(MODE_IDS), mode_order=list(MODE_IDS), brightness=100, night_mode=False, auto_brightness=True, location="Silsand", language="no", encoder_bindings=None, weather_temp=4.2, weather_wind=4.0, standby_seconds=0, default_mode=0, home_pages=["Lys","Kamera","Klima","Energi","Sensorer","Scener"], ha_last_camera="", ha_url="http://127.0.0.1:8123", ha_remember=False, ha_saved_url="", eq_enabled=True, eq_gains=[0.0]*10, eq_qs=[1.4]*10, eq_band=0, eq_profile="Flat", eq_user_profiles={}, eq_migrated=False, eq_dirty=False)
 # The dial positions are station presets, not analogue broadcast frequencies.
 RADIO_STATIONS = (
     {"name": "NRK P1 Troms", "region": "TROMS · NORGE", "url": "https://lyd.nrk.no/nrk_radio_p1_troms_mp3_h", "position": 0.22},
@@ -29,6 +29,7 @@ DEFAULTS["radio_screen_migrated"] = False
 DEFAULTS["spotify_screen_migrated"] = False
 DEFAULTS["ha_energy_entities"] = {}
 DEFAULTS["ha_weather_entity"] = ""
+DEFAULTS["ha_light_sensor"] = ""
 
 def eq_values(value, default, low, high):
     if not isinstance(value, list) or len(value) != 10:
@@ -130,6 +131,8 @@ class Settings:
         values["eq_band"] = int(clamp(values.get("eq_band") if type(values.get("eq_band")) is int else 0, 0, 9))
         weather_entity = values.get("ha_weather_entity")
         values["ha_weather_entity"] = weather_entity if isinstance(weather_entity,str) and (not weather_entity or re.fullmatch(r"weather\.[a-z0-9_]+",weather_entity)) else ""
+        light_sensor = values.get("ha_light_sensor")
+        values["ha_light_sensor"] = light_sensor if isinstance(light_sensor, str) and (not light_sensor or re.fullmatch(r"sensor\.[a-z0-9_]+", light_sensor)) else ""
         energy = values.get("ha_energy_entities")
         values["ha_energy_entities"] = {key: value for key, value in energy.items()
             if key in ("home_power", "charger_power", "charger_status", "charger_energy")

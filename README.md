@@ -10,7 +10,7 @@ En detaljert guide fra Windows til Pi finnes i [PC til Raspberry Pi](docs/PC_TIL
 
 ## Norsk installasjons- og tilkoblingsmanual
 
-[Åpne PDF-manualen](output/pdf/Radionette_installasjon_og_tilkobling_v27.pdf) for Windows, Raspberry Pi 5, tilkoblingsforslag for Waveshare 9533, Geekworm G469 og WONDOM JAB6, Home Assistant, Hue, Reolink, Zaptec og testing. Radioen er planlagt uten batteri. Manualen inneholder kildeangitte produktbilder, et delt referansebilde av radiokabinettet og skjematiske koblingsillustrasjoner. Maskinvareforslaget er ikke verifisert på fysisk utstyr. Manualen kan oppdateres med `docs/build_manual.py` på Windows med ReportLab og Pillow installert separat; de skjematiske bildene genereres av `docs/build_wiring_images.py`.
+[Åpne PDF-manualen](output/pdf/Radionette_installasjon_og_tilkobling_v28.pdf) for Windows, Raspberry Pi 5, tilkoblingsforslag for Waveshare 9533, Geekworm G469 og WONDOM JAB6, Home Assistant, Hue, Reolink, Zaptec og testing. Radioen er planlagt uten batteri. Manualen inneholder kildeangitte produktbilder, et delt referansebilde av radiokabinettet og skjematiske koblingsillustrasjoner. Maskinvareforslaget er ikke verifisert på fysisk utstyr. Manualen kan oppdateres med `docs/build_manual.py` på Windows med ReportLab og Pillow installert separat; de skjematiske bildene genereres av `docs/build_wiring_images.py`.
 
 [Første oppstart på Raspberry Pi](docs/PI_FORSTE_OPPSTART.md) beskriver installasjon og test av Home Assistant, lyd, EQ og Zaptec steg for steg. Brukerveiledningen finnes også i PDF-manualens kapittel 15–19.
 
@@ -30,7 +30,7 @@ Nybegynnerveiledning: [Sett opp Home Assistant for første gang](docs/HOME_ASSIS
 
 Valgfri fjernhjelp er forberedt med Tailscale SSH. Et manuelt oppdateringsverktøy kontrollerer Git-kilde og krever en bestemt gjennomgått revisjon; det installerer ikke avhengigheter eller starter appen på nytt. Se [stegvis veiledning](docs/FJERNHJELP_OG_EIERSKIFTE.md). Dette er ikke testet på fysisk Raspberry Pi, og fjernhjelp er ikke automatisk aktivert.
 
-Under **Smarthjem → Hjem** kan du koble til et annet Home Assistant-hjem eller bekrefte fjerning av smarthjemoppsettet. Kontroll av nøkkellagerets resultat og separat sletting av Wi-Fi, VPN og andre persondata er nødvendig før overlevering.
+Under **Administrator → Hjem** kan du koble til et annet Home Assistant-hjem eller bekrefte fjerning av smarthjemoppsettet. Kontroll av nøkkellagerets resultat og separat sletting av Wi-Fi, VPN og andre persondata er nødvendig før overlevering.
 
 ## Zigbee: SMLight SLZB-06M
 
@@ -40,7 +40,7 @@ Planlagt LAN-koordinator for Zigbee er **SMLight SLZB-06M** med antennen plasser
 
 Radionette kan vise og styre lys, grupperte romlys og scener som er tilgjengelige i Home Assistant. Den eksisterende Hue Bridge og Hue-appen beholdes. Se [Hue-veiledningen](docs/PHILIPS_HUE.md) for oppsett og begrensninger. Løsningen er testet mot en lokal testserver på Windows, men ikke med en ekte Hue Bridge eller Home Assistant.
 
-Et valgfritt Home Assistant Container-oppsett er forberedt for Raspberry Pi. I F12-panelet kan Radionette kobles til Home Assistant og forsøke HLS-direktevideo fra kameraer som først er lagt til der. Stillbilder brukes som reserve. Sist valgte kamera og adressen kan huskes; etter brukerens uttrykkelige valg kan tilgangsnøkkelen lagres i operativsystemets nøkkellager for automatisk tilkobling. Uten et fungerende nøkkellager lagres den bare i minnet. Simulatoren fungerer fortsatt uten nettverk.
+Et valgfritt Home Assistant Container-oppsett er forberedt for Raspberry Pi. Under Administrator → Hjem kan Radionette kobles til Home Assistant og forsøke HLS-direktevideo fra kameraer som først er lagt til der. Stillbilder brukes som reserve. Sist valgte kamera og adressen kan huskes; etter brukerens uttrykkelige valg kan tilgangsnøkkelen lagres i operativsystemets nøkkellager for automatisk tilkobling. Uten et fungerende nøkkellager lagres den bare i minnet. Simulatoren fungerer fortsatt uten nettverk.
 
 HLS-avspilling og innloggingsflyten er testet på Windows med lokale testtjenester, en lydløs testvideo og et falskt nøkkellager, men **ikke med ekte Home Assistant, Reolink eller Raspberry Pi**. Ferdig plug-and-play kan derfor ikke garanteres. Oppstart, stopp, sikkerhet og gjenstående arbeid er beskrevet i [Home Assistant-veiledningen](docs/HOME_ASSISTANT.md).
 
@@ -54,7 +54,7 @@ Skjermens bredde, høyde og plassering kan stilles inn med det separate engangsv
 
 Trykk **F12** for Windows-simulatoren. Rull ned til «Fem simulerte encodere» for å prøve rotasjon og korte/lange trykk og velge funksjoner. Utgangspunktet er encoder 1 volum/spill-pause, 2 bass, 3 mellomtone, 4 diskant og 5 skjermvalg/forsterkerknapp. Forsterkerknappen viser foreløpig «Ikke tilkoblet»; fysisk JAB6-styring er ikke implementert. Dette er endringsbare valg. Endring av volum- eller skjermencoderen bytter plass med den tidligere funksjonen, slik at begge fortsatt er dedikerte. Panelet kan også aktivere/deaktivere skjermbilder og smarthjemsider, simulere nettverksfeil, endre vær og sensorer, og stille lysstyrke, nattmodus og automatisk retur til en standardskjerm. Null sekunder slår automatisk retur av.
 
-Smarthjemsiden betjenes med mus eller berøring. Uten Home Assistant vises simulerte lamper, kamera, klima, sensorer og scener; energisiden viser ingen faktiske verdier. Med Home Assistant tilkoblet brukes reelle tilgjengelige lys, scener, kameraer og sensorer på de respektive sidene. Sensorer er kun avlesning; vær kan hentes fra en valgt Home Assistant-værentitet. Uten Home Assistant er værdata simulert. Stedsnavn kan endres i Smarthjem → Hjem. Nettradio- og smarthjembildene støtter berøring.
+Smarthjemsiden betjenes med mus eller berøring. Uten Home Assistant vises simulerte lamper, kamera, sensorer og scener; på Klima kan en tydelig merket demonstrasjon med to varmepumper aktiveres; energisiden viser ingen faktiske verdier. Med Home Assistant tilkoblet brukes reelle tilgjengelige lys, scener, kameraer og sensorer på de respektive sidene. Sensorer er kun avlesning; vær kan hentes fra en valgt Home Assistant-værentitet. Uten Home Assistant er værdata simulert. Stedsnavn kan endres i Administrator → Hjem. Nettradio- og smarthjembildene støtter berøring.
 
 **Dette er ikke ferdig maskinvareintegrasjon.** Home Assistant-klienten støtter lys og scener, kameraoversikt, forsøksvis HLS-video og valgfri systembasert nøkkellagring. Energisiden kan vise eksplisitt valgte Home Assistant-sensorer for bolig og lader, kun for avlesning; ukjente verdier er ikke simulerte. Zaptec-laderen krever egen Home Assistant-integrasjon, og direkte Sense HAN-data er ikke bekreftet støttet. Ekte Hue, Reolink, Zaptec og kameravideo er ikke verifisert. Tapo, strømpriser, historikk og termostatstyring er ikke integrert. Den øvrige smarthjemleverandøren er fortsatt en lokal simulator; øvrige lokale funksjoner er ikke avhengige av nettverket; nettradio krever internett. En valgfri GPIO-driver er lagt til, men ikke testet på Pi. Lysdiode, skjermens faktiske baklys, fysisk I²S/JAB6, Bluetooth-mottak, Spotify-lydruting, AUX og kontrollert avslutning er ikke integrert eller fysisk testet. Spotify Soloist kan styres lokalt når brukeren selv har installert og startet den; Soloist-lyd går foreløpig utenom appens EQ. Ingen DSP-parametere styres. Lysstyrken i simulatoren er et grafisk overlegg. Raspberry Pi er ikke testet; `config/hardware.example.json` og `deploy/radionette.service.example` er dokumentasjonseksempler som ikke lastes eller installeres.
 
@@ -115,3 +115,5 @@ Se [lydkilder og vær](docs/LYDKILDER_OG_VAER.md) for betjening, installasjon og
 En første utviklingsversjon av lokal fjernstyring finnes på Android-grenen. Se [oppsett og begrensninger](docs/ANDROID_FJERNKONTROLL.md). Tjenesten er avslått som standard og er ikke testet på Raspberry Pi eller Android-telefon.
 
 MELCloud og andre kompatible klimaenheter kan styres under **Smarthjem → Klima** via Home Assistant. Se [oppsett og begrensninger](docs/MELCLOUD.md). Dette er testet med en lokal testserver, ikke med en faktisk varmepumpe.
+
+Administrator åpnes ved å trykke tre ganger på Om radioen og låse opp. Under Lysstyrke kan automatisk bildedemping bruke en valgt Home Assistant-lyssensor; uten tilgjengelig sensor brukes fast lysstyrke. Fysisk baklys styres ikke.

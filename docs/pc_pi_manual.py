@@ -112,14 +112,14 @@ PAGES = [
 ('code','sudo docker compose logs --tail=100 homeassistant'),
 ('warn','Compose-filen er versjonsfestet. Kontroller ved installasjon at image-versjonen fortsatt finnes og er egnet. Containeren har ikke Home Assistant OS sin Supervisor/appbutikk. Ingen fysisk Pi-test er utført.')]),
 ('Installasjon 17 - Opprett ditt eget hjem', [
-('step','1. PI: åpne nettleseren på Pi og skriv <b>http://127.0.0.1:8123/</b> i adressefeltet. Vent hvis Home Assistant fortsatt starter. Når appen er installert kan Smarthjem → Hjem → Oppsett for nytt hjem også åpne denne adressen.'),
+('step','1. PI: åpne nettleseren på Pi og skriv <b>http://127.0.0.1:8123/</b> i adressefeltet. Vent hvis Home Assistant fortsatt starter. Når appen er installert kan Administrator → Hjem → Oppsett for nytt hjem også åpne denne adressen.'),
 ('step','2. På velkomstsiden velger du å opprette et nytt smarthjem. Skriv navn, eget brukernavn og passord når du blir bedt om det, og fullfør oppsettet for sted og øvrige valg. Du lager din egen eierkonto.'),
 ('step','3. Åpne Innstillinger → Enheter og tjenester → Legg til integrasjon. Velg Philips Hue og følg instruksjonene, inkludert eventuell bekreftelse på Hue Bridge. Test ett lys i Home Assistant først.'),
 ('p','Hue Bridge beholdes, og eksisterende Hue-app kan fortsatt brukes. Oppdagelse og navn i skjermbildene avhenger av enheter og Home Assistant-versjon. <a href="https://www.home-assistant.io/getting-started/onboarding/">Offisiell veiledning for første oppstart</a>.'),
 ('warn','Hvis siden ber om en gammel eiers passord eller viser andres enheter, er ikke systemet klargjort for nytt hjem. Ikke slett data på måfå; avklar først.')]),
 ('Installasjon 18 - Koble Radionette til hjemmet', [
 ('step','1. I HOME ASSISTANT: åpne brukerprofil → Sikkerhet. Opprett en langvarig tilgangsnøkkel for Radionette og kopier den når den vises. Den er som et passord og må ikke deles.'),
-('step','2. PI / RADIONETTE: bla til Smarthjem → Hjem. Bruk http://127.0.0.1:8123 når Home Assistant kjører på samme Pi. Lim inn nøkkelen og trykk Koble til.'),
+('step','2. PI / RADIONETTE: bla til Administrator → Hjem. Bruk http://127.0.0.1:8123 når Home Assistant kjører på samme Pi. Lim inn nøkkelen og trykk Koble til.'),
 ('step','3. Hvis du velger Lagre nøkkel sikkert, les statusen. Automatisk tilkobling krever et fungerende og opplåst nøkkellager på Pi; dette er ikke testet på maskinvaren. Uten lagring må nøkkelen oppgis igjen etter omstart.'),
 ('step','4. Åpne Smarthjem → Lys eller Sensorer og sammenlign én verdi med Home Assistant. Simulerte data er merket. En sensor som er utilgjengelig, er ikke en bekreftet levende måling.'),
 ('p','Har du Home Assistant på en annen maskin, krever Radionettes klient HTTPS med gyldig sertifikat. Klargjør og verifiser den løsningen separat.')]),

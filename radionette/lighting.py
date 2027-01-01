@@ -85,6 +85,7 @@ def parse_sensors(raw):
         state = str(item.get("state", "unknown"))[:80]
         result.append({"id": entity, "name": str(attrs.get("friendly_name") or entity)[:120],
                        "state": state, "unit": str(attrs.get("unit_of_measurement") or "")[:24],
+                       "device_class": str(attrs.get("device_class") or "")[:40],
                        "available": state.lower() not in ("unknown", "unavailable", "none", ""),
                        "updated": str(item.get("last_updated") or "")[:40]})
     return sorted(result, key=lambda e: (e["name"].casefold(), e["id"]))

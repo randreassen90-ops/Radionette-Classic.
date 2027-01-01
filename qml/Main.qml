@@ -39,9 +39,11 @@ Window {
     }
     function syncCameraPage() {
         radio.ha.setCameraPageActive(!root.startupVisible && radio.stateMap.mode===8 && root.smartPage==="Kamera")
-        radio.ha.lighting.setActive(!root.startupVisible && (root.panelVisible || radio.stateMap.mode===7 || (radio.stateMap.mode===8 && (root.smartPage==="Lys" || root.smartPage==="Scener" || root.smartPage==="Energi" || root.smartPage==="Sensorer" || root.smartPage==="Klima"))))
+        radio.ha.lighting.setActive(!root.startupVisible && (root.panelVisible || (root.adminVisible && radio.admin.unlocked) || (radio.stateMap.auto_brightness && radio.stateMap.ha_light_sensor!=="") || radio.stateMap.mode===7 || (radio.stateMap.mode===8 && (root.smartPage==="Lys" || root.smartPage==="Scener" || root.smartPage==="Energi" || root.smartPage==="Sensorer" || root.smartPage==="Klima"))))
     }
     onSmartPageChanged: syncCameraPage()
+    onAdminVisibleChanged: syncCameraPage()
+    Connections { target:radio.admin; function onChanged() { root.syncCameraPage() } }
     onPanelVisibleChanged: syncCameraPage()
     onStartupVisibleChanged: syncCameraPage()
     Connections { target:radio; function onChanged() { root.syncCameraPage() } }
@@ -180,10 +182,7 @@ Window {
                     txt(s.audioActive?(s.radioActive?"NETTRADIO · DIGITAL SIGNALBEHANDLING":"LOKAL LYD · DIGITAL SIGNALBEHANDLING"):"INGEN LYDKILDE · F12: VELG LYD",600,157,12,dim,"sans-serif")
                     for(var j=0;j<=2;j++){var yy=225+j*90;line(122,yy,1078,yy,j===1?"#b98540":"#4b3219",j===1?1.5:1);txt(j===0?"+6":j===1?"0":"-6",94,yy,13,gold,"sans-serif")}
                     for(var i=0;i<10;i++){var x=165+i*97, y=315-s.eq_gains[i]*15, selected=i===s.eq_band;line(x,225,x,405,"#4b3219",2);ctx.fillStyle=selected?bright:"#a77435";ctx.fillRect(x-15,y-6,30,12);var f=s.eqFrequencies[i];txt(f>=1000?(f/1000)+"k":f,x,438,15,selected?bright:gold,"sans-serif");txt((s.eq_gains[i]>0?"+":"")+Number(s.eq_gains[i]).toFixed(1),x,468,13,selected?bright:dim,"sans-serif")}
-                    txt((s.eqEditQ?"JUSTER Q":"JUSTER dB")+"   ·   Q "+Number(s.eq_qs[s.eq_band]).toFixed(1),600,505,14,gold,"sans-serif")
-                    txt("KNAPP 2 · VRI: VELG BÅND    ·    TRYKK: NESTE PROFIL    ·    HOLD: LAGRE PROFIL",600,531,13,"#d2a463","sans-serif")
-                    txt("KNAPP 3 · VRI: JUSTER    ·    TRYKK: BYTT dB / Q    ·    HOLD: NULLSTILL TIL FLAT",600,550,13,"#d2a463","sans-serif")
-                    txt("KNAPP 4 · HOLD: SLÅ EQUALIZER PÅ / AV",600,569,13,"#d2a463","sans-serif")
+                    txt(s.eqEditQ ? "JUSTERER BÅNDBREDDE" : "JUSTERER NIVÅ",600,515,14,gold,"sans-serif")
                 } else if(s.mode===7){
                     title("V Æ R")
                     var w=s.weatherData || {}, usable=w.id && w.available
@@ -231,15 +230,15 @@ Window {
             Column {
                 anchors.fill: parent; anchors.margins: 35*smartView.unit; spacing: 13*smartView.unit
                 Text { width:parent.width; text:"S M A R T H J E M"; color:"#ffd580"; font.pixelSize:22*smartView.unit; horizontalAlignment:Text.AlignHCenter }
-                Text { objectName:"smartDataSource"; width:parent.width; text:root.smartPage==="Spotify" ? "RADIONETTE  ·  SPOTIFY SOLOIST" : root.smartPage==="Hjem" ? "RADIONETTE  ·  TILKOBLING OG EIERSKIFTE" : root.smartPage==="Skjermer" ? "RADIONETTE  ·  SKJERMVALG" : root.smartPage==="Wi-Fi" ? (radio.wifi.available ? "RASPBERRY PI  ·  NETTVERKSOPPSETT" : "NETTVERKSOPPSETT  ·  IKKE TILGJENGELIG") : root.smartPage==="Klima" ? (!radio.ha.configured ? "HOME ASSISTANT  ·  IKKE TILKOBLET" : radio.ha.lighting.online ? "HOME ASSISTANT  ·  EKTE ENHETER" : "HOME ASSISTANT  ·  INGEN OPPDATERTE DATA") : (root.smartPage==="Energi" || (root.smartPage==="Sensorer" && radio.ha.configured)) ? (radio.ha.lighting.online ? "HOME ASSISTANT  ·  KUN AVLESNING" : "HOME ASSISTANT  ·  INGEN OPPDATERTE DATA") : radio.ha.configured && (root.smartPage==="Kamera" || root.smartPage==="Lys" || root.smartPage==="Scener" || root.smartPage==="Klima") ? "HOME ASSISTANT  ·  EKTE ENHETER" : root.smartPage==="Klima" ? "HOME ASSISTANT  ·  IKKE TILKOBLET" : radio.stateMap.home.online ? "SIMULERING  ·  LOKALE DEMODATA" : "SIMULERING  ·  NETTVERK UTILGJENGELIG"; color:"#a4773d"; font.pixelSize:11*smartView.unit; horizontalAlignment:Text.AlignHCenter }
+                Text { objectName:"smartDataSource"; width:parent.width; text:root.smartPage==="Spotify" ? "RADIONETTE  ·  SPOTIFY SOLOIST" : root.smartPage==="Hjem" ? "RADIONETTE  ·  TILKOBLING OG EIERSKIFTE" : root.smartPage==="Skjermer" ? "RADIONETTE  ·  SKJERMVALG" : root.smartPage==="Wi-Fi" ? (radio.wifi.available ? "RASPBERRY PI  ·  NETTVERKSOPPSETT" : "NETTVERKSOPPSETT  ·  IKKE TILGJENGELIG") : root.smartPage==="Klima" ? (climateControl.demo ? "SIMULERING  ·  TO EKSEMPELVARMEPUMPER" : !radio.ha.configured ? "HOME ASSISTANT  ·  IKKE TILKOBLET" : radio.ha.lighting.online ? "HOME ASSISTANT  ·  EKTE ENHETER" : "HOME ASSISTANT  ·  INGEN OPPDATERTE DATA") : (root.smartPage==="Energi" || (root.smartPage==="Sensorer" && radio.ha.configured)) ? (radio.ha.lighting.online ? "HOME ASSISTANT  ·  KUN AVLESNING" : "HOME ASSISTANT  ·  INGEN OPPDATERTE DATA") : radio.ha.configured && (root.smartPage==="Kamera" || root.smartPage==="Lys" || root.smartPage==="Scener" || root.smartPage==="Klima") ? "HOME ASSISTANT  ·  EKTE ENHETER" : root.smartPage==="Klima" ? "HOME ASSISTANT  ·  IKKE TILKOBLET" : radio.stateMap.home.online ? "SIMULERING  ·  LOKALE DEMODATA" : "SIMULERING  ·  NETTVERK UTILGJENGELIG"; color:"#a4773d"; font.pixelSize:11*smartView.unit; horizontalAlignment:Text.AlignHCenter }
                 Row {
                     width:parent.width; spacing:6*smartView.unit
                     Repeater {
-                        model:radio.stateMap.home_pages.concat(["Wi-Fi", "Skjermer", "Hjem", "Spotify"])
+                        model:radio.stateMap.home_pages.concat(["Wi-Fi", "Skjermer", "Spotify"])
                         delegate: Rectangle {
                             required property string modelData
                             objectName:"smart-tab-"+modelData
-                            width:(smartView.width-70*smartView.unit-(radio.stateMap.home_pages.length+3)*6*smartView.unit)/(radio.stateMap.home_pages.length+4); height:45*smartView.unit
+                            width:(smartView.width-70*smartView.unit-(radio.stateMap.home_pages.length+2)*6*smartView.unit)/(radio.stateMap.home_pages.length+3); height:45*smartView.unit
                             color:root.smartPage===modelData?"#3a2916":"#100c08"; border.color:"#946a34"
                             Text { anchors.centerIn:parent; text:parent.modelData; color:"#f1c77f"; font.pixelSize:15*smartView.unit }
                             MouseArea { anchors.fill:parent; onClicked:{ if(root.smartPage==="Kamera" && parent.modelData!=="Kamera") radio.homeCommand("leave_camera",""); root.smartPage=parent.modelData } }
@@ -247,16 +246,10 @@ Window {
                     }
                 }
                 Item {
-                    width:parent.width; height:330*smartView.unit
+                    width:parent.width; height:(root.smartPage==="Klima" ? 395 : 330)*smartView.unit
                     SpotifySetup {
                         objectName:"spotifySetup"; anchors.fill:parent; unit:smartView.unit; radio:root.radioBridge
                         visible:root.smartPage==="Spotify"
-                    }
-                    HomeSetup {
-                        objectName:"homeSetup"
-                        onFinished:keyTarget.forceActiveFocus()
-                        anchors.fill:parent; unit:smartView.unit; radio:root.radioBridge
-                        visible:root.smartPage==="Hjem"
                     }
                     ScreenSettings {
                         objectName:"screenSettings"
@@ -275,7 +268,7 @@ Window {
                         lighting: radio.ha.lighting
                     }
                     ClimateControl {
-                        objectName:"climateControl"; anchors.fill:parent; unit:smartView.unit
+                        id:climateControl; objectName:"climateControl"; anchors.fill:parent; unit:smartView.unit
                         visible:root.smartPage==="Klima"
                         lighting:radio.ha.lighting; configured:radio.ha.configured
                     }
@@ -374,7 +367,7 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
     }
     Rectangle {
         z: 10; anchors.fill: parent; color: "black"; visible: !root.startupVisible
-        opacity: Math.max(0, 1 - Math.min(radio.stateMap.brightness, radio.stateMap.night_mode ? 35 : 100, radio.stateMap.auto_brightness ? Math.max(10, radio.stateMap.light) : 100) / 100)
+        opacity: Math.max(0, 1 - Math.min(radio.stateMap.effectiveBrightness, radio.stateMap.night_mode ? 35 : 100) / 100)
         Behavior on opacity { NumberAnimation { duration: 600 } }
     }
     Item {
@@ -444,20 +437,7 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                 Label { text:radio.stateMap.audioActive ? "Volum: " + radio.stateMap.volume + "%" : "Volum: klar etter lydvalg"; color:"#eac48a" }
                 Slider { objectName:"audioVolume"; width:parent.width; from:0; to:100; stepSize:1; value:radio.stateMap.audioActive ? radio.stateMap.volume : 0; enabled:radio.stateMap.audioAvailable; onMoved:radio.setValue("volume",value) }
                 Label { width:parent.width; wrapMode:Text.Wrap; text:"Lukk panelet med ×. Bytt skjerm med pil opp/ned og juster EQ med Q/A og W/S."; color:"#b58c58" }
-                Label { text:"Home Assistant  ·  valgfritt"; color:"#ffd580" }
-                Label { width:parent.width; wrapMode:Text.Wrap; text:"Koble til Home Assistant. Du kan velge sikker lagring for automatisk tilkobling."; color:"#b58c58" }
-                TextField { id:haUrl; width:parent.width; text:radio.stateMap.ha_url; placeholderText:"Adresse til Home Assistant"; onEditingFinished:radio.setValue("ha_url",text) }
-                TextField { id:haToken; width:parent.width; echoMode:TextInput.Password; placeholderText:"Langvarig tilgangsnøkkel" }
-                CheckBox { id:rememberToken; text:"Lagre nøkkelen sikkert"; checked:radio.stateMap.ha_remember; palette.windowText:"#eac48a" }
-                Row {
-                    spacing:4
-                    Button { text:"Koble til"; onClicked:{ radio.ha.connectRemember(haUrl.text,haToken.text,rememberToken.checked); haToken.clear() } }
-                    Button { text:"Oppdater"; onClicked:radio.ha.refresh() }
-                    Button { text:"Koble fra"; onClicked:radio.ha.disconnectFrom() }
-                }
-                Label { width:parent.width; wrapMode:Text.Wrap; text:radio.ha.status; color:"#eac48a" }
-                Label { width:parent.width; wrapMode:Text.Wrap; visible:text!==""; text:radio.ha.vaultStatus; color:"#b58c58" }
-                Button { text:"Glem lagret nøkkel"; onClicked:radio.ha.forgetCredentials() }
+                Label { width:parent.width; wrapMode:Text.Wrap; text:"Home Assistant-tilkobling finnes i Administrator → Hjem."; color:"#b58c58" }
                 CheckBox { text:"Prøv direktevideo"; checked:radio.ha.liveEnabled; onClicked:radio.ha.setLiveEnabled(checked); palette.windowText:"#eac48a" }
                 Label { text:"Værkilde fra Home Assistant"; color:"#ffd580" }
                 ComboBox {
@@ -486,7 +466,7 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                 Label { text:"Development controls"; color:"#b58c58" }
                 Repeater {
                     model: [
-                        {name:"Ambient light", key:"light", min:0, max:100, step:1, unit:" %"},
+                        {name:"Simulert lysverdi (ikke lyssensor)", key:"light", min:0, max:100, step:1, unit:" %"},
                         {name:"Temperature", key:"temperature", min:10, max:90, step:1, unit:" °C"}
                     ]
                     delegate: Column {
@@ -573,7 +553,7 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                 }
                 Label { text:"Lysstyrke (simulert skjerm)"; color:"#eac48a" }
                 Slider { width:parent.width; from:5; to:100; value:radio.stateMap.brightness; onMoved:radio.setValue("brightness",value) }
-                CheckBox { text:"Automatisk lysstyrke"; checked:radio.stateMap.auto_brightness; onToggled:radio.setValue("auto_brightness",checked); palette.windowText:"#eac48a" }
+                CheckBox { text:"Automatisk med valgt lyssensor"; checked:radio.stateMap.auto_brightness; onToggled:radio.setValue("auto_brightness",checked); palette.windowText:"#eac48a" }
                 CheckBox { text:"Nattmodus"; checked:radio.stateMap.night_mode; onToggled:radio.setValue("night_mode",checked); palette.windowText:"#eac48a" }
                 Label { text:"Retur til standardskjerm (sekunder)"; color:"#eac48a" }
                 SpinBox { from:0; to:3600; stepSize:30; value:radio.stateMap.standby_seconds; onValueModified:radio.setValue("standby_seconds",value) }

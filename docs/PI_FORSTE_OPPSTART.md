@@ -47,7 +47,7 @@ sudo docker compose ps
 sudo sh status.sh
 ```
 
-Forvent at tjenesten `homeassistant` er startet. Første nedlasting krever internett. `compose.yaml` er versjonsfestet til `2026.12.3`; kontroller kompatibilitet og tilgjengelighet ved senere installasjon. Åpne `http://127.0.0.1:8123` på Pi-en og fullfør førstegangsoppsettet. Opprett en langvarig tilgangsnøkkel under brukerprofilens sikkerhetsinnstillinger. Åpne Radionette → F12 → Home Assistant, bruk samme adresse og nøkkel og trykk **Koble til**. Velg sikker lagring bare hvis systemets nøkkellager virker. Gi aldri nøkkelen til andre.
+Forvent at tjenesten `homeassistant` er startet. Første nedlasting krever internett. `compose.yaml` er versjonsfestet til `2026.12.3`; kontroller kompatibilitet og tilgjengelighet ved senere installasjon. Åpne `http://127.0.0.1:8123` på Pi-en og fullfør førstegangsoppsettet. Opprett en langvarig tilgangsnøkkel under brukerprofilens sikkerhetsinnstillinger. Åpne Radionette → Administrator → Hjem, bruk samme adresse og nøkkel og trykk **Koble til**. Velg sikker lagring bare hvis systemets nøkkellager virker. Gi aldri nøkkelen til andre.
 
 Installer Philips Hue-integrasjonen i Home Assistant og bekreft at lys og rom reagerer der først. I Radionette velg Smarthus → Lys. Hue Bridge beholdes; telefonappen skal fortsatt virke. Sikkerhetskopier valgt `HA_CONFIG_DIR` (eller standardmappen `deploy/homeassistant/data`) beskyttet: mappen kan inneholde sensitive data. Stopp tjenesten med `sudo docker compose stop` fra samme mappe; dette sletter ikke konfigurasjonen. Følg [Home Assistants Container-veiledning](https://www.home-assistant.io/installation/linux/) ved problemer.
 

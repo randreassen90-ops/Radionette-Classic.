@@ -52,7 +52,7 @@ Home Assistant Container har ikke Home Assistant OS sin innebygde appbutikk/Supe
 1. Fullfør kameraets nettverksoppsett i Reolinks app, og kontroller modell og eventuelt behov for Home Hub/NVR i [Reolinks integrasjonsdokumentasjon](https://www.home-assistant.io/integrations/reolink/).
 2. I Home Assistant: **Innstillinger → Enheter og tjenester → Legg til integrasjon → Reolink**. Følg veiledningen og kontroller at kameraet faktisk vises i Home Assistant. Kameraet kan i noen tilfeller bli oppdaget automatisk.
 3. Opprett en langvarig tilgangsnøkkel i Home Assistants **brukerprofil → Sikkerhet**, som beskrevet i [Home Assistants autentiseringsdokumentasjon](https://www.home-assistant.io/docs/authentication/). Behandle nøkkelen som et passord. Ikke send den i chat, legg den i filer eller commit den.
-4. Åpne Radionette, trykk **F12**, og finn «Home Assistant · valgfritt» øverst. Bruk `http://127.0.0.1:8123` når begge programmene kjører på samme Pi. Skriv inn nøkkelen og velg **Koble til**. Kryss eventuelt av for **Lagre nøkkelen sikkert** først. Bruk **Oppdater** etter at nye kameraer er lagt til.
+4. Åpne Radionette, åpne Om radioen, trykk tre ganger, lås opp med administratorpassordet og velg Hjem. Bruk `http://127.0.0.1:8123` når begge programmene kjører på samme Pi. Skriv inn nøkkelen og velg **Koble til**. Kryss eventuelt av for **Lagre nøkkelen sikkert** først. Bruk **Oppdater** etter at nye kameraer er lagt til.
 5. Åpne **Smarthjem → Kamera** med skjermvelgeren. Velg et kamera hvis det ikke velges automatisk. Status angir om video eller stillbilder vises; hvis du kobler fra, er simulatoren tilgjengelig igjen.
 
 Uten avkrysning holdes nøkkelen bare i minnet og må oppgis etter omstart. Med avkrysning forsøker programmet å lagre den i Windows Credential Locker, Linux Secret Service eller macOS Keychain via [keyring](https://keyring.readthedocs.io/en/stable/), først etter vellykket pålogging. Ved senere oppstart forsøkes automatisk tilkobling. Nøkkelen lagres ikke i SQLite eller Git, og det finnes ingen reserve i klartekst. Hvis nøkkellageret ikke finnes, er låst eller feiler, varsles brukeren og tilkoblingen gjelder bare denne økten. På Raspberry Pi må Secret Service og en opplåst nøkkelring være tilgjengelig i den grafiske brukerøkten; dette er ikke testet på Pi.
@@ -61,7 +61,7 @@ Uten avkrysning holdes nøkkelen bare i minnet og må oppgis etter omstart. Med 
 
 Bruk den eksisterende Hue Bridge og Hue-appen. Home Assistant kobles til bridgen, og Radionette henter tilgjengelige lys og scener fra Home Assistant. Se [Hue-veiledningen](PHILIPS_HUE.md) for oppsett av rom, scener og styring. Ingen ekte Hue Bridge er testet med løsningen ennå.
 
-Bruk **Glem lagret nøkkel** i F12-panelet for å stoppe tilkoblingen og slette den fra nøkkellageret. Hvis slettingen feiler, gis beskjed og automatisk innlogging slås av; prøv slettingen igjen når nøkkellageret er tilgjengelig. Glem først gammel nøkkel før lagret tilkoblingsadresse endres. Man kan ikke garantere automatisk oppdagelse eller kompatibilitet før den aktuelle kameramodellen er testet.
+Bruk **Glem lagret nøkkel** under Administrator → Hjem for å stoppe tilkoblingen og slette den fra nøkkellageret. Hvis slettingen feiler, gis beskjed og automatisk innlogging slås av; prøv slettingen igjen når nøkkellageret er tilgjengelig. Glem først gammel nøkkel før lagret tilkoblingsadresse endres. Man kan ikke garantere automatisk oppdagelse eller kompatibilitet før den aktuelle kameramodellen er testet.
 
 ## Zigbee og SMLight SLZB-06M
 
@@ -76,7 +76,7 @@ cd deploy/homeassistant
 sh stop.sh
 ```
 
-Radionette kan fortsatt brukes som før. Ikke slett konfigurasjonsmappen (`HA_CONFIG_DIR` eller `data/`) dersom oppsettet skal beholdes; ta en sikkerhetskopi av den separat på et beskyttet sted. For å stanse kameratilkoblingen i Radionette, velg **Koble fra** i F12-panelet. En lagret nøkkel huskes fortsatt; velg **Glem lagret nøkkel** hvis automatisk tilkobling og lagret nøkkel også skal fjernes. Prosjektets lokale simuleringsdata påvirkes ikke.
+Radionette kan fortsatt brukes som før. Ikke slett konfigurasjonsmappen (`HA_CONFIG_DIR` eller `data/`) dersom oppsettet skal beholdes; ta en sikkerhetskopi av den separat på et beskyttet sted. For å stanse kameratilkoblingen i Radionette, velg **Koble fra** under Administrator → Hjem-panelet. En lagret nøkkel huskes fortsatt; velg **Glem lagret nøkkel** hvis automatisk tilkobling og lagret nøkkel også skal fjernes. Prosjektets lokale simuleringsdata påvirkes ikke.
 
 Før produksjonsbruk gjenstår ende-til-ende-test på Pi 5, Home Assistant og aktuell Reolink-modell, oppkobling av systemets nøkkellager ved kioskstart, kameraoppsett fra produktets vanlige grensesnitt, og verifisering av bildeforsinkelse, ytelse, batterikameraer, hub/NVR og nettverksbrudd.
 

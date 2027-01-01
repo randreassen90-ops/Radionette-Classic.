@@ -7,8 +7,35 @@ Item {
     property var lighting
     property bool configured: false
     property real unit: 1
-    property var chosen: lighting.selectedClimate
-    property bool canAct: configured && lighting.online && !lighting.busy && chosen.id !== undefined && chosen.available
+    // Demo state is local to this screen and is never passed to Home Assistant.
+    property bool demo: false
+    property int demoIndex: 0
+    property var demoDevices: []
+    property var chosen: demo ? (demoDevices[demoIndex] || {}) : lighting.selectedClimate
+    property bool canAct: demo ? chosen.id !== undefined : configured && lighting.online && !lighting.busy && chosen.id !== undefined && chosen.available
+    onConfiguredChanged: if (configured && demo) demo = false
+    function startDemo() {
+        demoDevices = [
+            {id:"demo.stue", name:"Varmepumpe stue", state:"heat", available:true, current:21.2, target:22, unit:"°C", can_temperature:true, min:16, max:30, step:0.5, modes:["off","heat","cool","dry","fan_only","auto"], fan_modes:["auto","quiet","1","2","3"], fan:"auto", swing_modes:["auto","swing","1","2"], swing:"auto", swing_horizontal_modes:[], swing_horizontal:""},
+            {id:"demo.etasje", name:"Varmepumpe 2. etasje", state:"heat", available:true, current:19.1, target:20, unit:"°C", can_temperature:true, min:16, max:30, step:0.5, modes:["off","heat","cool","auto"], fan_modes:["auto","quiet","1","2"], fan:"quiet", swing_modes:["auto","swing"], swing:"auto", swing_horizontal_modes:[], swing_horizontal:""}
+        ]; demoIndex = 0; demo = true
+    }
+    function demoSet(key, value) {
+        if (!demo || !demoDevices[demoIndex]) return
+        var next = demoDevices.slice(); var item = Object.assign({}, next[demoIndex]); item[key] = value; next[demoIndex] = item; demoDevices = next
+    }
+    function selectDevice(id) {
+        if (demo) { for (var i=0;i<demoDevices.length;i++) if (demoDevices[i].id===id) { demoIndex=i; return } }
+        else lighting.selectClimate(id)
+    }
+    function setTemperature(value) {
+        if (demo) demoSet("target", value)
+        else lighting.climateTemperature(chosen.id, value)
+    }
+    function setOption(kind, value) {
+        if (demo) { var keys={mode:"state",fan:"fan",swing:"swing",horizontal:"swing_horizontal"}; if(keys[kind]) demoSet(keys[kind],value) }
+        else lighting.climateOption(chosen.id,kind,value)
+    }
     function labelMode(value) {
         var names = {"off":"Av", "heat":"Varme", "cool":"Kjøling", "auto":"Auto", "heat_cool":"Varme/kjøling", "dry":"Avfukting", "fan_only":"Kun vifte"}
         return names[value] || value || "–"
@@ -19,10 +46,17 @@ Item {
             width:parent.width*.38; height:parent.height; spacing:8*panel.unit
             Text { text:"V A R M E P U M P E"; color:"#ffd580"; font.pixelSize:19*panel.unit }
             Text { width:parent.width; wrapMode:Text.WordWrap; color:"#ad8754"; font.pixelSize:12*panel.unit
-                text:!panel.configured ? "Koble til Home Assistant og legg til MELCloud der." : !panel.lighting.online ? "Ingen oppdatert forbindelse til Home Assistant." : "Velg en enhet for å se og endre innstillinger." }
+                text:panel.demo ? "Eksempel med to varmepumper. Velg en for å prøve." : !panel.configured ? "Koble til Home Assistant og legg til MELCloud der." : !panel.lighting.online ? "Ingen oppdatert forbindelse til Home Assistant." : "Velg en enhet for å se og endre innstillinger." }
+            Basic.Button {
+                objectName:"climate-demo-toggle"; visible:!panel.configured; width:parent.width; height:34*panel.unit
+                text:panel.demo ? "AVSLUTT DEMO" : "VIS DEMO MED TO VARMEPUMPER"
+                background:Rectangle { color:parent.down?"#543819":"#171008"; border.color:"#a97a39" }
+                contentItem:Text { text:parent.text; color:"#ffd580"; font.pixelSize:12*panel.unit; horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter }
+                onClicked: { if(panel.demo) panel.demo=false; else panel.startDemo() }
+            }
             ListView {
-                objectName:"ha-climate-list"; width:parent.width; height:parent.height-65*panel.unit; clip:true; spacing:5*panel.unit
-                model:panel.lighting.climates
+                objectName:"ha-climate-list"; width:parent.width; height:parent.height-(panel.configured ? 65 : 105)*panel.unit; clip:true; spacing:5*panel.unit
+                model:panel.demo ? panel.demoDevices : panel.lighting.climates
                 ScrollBar.vertical:ScrollBar { policy:ScrollBar.AsNeeded }
                 delegate: Rectangle {
                     required property var modelData
@@ -34,7 +68,7 @@ Item {
                         width:parent.width*.68; elide:Text.ElideRight; text:parent.modelData.name; color:"#f1c77f"; font.pixelSize:15*panel.unit }
                     Text { anchors.right:parent.right; anchors.rightMargin:10*panel.unit; anchors.verticalCenter:parent.verticalCenter
                         text:parent.modelData.available ? panel.labelMode(parent.modelData.state) : "UTILGJ."; color:"#bd915a"; font.pixelSize:11*panel.unit }
-                    MouseArea { anchors.fill:parent; enabled:panel.lighting.online; onClicked:panel.lighting.selectClimate(parent.modelData.id) }
+                    MouseArea { anchors.fill:parent; enabled:panel.demo || panel.lighting.online; onClicked:panel.selectDevice(parent.modelData.id) }
                 }
                 Text { anchors.centerIn:parent; width:parent.width; visible:parent.count===0; wrapMode:Text.WordWrap; horizontalAlignment:Text.AlignHCenter
                     color:"#a4773d"; font.pixelSize:13*panel.unit; text:panel.configured ? "Ingen klimaenheter funnet." : "Ingen enheter tilkoblet." }
@@ -50,7 +84,7 @@ Item {
                 Text { width:parent.width; text:panel.chosen.id===undefined ? "Velg en varmepumpe" : panel.chosen.name
                     color:"#ffd580"; font.pixelSize:20*panel.unit; elide:Text.ElideRight }
                 Text { width:parent.width; wrapMode:Text.WordWrap; color:"#ad8754"; font.pixelSize:12*panel.unit
-                    text:!panel.lighting.online ? "Koble til Home Assistant for å styre." : !panel.chosen.available && panel.chosen.id!==undefined ? "Enheten er utilgjengelig." : panel.lighting.status }
+                    text:panel.demo ? "SIMULERING · Ingen kommandoer sendes" : !panel.lighting.online ? "Koble til Home Assistant for å styre." : !panel.chosen.available && panel.chosen.id!==undefined ? "Enheten er utilgjengelig." : panel.lighting.status }
                 Row {
                     spacing:20*panel.unit; visible:panel.chosen.id!==undefined
                     Text { color:"#f6cd85"; font.pixelSize:18*panel.unit
@@ -63,11 +97,11 @@ Item {
                     Basic.Button { objectName:"climate-temp-down"; text:"−"; width:64*panel.unit; height:36*panel.unit; enabled:panel.canAct && panel.chosen.target-panel.chosen.step>=panel.chosen.min
                         background:Rectangle { color:parent.down?"#543819":"#171008"; border.color:"#a97a39"; opacity:parent.enabled?1:.4 }
                         contentItem:Text { text:parent.text; color:"#ffd580"; font.pixelSize:22*panel.unit; horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter }
-                        onClicked:panel.lighting.climateTemperature(panel.chosen.id, Math.round((panel.chosen.target-panel.chosen.step)*100)/100) }
+                        onClicked:panel.setTemperature(Math.round((panel.chosen.target-panel.chosen.step)*100)/100) }
                     Basic.Button { objectName:"climate-temp-up"; text:"+"; width:64*panel.unit; height:36*panel.unit; enabled:panel.canAct && panel.chosen.target+panel.chosen.step<=panel.chosen.max
                         background:Rectangle { color:parent.down?"#543819":"#171008"; border.color:"#a97a39"; opacity:parent.enabled?1:.4 }
                         contentItem:Text { text:parent.text; color:"#ffd580"; font.pixelSize:22*panel.unit; horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter }
-                        onClicked:panel.lighting.climateTemperature(panel.chosen.id, Math.round((panel.chosen.target+panel.chosen.step)*100)/100) }
+                        onClicked:panel.setTemperature(Math.round((panel.chosen.target+panel.chosen.step)*100)/100) }
                     Text { anchors.verticalCenter:parent.verticalCenter; color:"#ad8754"; font.pixelSize:12*panel.unit; text:"Juster ønsket temperatur" }
                 }
                 Repeater {
@@ -93,12 +127,12 @@ Item {
                             popup:Basic.Popup { y:option.height; width:option.width; implicitHeight:Math.min(contentItem.implicitHeight,180*panel.unit); padding:1
                                 background:Rectangle { color:"#171008"; border.color:"#805522" }
                                 contentItem:ListView { clip:true; implicitHeight:contentHeight; model:option.popup.visible?option.delegateModel:null; currentIndex:option.highlightedIndex } }
-                            onActivated:panel.lighting.climateOption(panel.chosen.id,parent.modelData.kind,currentText)
+                            onActivated:panel.setOption(parent.modelData.kind,currentText)
                         }
                     }
                 }
                 Text { width:parent.width; wrapMode:Text.WordWrap; color:"#a4773d"; font.pixelSize:11*panel.unit
-                    visible:panel.chosen.id!==undefined; text:"Status oppdateres fra Home Assistant. MELCloud kan bruke tid på å svare." }
+                    visible:panel.chosen.id!==undefined; text:panel.demo ? "Eksempelverdier · endringer gjelder bare demonstrasjonen." : "Status oppdateres fra Home Assistant. MELCloud kan bruke tid på å svare." }
             }
         }
     }

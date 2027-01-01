@@ -286,7 +286,7 @@ sudo docker compose logs --tail=100 homeassistant
 
 ## Installasjon 17 - Opprett ditt eget hjem
 
-1. PI: åpne nettleseren på Pi og skriv **http://127.0.0.1:8123/** i adressefeltet. Vent hvis Home Assistant fortsatt starter. Når appen er installert kan Smarthjem → Hjem → Oppsett for nytt hjem også åpne denne adressen.
+1. PI: åpne nettleseren på Pi og skriv **http://127.0.0.1:8123/** i adressefeltet. Vent hvis Home Assistant fortsatt starter. Når appen er installert kan Administrator → Hjem → Oppsett for nytt hjem også åpne denne adressen.
 
 2. På velkomstsiden velger du å opprette et nytt smarthjem. Skriv navn, eget brukernavn og passord når du blir bedt om det, og fullfør oppsettet for sted og øvrige valg. Du lager din egen eierkonto.
 
@@ -300,7 +300,7 @@ Hue Bridge beholdes, og eksisterende Hue-app kan fortsatt brukes. Oppdagelse og 
 
 1. I HOME ASSISTANT: åpne brukerprofil → Sikkerhet. Opprett en langvarig tilgangsnøkkel for Radionette og kopier den når den vises. Den er som et passord og må ikke deles.
 
-2. PI / RADIONETTE: bla til Smarthjem → Hjem. Bruk http://127.0.0.1:8123 når Home Assistant kjører på samme Pi. Lim inn nøkkelen og trykk Koble til.
+2. PI / RADIONETTE: bla til Administrator → Hjem. Bruk http://127.0.0.1:8123 når Home Assistant kjører på samme Pi. Lim inn nøkkelen og trykk Koble til.
 
 3. Hvis du velger Lagre nøkkel sikkert, les statusen. Automatisk tilkobling krever et fungerende og opplåst nøkkellager på Pi; dette er ikke testet på maskinvaren. Uten lagring må nøkkelen oppgis igjen etter omstart.
 

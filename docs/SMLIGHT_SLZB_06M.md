@@ -34,7 +34,7 @@ Se [SMLights veiledning for ZHA](https://smlight.tech/manual/slzb-06/guide/insta
 
 ## Vis sensorer i Radionette
 
-1. I Radionette, åpne F12 → Home Assistant. Bruk http://127.0.0.1:8123 når Home Assistant kjører på samme Pi, og koble til med din egen tilgangsnøkkel. Lagre den bare i operativsystemets nøkkellager dersom du ønsker det. Aldri del nøkkelen i chat eller lagre den i prosjektfiler.
+1. I Radionette, åpne Administrator → Hjem. Bruk http://127.0.0.1:8123 når Home Assistant kjører på samme Pi, og koble til med din egen tilgangsnøkkel. Lagre den bare i operativsystemets nøkkellager dersom du ønsker det. Aldri del nøkkelen i chat eller lagre den i prosjektfiler.
 2. Gå til **Smarthjem → Sensorer**. Listen viser tilgjengelige sensor og binary_sensor fra Home Assistant, ikke bare Zigbee-enheter. Navn, verdi, eventuell enhet og Home Assistants oppdateringstid vises. Bla med berøring. Ukjente/utilgjengelige verdier er merket.
 3. Listen oppdateres normalt omtrent hvert femte sekund når siden er aktiv. Home Assistants oppdateringstid er ikke en garanti for at selve sensoren nylig har målt. Når forbindelsen er nede skjules gamle verdier og siden viser at forbindelsen mangler. Uten tilkoblet Home Assistant vises den eksisterende simulatoren tydelig merket.
 4. For boligens strømforbruk må en kompatibel målekilde først levere sensor til Home Assistant. Velg den i F12 → Zaptec og energi → Boligens effekt, og åpne Smarthjem → Energi. SLZB-06M alene leser ikke HAN-porten og erstatter ikke Zaptec Sense eller lastbalansering.
