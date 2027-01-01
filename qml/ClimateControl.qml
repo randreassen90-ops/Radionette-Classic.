@@ -7,6 +7,8 @@ Item {
     property var lighting
     property bool configured: false
     property real unit: 1
+    signal navigationFocusRequested()
+    property Item navigationTarget
     // Demo state is local to this screen and is never passed to Home Assistant.
     property bool demo: false
     property int demoIndex: 0
@@ -79,7 +81,7 @@ Item {
                 text:panel.demo ? "AVSLUTT DEMO" : "VIS DEMO MED TO VARMEPUMPER"
                 background:Rectangle { color:parent.down?"#543819":"#171008"; border.color:"#a97a39" }
                 contentItem:Text { text:parent.text; color:"#ffd580"; font.pixelSize:12*panel.unit; horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter }
-                onClicked: { if(panel.demo) panel.demo=false; else panel.startDemo() }
+                onClicked: { if(panel.demo) panel.demo=false; else panel.startDemo(); panel.navigationFocusRequested() }
             }
             ListView {
                 objectName:"ha-climate-list"; width:parent.width; height:parent.height-(panel.configured ? 65 : 105)*panel.unit; clip:true; spacing:5*panel.unit
@@ -95,13 +97,15 @@ Item {
                         width:parent.width*.68; elide:Text.ElideRight; text:parent.modelData.name; color:"#f1c77f"; font.pixelSize:15*panel.unit }
                     Text { anchors.right:parent.right; anchors.rightMargin:10*panel.unit; anchors.verticalCenter:parent.verticalCenter
                         text:parent.modelData.available ? panel.labelMode(parent.modelData.state) : "UTILGJ."; color:"#bd915a"; font.pixelSize:11*panel.unit }
-                    MouseArea { anchors.fill:parent; enabled:panel.demo || panel.lighting.online; onClicked:panel.selectDevice(parent.modelData.id) }
+                    MouseArea { anchors.fill:parent; enabled:panel.demo || panel.lighting.online; onClicked:{panel.selectDevice(parent.modelData.id); panel.navigationFocusRequested()} }
                 }
                 Text { anchors.centerIn:parent; width:parent.width; visible:parent.count===0; wrapMode:Text.WordWrap; horizontalAlignment:Text.AlignHCenter
                     color:"#a4773d"; font.pixelSize:13*panel.unit; text:panel.configured ? "Ingen klimaenheter funnet." : "Ingen enheter tilkoblet." }
             }
         }
         ScrollView {
+            Keys.priority: Keys.BeforeItem
+            Keys.forwardTo: panel.navigationTarget ? [panel.navigationTarget] : []
             width:parent.width*.58; height:parent.height; clip:true
             contentWidth:availableWidth; ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
             ScrollBar.vertical: Basic.ScrollBar { policy:ScrollBar.AsNeeded; width:9*panel.unit
@@ -124,11 +128,11 @@ Item {
                     Basic.Button { objectName:"climate-temp-down"; text:"−"; width:64*panel.unit; height:36*panel.unit; enabled:panel.canAct && panel.chosen.target-panel.chosen.step>=panel.chosen.min
                         background:Rectangle { color:parent.down?"#543819":"#171008"; border.color:"#a97a39"; opacity:parent.enabled?1:.4 }
                         contentItem:Text { text:parent.text; color:"#ffd580"; font.pixelSize:22*panel.unit; horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter }
-                        onPressed:panel.startTemperature(-1); onReleased:panel.finishTemperature(); onCanceled:panel.cancelTemperature() }
+                        onPressed:panel.startTemperature(-1); onReleased:{panel.finishTemperature(); panel.navigationFocusRequested()} onCanceled:panel.cancelTemperature() }
                     Basic.Button { objectName:"climate-temp-up"; text:"+"; width:64*panel.unit; height:36*panel.unit; enabled:panel.canAct && panel.chosen.target+panel.chosen.step<=panel.chosen.max
                         background:Rectangle { color:parent.down?"#543819":"#171008"; border.color:"#a97a39"; opacity:parent.enabled?1:.4 }
                         contentItem:Text { text:parent.text; color:"#ffd580"; font.pixelSize:22*panel.unit; horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter }
-                        onPressed:panel.startTemperature(1); onReleased:panel.finishTemperature(); onCanceled:panel.cancelTemperature() }
+                        onPressed:panel.startTemperature(1); onReleased:{panel.finishTemperature(); panel.navigationFocusRequested()} onCanceled:panel.cancelTemperature() }
                     Text { anchors.verticalCenter:parent.verticalCenter; color:"#ad8754"; font.pixelSize:12*panel.unit; text:"Juster ønsket temperatur" }
                 }
                 Repeater {
@@ -152,11 +156,12 @@ Item {
                                 contentItem:Text { text:panel.labelMode(parent.modelData); color:"#f1c77f"; font.pixelSize:14*panel.unit; verticalAlignment:Text.AlignVCenter }
                                 background:Rectangle { color:parent.highlighted?"#3a2916":"#171008" } }
                             popup:Basic.Popup { y:option.height; width:option.width; implicitHeight:Math.min(contentItem.implicitHeight,180*panel.unit); padding:1
+                                onClosed:Qt.callLater(function(){panel.navigationFocusRequested()})
                                 background:Rectangle { color:"#171008"; border.color:"#805522" }
                                 contentItem:ListView { objectName:"climate-popup-list-"+option.parent.modelData.kind; clip:true; implicitHeight:contentHeight; model:option.popup.visible?option.delegateModel:null; currentIndex:option.highlightedIndex
                                     ScrollBar.vertical:Basic.ScrollBar { policy:ScrollBar.AsNeeded; width:7*panel.unit
                                         contentItem:Rectangle { implicitWidth:5*panel.unit; radius:2*panel.unit; color:"#a7783b" } } } }
-                            onActivated:panel.setOption(parent.modelData.kind,currentText)
+                            onActivated:{ var selectedKind=parent.modelData.kind; var selectedValue=currentText; Qt.callLater(function(){panel.navigationFocusRequested()}); panel.setOption(selectedKind,selectedValue) }
                         }
                     }
                 }

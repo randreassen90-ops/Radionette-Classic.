@@ -146,6 +146,52 @@ class ClimateTests(LightingTests):
         finally:
             radio.timer.stop(); radio.ha.disconnectFrom(); window.close()
 
+    def test_keyboard_navigation_after_using_climate_controls(self):
+        tmp=tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        store=Settings(Path(tmp.name)/"focus.sqlite"); self.addCleanup(store.close)
+        radio=Radio(store)
+        engine=QQmlApplicationEngine(); engine.rootContext().setContextProperty("radio",radio)
+        engine.rootContext().setContextProperty("skipStartup",True)
+        engine.load(QUrl.fromLocalFile(str(ROOT/"qml"/"Main.qml")))
+        self.assertTrue(engine.rootObjects()); window=engine.rootObjects()[0]
+        window.resize(1200,675); radio.setValue("mode",8); window.setProperty("smartPage","Klima")
+        def find(item,name):
+            if item.objectName()==name:return item
+            for child in item.childItems():
+                found=find(child,name)
+                if found:return found
+            return None
+        def click(name):
+            item=find(window.contentItem(),name); self.assertIsNotNone(item,name)
+            QTest.mouseClick(window,Qt.LeftButton,pos=item.mapToScene(QPointF(item.width()/2,item.height()/2)).toPoint()); QTest.qWait(80)
+        def assert_next_screen():
+            modes=radio.state["enabled_modes"]
+            expected=modes[modes.index(8)+1]
+            QTest.keyClick(window,Qt.Key_Down); QTest.qWait(80)
+            self.assertEqual(radio.state["mode"],expected)
+            radio.setValue("mode",8); QTest.qWait(80)
+        try:
+            window.requestActivate(); QTest.qWait(150)
+            click("climate-demo-toggle")
+            click("climate-temp-up"); assert_next_screen()
+            click("climate-option-mode")
+            QTest.keyClick(window,Qt.Key_Down); QTest.qWait(50)
+            self.assertEqual(radio.state["mode"],8)  # dropdown keeps normal keyboard behavior while open
+            click("climate-choice-mode-cool")
+            volume=radio.state["volume"]
+            QTest.keyClick(window,Qt.Key_Left); QTest.qWait(80)
+            self.assertEqual(radio.state["volume"],volume-2)
+            assert_next_screen()
+            click("climate-option-fan"); click("climate-choice-fan-5"); assert_next_screen()
+            click("climate-option-swing"); click("climate-choice-swing-1"); assert_next_screen()
+            click("climate-option-horizontal"); click("climate-choice-horizontal-swing"); assert_next_screen()
+            click("climate-option-fan")
+            QTest.keyClick(window,Qt.Key_Escape); QTest.qWait(250)
+            self.assertEqual(radio.state["mode"],8)
+            assert_next_screen()
+        finally:
+            radio.timer.stop(); radio.ha.disconnectFrom(); window.close()
+
     def test_climate_qml_interaction(self):
         tmp=tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
         store=Settings(Path(tmp.name)/"settings.sqlite"); self.addCleanup(store.close)

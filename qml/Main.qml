@@ -266,6 +266,8 @@ Window {
                     ClimateControl {
                         id:climateControl; objectName:"climateControl"; anchors.fill:parent; unit:smartView.unit
                         visible:root.smartPage==="Klima"
+                        onNavigationFocusRequested: if(!root.adminVisible && !root.panelVisible && !root.startupVisible && radio.stateMap.mode===8 && root.smartPage==="Klima") keyTarget.forceActiveFocus()
+                        navigationTarget:keyTarget
                         lighting:radio.ha.lighting; configured:radio.ha.configured
                     }
                     EnergyControl {
