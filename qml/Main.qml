@@ -39,7 +39,7 @@ Window {
     }
     function syncCameraPage() {
         radio.ha.setCameraPageActive(!root.startupVisible && radio.stateMap.mode===8 && root.smartPage==="Kamera")
-        radio.ha.lighting.setActive(!root.startupVisible && (root.panelVisible || radio.stateMap.mode===7 || (radio.stateMap.mode===8 && (root.smartPage==="Lys" || root.smartPage==="Scener" || root.smartPage==="Energi" || root.smartPage==="Sensorer"))))
+        radio.ha.lighting.setActive(!root.startupVisible && (root.panelVisible || radio.stateMap.mode===7 || (radio.stateMap.mode===8 && (root.smartPage==="Lys" || root.smartPage==="Scener" || root.smartPage==="Energi" || root.smartPage==="Sensorer" || root.smartPage==="Klima"))))
     }
     onSmartPageChanged: syncCameraPage()
     onPanelVisibleChanged: syncCameraPage()
@@ -231,7 +231,7 @@ Window {
             Column {
                 anchors.fill: parent; anchors.margins: 35*smartView.unit; spacing: 13*smartView.unit
                 Text { width:parent.width; text:"S M A R T H J E M"; color:"#ffd580"; font.pixelSize:22*smartView.unit; horizontalAlignment:Text.AlignHCenter }
-                Text { objectName:"smartDataSource"; width:parent.width; text:root.smartPage==="Spotify" ? "RADIONETTE  ·  SPOTIFY SOLOIST" : root.smartPage==="Hjem" ? "RADIONETTE  ·  TILKOBLING OG EIERSKIFTE" : root.smartPage==="Skjermer" ? "RADIONETTE  ·  SKJERMVALG" : root.smartPage==="Wi-Fi" ? (radio.wifi.available ? "RASPBERRY PI  ·  NETTVERKSOPPSETT" : "NETTVERKSOPPSETT  ·  IKKE TILGJENGELIG") : (root.smartPage==="Energi" || (root.smartPage==="Sensorer" && radio.ha.configured)) ? (radio.ha.lighting.online ? "HOME ASSISTANT  ·  KUN AVLESNING" : "HOME ASSISTANT  ·  INGEN OPPDATERTE DATA") : radio.ha.configured && (root.smartPage==="Kamera" || root.smartPage==="Lys" || root.smartPage==="Scener") ? "HOME ASSISTANT  ·  EKTE ENHETER" : radio.stateMap.home.online ? "SIMULERING  ·  LOKALE DEMODATA" : "SIMULERING  ·  NETTVERK UTILGJENGELIG"; color:"#a4773d"; font.pixelSize:11*smartView.unit; horizontalAlignment:Text.AlignHCenter }
+                Text { objectName:"smartDataSource"; width:parent.width; text:root.smartPage==="Spotify" ? "RADIONETTE  ·  SPOTIFY SOLOIST" : root.smartPage==="Hjem" ? "RADIONETTE  ·  TILKOBLING OG EIERSKIFTE" : root.smartPage==="Skjermer" ? "RADIONETTE  ·  SKJERMVALG" : root.smartPage==="Wi-Fi" ? (radio.wifi.available ? "RASPBERRY PI  ·  NETTVERKSOPPSETT" : "NETTVERKSOPPSETT  ·  IKKE TILGJENGELIG") : root.smartPage==="Klima" ? (!radio.ha.configured ? "HOME ASSISTANT  ·  IKKE TILKOBLET" : radio.ha.lighting.online ? "HOME ASSISTANT  ·  EKTE ENHETER" : "HOME ASSISTANT  ·  INGEN OPPDATERTE DATA") : (root.smartPage==="Energi" || (root.smartPage==="Sensorer" && radio.ha.configured)) ? (radio.ha.lighting.online ? "HOME ASSISTANT  ·  KUN AVLESNING" : "HOME ASSISTANT  ·  INGEN OPPDATERTE DATA") : radio.ha.configured && (root.smartPage==="Kamera" || root.smartPage==="Lys" || root.smartPage==="Scener" || root.smartPage==="Klima") ? "HOME ASSISTANT  ·  EKTE ENHETER" : root.smartPage==="Klima" ? "HOME ASSISTANT  ·  IKKE TILKOBLET" : radio.stateMap.home.online ? "SIMULERING  ·  LOKALE DEMODATA" : "SIMULERING  ·  NETTVERK UTILGJENGELIG"; color:"#a4773d"; font.pixelSize:11*smartView.unit; horizontalAlignment:Text.AlignHCenter }
                 Row {
                     width:parent.width; spacing:6*smartView.unit
                     Repeater {
@@ -274,6 +274,11 @@ Window {
                         sceneMode: root.smartPage==="Scener"
                         lighting: radio.ha.lighting
                     }
+                    ClimateControl {
+                        objectName:"climateControl"; anchors.fill:parent; unit:smartView.unit
+                        visible:root.smartPage==="Klima"
+                        lighting:radio.ha.lighting; configured:radio.ha.configured
+                    }
                     EnergyControl {
                         anchors.fill:parent; unit:smartView.unit
                         visible:root.smartPage==="Energi"
@@ -288,7 +293,7 @@ Window {
                     }
                     Column {
                         anchors.fill:parent; anchors.margins:20*smartView.unit; spacing:16*smartView.unit
-                        visible: root.smartPage!=="Wi-Fi" && root.smartPage!=="Skjermer" && root.smartPage!=="Hjem" && root.smartPage!=="Spotify" && root.smartPage!=="Energi" && !(radio.ha.configured && (root.smartPage==="Lys" || root.smartPage==="Scener" || root.smartPage==="Sensorer"))
+                        visible: root.smartPage!=="Klima" && root.smartPage!=="Wi-Fi" && root.smartPage!=="Skjermer" && root.smartPage!=="Hjem" && root.smartPage!=="Spotify" && root.smartPage!=="Energi" && !(radio.ha.configured && (root.smartPage==="Lys" || root.smartPage==="Scener" || root.smartPage==="Sensorer"))
                         Text { text:root.smartPage.toUpperCase(); color:"#ffd580"; font.pixelSize:25*smartView.unit }
                         Text {
                             width:parent.width; wrapMode:Text.WordWrap; color:"#e6bd78"; font.pixelSize:19*smartView.unit

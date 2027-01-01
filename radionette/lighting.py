@@ -108,6 +108,43 @@ def parse_weather(raw):
             "updated":str(item.get("last_updated") or "")[:40]})
     return sorted(result,key=lambda item:(item["name"].casefold(),item["id"]))
 
+
+def parse_climates(raw):
+    """Expose only reported capabilities; discovery never controls a device."""
+    data = json.loads(raw)
+    if not isinstance(data, list):
+        raise ValueError("Invalid states")
+    result = []
+    def options(value):
+        return list(dict.fromkeys(v for v in value if isinstance(v, str) and 0 < len(v) <= 80))[:80] if isinstance(value, list) else []
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        ident = item.get("entity_id")
+        if not isinstance(ident, str) or not re.fullmatch(r"climate\.[a-z0-9_]+", ident):
+            continue
+        attrs = item.get("attributes") if isinstance(item.get("attributes"), dict) else {}
+        state = str(item.get("state") or "unknown")[:80]
+        minimum, maximum = _number(attrs.get("min_temp"), None), _number(attrs.get("max_temp"), None)
+        target = _number(attrs.get("temperature"), None)
+        step = _number(attrs.get("target_temp_step"), 0.5)
+        if not 0 < step <= 10:
+            step = 0.5
+        valid_range = minimum is not None and maximum is not None and minimum < maximum and maximum - minimum <= 200
+        result.append({"id": ident, "name": str(attrs.get("friendly_name") or ident)[:120],
+            "state": state, "available": state.lower() not in ("unknown", "unavailable", "none", ""),
+            "current": _number(attrs.get("current_temperature"), None), "target": target,
+            "unit": str(attrs.get("temperature_unit") or "")[:12],
+            "can_temperature": bool(valid_range and target is not None and int(_number(attrs.get("supported_features"), 0)) & 1),
+            "min": minimum if valid_range else 0, "max": maximum if valid_range else 0, "step": step,
+            "modes": options(attrs.get("hvac_modes")), "fan_modes": options(attrs.get("fan_modes")),
+            "fan": str(attrs.get("fan_mode") or "")[:80],
+            "swing_modes": options(attrs.get("swing_modes")), "swing": str(attrs.get("swing_mode") or "")[:80],
+            "swing_horizontal_modes": options(attrs.get("swing_horizontal_modes")),
+            "swing_horizontal": str(attrs.get("swing_horizontal_mode") or "")[:80],
+            "updated": str(item.get("last_updated") or "")[:40]})
+    return sorted(result, key=lambda e: (e["name"].casefold(), e["id"]))
+
 class HomeLighting(QObject):
     changed = Signal()
 
@@ -123,6 +160,7 @@ class HomeLighting(QObject):
         self._lights, self._scenes = [], []
         self._sensors = []
         self._weather = []
+        self._climates, self._climate_selected = [], ""
         self._selected = ""
         self._status = "Home Assistant er ikke tilkoblet."
         self._pending = {}
@@ -139,6 +177,13 @@ class HomeLighting(QObject):
 
     @Property("QVariantList", notify=changed)
     def weather(self): return self._weather
+
+    @Property("QVariantList", notify=changed)
+    def climates(self): return self._climates
+
+    @Property("QVariantMap", notify=changed)
+    def selectedClimate(self):
+        return next((dict(x) for x in self._climates if x["id"] == self._climate_selected), {})
 
     @Property("QVariantMap", notify=changed)
     def selected(self):
@@ -170,6 +215,7 @@ class HomeLighting(QObject):
         self._online = self._busy = False
         self._lights, self._scenes, self._sensors, self._selected = [], [], [], ""
         self._weather = []
+        self._climates, self._climate_selected = [], ""
         self._status = "Home Assistant er ikke tilkoblet."
         self._refresh_pending = False
         pending, self._pending = self._pending, {}
@@ -250,6 +296,45 @@ class HomeLighting(QObject):
     def activateScene(self, entity):
         self._action("scene", "turn_on", entity)
 
+    @Slot(str)
+    def selectClimate(self, entity):
+        if any(item["id"] == entity for item in self._climates):
+            self._climate_selected = entity
+            self.changed.emit()
+
+    def _climate(self, entity):
+        if not self._active or not self._online or self._busy or entity != self._climate_selected:
+            return None
+        return next((item for item in self._climates if item["id"] == entity and item["available"]), None)
+
+    def _climate_action(self, entity, service, values):
+        self._busy = True
+        self._status = "Sender kommando …"
+        self.changed.emit()
+        self._send("action", "/api/services/climate/" + service, {"entity_id": entity, **values})
+
+    @Slot(str, float)
+    def climateTemperature(self, entity, value):
+        climate = self._climate(entity)
+        if not climate or not climate["can_temperature"] or not math.isfinite(value):
+            return
+        steps = (value - climate["min"]) / climate["step"]
+        if climate["min"] <= value <= climate["max"] and abs(steps - round(steps)) < 1e-6:
+            self._climate_action(entity, "set_temperature", {"temperature": value})
+
+    @Slot(str, str, str)
+    def climateOption(self, entity, kind, value):
+        climate = self._climate(entity)
+        if not climate:
+            return
+        options = {"mode": ("modes", "set_hvac_mode", "hvac_mode"),
+                   "fan": ("fan_modes", "set_fan_mode", "fan_mode"),
+                   "swing": ("swing_modes", "set_swing_mode", "swing_mode"),
+                   "horizontal": ("swing_horizontal_modes", "set_swing_horizontal_mode", "swing_horizontal_mode")}
+        spec = options.get(kind)
+        if spec and value in climate[spec[0]]:
+            self._climate_action(entity, spec[1], {spec[2]: value})
+
     def _send(self, kind, path, body):
         request = QNetworkRequest(QUrl(self._base + path))
         request.setRawHeader(b"Authorization", ("Bearer " + self._token).encode("utf-8"))
@@ -313,6 +398,9 @@ class HomeLighting(QObject):
                 self._lights, self._scenes = parse_entities(raw)
                 self._sensors = parse_sensors(raw)
                 self._weather = parse_weather(raw)
+                self._climates = parse_climates(raw)
+                if self._climate_selected and not any(x["id"] == self._climate_selected for x in self._climates):
+                    self._climate_selected = ""
                 if self._selected and not any(x["id"] == self._selected for x in self._lights):
                     self._selected = ""
                 self._online = True

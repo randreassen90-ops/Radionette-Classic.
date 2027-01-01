@@ -10,7 +10,7 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 from reportlab.platypus.tableofcontents import TableOfContents
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "output" / "pdf" / "Radionette_installasjon_og_tilkobling_v26.pdf"
+OUT = ROOT / "output" / "pdf" / "Radionette_installasjon_og_tilkobling_v27.pdf"
 OUT.parent.mkdir(parents=True, exist_ok=True)
 pdfmetrics.registerFont(TTFont("Arial", "C:/Windows/Fonts/arial.ttf"))
 pdfmetrics.registerFont(TTFont("ArialBold", "C:/Windows/Fonts/arialbd.ttf"))
@@ -370,6 +370,20 @@ story += [
     P('Kilde: <link href="https://www.manualslib.com/manual/4665404/Wondom-Jab6.html?page=4" color="#8f5a16">WONDOM JAB6 Application Note, side 4</link>. Detaljer: docs/JAB6_STYRING.md.', "SmallR"),
 ]
 
+story += [
+    page(), title("28  Varmepumpe med MELCloud"),
+    P("Radionette styrer kompatible klimaenheter gjennom Home Assistant. MELCloud-oppsettet gjøres i Home Assistant; den vanlige MELCloud-appen kan fortsatt brukes."),
+    sub("Koble til første gang"),
+    step(1, "Kontroller først at varmepumpen fungerer i Mitsubishis app. Åpne Home Assistant på telefon eller PC."),
+    step(2, "Velg Innstillinger → Enheter og tjenester → Legg til integrasjon. Søk etter MELCloud eller MELCloud Home, avhengig av tjenesten og adapteren din, og følg innloggingen der."),
+    step(3, "Kontroller at varmepumpens klimaenhet vises i Home Assistant. I Radionette åpner du Smarthjem → Hjem og kobler til samme Home Assistant med tilgangsnøkkel."),
+    step(4, "Åpne Smarthjem → Klima, velg varmepumpen og sammenlign temperatur og modus med Home Assistant. Endre én innstilling og kontroller at den faktisk når fram."),
+    sub("Slik brukes klimaskjermen"),
+    P("Pluss og minus endrer ønsket temperatur. Velg driftsmodus, vifte eller luftretning i listene som enheten støtter. Sveip i kontrollområdet for å se flere valg. Velg Av under driftsmodus dersom enheten tilbyr dette."),
+    P("MELCloud krever normalt internett. Status kan være forsinket, og funksjoner varierer med modell og Home Assistant-versjon. Kun simulert Home Assistant-server er testet; faktisk MELCloud, varmepumpe og Raspberry Pi må testes etter installasjon.", "WarnR"),
+    P('Veiledninger: <link href="https://www.home-assistant.io/integrations/melcloud/" color="#8f5a16">MELCloud i Home Assistant</link> · <link href="https://www.home-assistant.io/integrations/melcloud_home/" color="#8f5a16">MELCloud Home</link>. Detaljer: docs/MELCLOUD.md.', "SmallR"),
+]
+
 class ManualDocTemplate(SimpleDocTemplate):
     def beforeDocument(self):
         self._chapter_counter = 0
@@ -393,7 +407,7 @@ def footer(canvas, doc):
     canvas.drawString(20*mm, h-11*mm, "RADIONETTE  /  SYMFONI SUPER DX")
     canvas.setFont("Arial", 7)
     canvas.setFillColor(dark)
-    canvas.drawRightString(w-20*mm, h-11*mm, "INSTALLASJON  |  0.26")
+    canvas.drawRightString(w-20*mm, h-11*mm, "INSTALLASJON  |  0.27")
     canvas.setStrokeColor(gold)
     canvas.line(20*mm, 16*mm, w-20*mm, 16*mm)
     canvas.setFont("Arial", 7.5)
