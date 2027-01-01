@@ -34,6 +34,6 @@ Innstillingene ligger i `settings.sqlite3` under `%APPDATA%\Radionette` på Wind
 
 ## Hjem og automatisk bildelys
 
-Trykk tre ganger på Om radioen og lås opp administrator. Under **Hjem** finnes Home Assistant-tilkobling, sted, oppsett for nytt hjem og fjerning av smarthjemoppsettet. F12 inneholder fortsatt utviklingsvalg og sensoroppsett, men ikke Home Assistant-innloggingen.
+Trykk tre ganger på Om radioen og lås opp administrator. Under **Wi-Fi** velger du nettverk, og under **Scener** finner du scener fra Home Assistant eller en tydelig merket simulering. Begge ligger i administrator, ikke i smarthjemmenyen. Under **Hjem** finnes Home Assistant-tilkobling, sted, oppsett for nytt hjem og fjerning av smarthjemoppsettet. F12 inneholder fortsatt utviklingsvalg og sensoroppsett, men ikke Home Assistant-innloggingen.
 
 Under **Lysstyrke** er automatisk bildedemping standard for nye installasjoner. Velg en faktisk Home Assistant-lyssensor som rapporterer lux; i mørke senkes bildelyset, i lyst rom økes det opp til valgt maksverdi. Valg av sensor lagres. Uten valgt sensor, ved nettverksbrudd eller ugyldig måling brukes den faste maks-/reserveverdien. Eksisterende oppsett beholder sitt lagrede auto-valg. Fjern avkryssingen for fast lysstyrke. Simulatorens lysverdi er ikke en fysisk sensor. Dette er programvaredemping av bildet, ikke styring av selve skjermens baklys. Sensoren må testes fysisk når skjerm og utstyr er på plass.

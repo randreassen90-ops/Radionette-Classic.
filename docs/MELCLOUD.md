@@ -8,7 +8,7 @@ Dette er generisk Home Assistant-klimastyring, så listen kan også inneholde an
 
 ## Prøv med to varmepumper uten tilkobling
 
-Åpne **Smarthjem → Klima** og velg **Vis demo med to varmepumper** når Home Assistant ikke er tilkoblet. Velg en av enhetene, endre temperatur eller modus og bytt mellom dem. Skjermen er merket SIMULERING, endringer gjelder bare eksempelet og ingen kommandoer sendes. Når Home Assistant konfigureres, avsluttes demonstrasjonen. Senere viser listen alle tilgjengelige klimaenheter fra det faktiske hjemmet; velg én enhet før du endrer innstillinger.
+Åpne **Smarthjem → Klima** og velg **Vis demo med to varmepumper** når Home Assistant ikke er tilkoblet. Velg en av enhetene, endre temperatur eller modus og bytt mellom dem. Skjermen er merket SIMULERING, endringer gjelder bare eksempelet og ingen kommandoer sendes. Eksempelet viser vifte 1–5 og separate valg for vertikalt og horisontalt spjeld. Når Home Assistant konfigureres, avsluttes demonstrasjonen. Senere viser listen alle tilgjengelige klimaenheter fra det faktiske hjemmet; velg én enhet før du endrer innstillinger. Navnene hentes fra Home Assistant og endres der; direkte navneendring i Radionette er ikke implementert.
 
 ## Oppsett steg for steg
 
@@ -17,7 +17,7 @@ Dette er generisk Home Assistant-klimastyring, så listen kan også inneholde an
 3. Søk etter **MELCloud** eller **MELCloud Home**, avhengig av hvilken tjeneste og adapter du har. Følg Home Assistants veiledning og innlogging. Tilgjengelighet avhenger av installert Home Assistant-versjon og enhet. Se [MELCloud](https://www.home-assistant.io/integrations/melcloud/) og [MELCloud Home](https://www.home-assistant.io/integrations/melcloud_home/).
 4. Bekreft at den riktige varmepumpen og dens klimaenhet finnes i Home Assistant. Hvis integrasjonen ikke finner den, følg feilsøkingen der før du fortsetter.
 5. Koble Radionette til samme Home Assistant under **Administrator → Hjem**. Bruk en Home Assistant-bruker og tilgangsnøkkel som har tilgang til enhetene. Oppbevar nøkkelen som et passord. Se `docs/HOME_ASSISTANT.md`.
-6. Gå til **Smarthjem → Klima**, velg varmepumpen, og kontroller at verdiene stemmer med Home Assistant. Bruk **+ / −** til å endre ønsket temperatur og velg driftsmodus, vifte eller spjeld der enheten rapporterer disse funksjonene. Sveip i kontrollområdet for flere valg.
+6. Gå til **Smarthjem → Klima**, velg varmepumpen, og kontroller at verdiene stemmer med Home Assistant. Trykk **+ / −** for å endre ønsket temperatur, eller hold inne for å endre flere trinn; kommandoen sendes når du slipper og velg driftsmodus, vifte eller spjeld der enheten rapporterer disse funksjonene. Sveip i kontrollområdet for flere valg.
 7. Gjør én liten endring. Vent på oppdatert status og sjekk den også i Home Assistant og på varmepumpen. Sett den tilbake hvis du bare tester.
 
 ## Begrensninger

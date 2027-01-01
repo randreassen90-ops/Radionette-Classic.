@@ -16,6 +16,7 @@ Window {
     property real signatureCover: 1
     property real bottomCover: 1
     property string smartPage: "Lys"
+    property var smartTabs: radio.stateMap.home_pages.filter(function(name) { return name!=="Scener" }).concat(["Skjermer", "Spotify"])
     property var radioBridge: radio
     function replayIntro() {
         intro.stop(); splash.opacity=1; root.fadeIn=0; root.signatureCover=1; root.bottomCover=1
@@ -68,7 +69,7 @@ Window {
     }
 
     Component.onCompleted: {
-        root.smartPage = radio.stateMap.home_pages[0]
+        root.smartPage = root.smartTabs[0]
         if (startupVisible) { intro.start() }
         else { display.opacity = 1 }
         keyTarget.forceActiveFocus()
@@ -234,11 +235,11 @@ Window {
                 Row {
                     width:parent.width; spacing:6*smartView.unit
                     Repeater {
-                        model:radio.stateMap.home_pages.concat(["Wi-Fi", "Skjermer", "Spotify"])
+                        model:root.smartTabs
                         delegate: Rectangle {
                             required property string modelData
                             objectName:"smart-tab-"+modelData
-                            width:(smartView.width-70*smartView.unit-(radio.stateMap.home_pages.length+2)*6*smartView.unit)/(radio.stateMap.home_pages.length+3); height:45*smartView.unit
+                            width:(smartView.width-70*smartView.unit-(root.smartTabs.length-1)*6*smartView.unit)/root.smartTabs.length; height:45*smartView.unit
                             color:root.smartPage===modelData?"#3a2916":"#100c08"; border.color:"#946a34"
                             Text { anchors.centerIn:parent; text:parent.modelData; color:"#f1c77f"; font.pixelSize:15*smartView.unit }
                             MouseArea { anchors.fill:parent; onClicked:{ if(root.smartPage==="Kamera" && parent.modelData!=="Kamera") radio.homeCommand("leave_camera",""); root.smartPage=parent.modelData } }
@@ -256,15 +257,10 @@ Window {
                         anchors.fill:parent; unit:smartView.unit; radio:root.radioBridge
                         visible:root.smartPage==="Skjermer"
                     }
-                    WifiControl {
-                        objectName:"wifiControl"
-                        anchors.fill:parent; unit:smartView.unit; wifi:radio.wifi
-                        visible:root.smartPage==="Wi-Fi"
-                    }
                     LightControl {
                         anchors.fill: parent; unit: smartView.unit
-                        visible: radio.ha.configured && (root.smartPage==="Lys" || root.smartPage==="Scener")
-                        sceneMode: root.smartPage==="Scener"
+                        visible: radio.ha.configured && root.smartPage==="Lys"
+                        sceneMode: false
                         lighting: radio.ha.lighting
                     }
                     ClimateControl {
@@ -482,7 +478,7 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                 ComboBox { width:parent.width; model:["32","48","64"]; currentIndex:radio.stateMap.bands===32?0:radio.stateMap.bands===48?1:2; onActivated:radio.setValue("bands",Number(currentText)) }
                 Label { text:"Aktive smarthjemfunksjoner"; color:"#ffd580" }
                 Repeater {
-                    model:["Lys","Kamera","Klima","Energi","Sensorer","Scener"]
+                    model:["Lys","Kamera","Klima","Energi","Sensorer"]
                     delegate: CheckBox {
                         required property string modelData; text:modelData
                         checked:radio.stateMap.home_pages.indexOf(modelData)>=0; palette.windowText:"#eac48a"
@@ -492,7 +488,7 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                             else if (!checked && at>=0) pages.splice(at,1)
                             if (pages.length) {
                                 radio.setValue("home_pages",pages)
-                                if (pages.indexOf(root.smartPage)<0) root.smartPage=pages[0]
+                                if (root.smartTabs.indexOf(root.smartPage)<0) root.smartPage=root.smartTabs[0]
                             } else checked=true
                         }
                     }

@@ -55,7 +55,7 @@ Dette er ikke en full fabrikktilbakestilling: Wi-Fi-passord, Tailscale-medlemska
 
 Dette forutsetter at selger har levert en ren, fungerende installasjon av Raspberry Pi OS, Radionette og Home Assistant Container, uten tidligere brukeres data. Å reinstallere lagringsmediet fjerner også programmene: selger må derfor installere og teste dem på nytt før overlevering. Prosjektet har foreløpig ingen automatisert, testet fabrikktilbakestilling eller ferdig gjenopprettingsimage.
 
-1. Start radioen, koble til tastatur, og velg eget nettverk under **Smarthjem → Wi-Fi**.
+1. Start radioen, koble til tastatur, og velg eget nettverk under **Administrator → Wi-Fi**.
 2. Velg **Administrator → Hjem → Oppsett for nytt hjem**. Trykk **Åpne Home Assistant på radioen**. Knappen åpner den lokale adressen i systemets nettleser, men installerer eller starter ikke Home Assistant. Hvis siden ikke vises, kontroller først at containeren er startet og klar.
 3. I Home Assistant velger du opprettelse av nytt hjem og lager din egen eierkonto. Hvis du allerede har en bruker på denne installasjonen, logger du inn. Legg til ønskede integrasjoner under Innstillinger → Enheter og tjenester.
 4. Opprett en langvarig tilgangsnøkkel under brukerprofil → Sikkerhet i Home Assistant. Gå tilbake til Radionette, lim inn nøkkelen, velg eventuelt sikker lagring og trykk **Koble til**. Nøkkelen er som et passord og må ikke deles. Automatisk tilkobling avhenger av fungerende og opplåst nøkkellager.

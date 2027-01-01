@@ -13,11 +13,38 @@ Item {
     property var demoDevices: []
     property var chosen: demo ? (demoDevices[demoIndex] || {}) : lighting.selectedClimate
     property bool canAct: demo ? chosen.id !== undefined : configured && lighting.online && !lighting.busy && chosen.id !== undefined && chosen.available
+    property bool adjustingTemperature: false
+    property real temperaturePreview: 0
+    property real temperatureOriginal: 0
+    property int temperatureDirection: 0
+    property string temperatureEntity: ""
+    property bool temperatureDemo: false
+    Timer {
+        id:temperatureRepeat; interval:450; repeat:false
+        onTriggered: { panel.advanceTemperature(); if(panel.adjustingTemperature) { interval=140; repeat=true; start() } }
+    }
+    function advanceTemperature() {
+        if (!adjustingTemperature || chosen.id!==temperatureEntity || demo!==temperatureDemo || !canAct) { cancelTemperature(); return }
+        temperaturePreview = Math.max(chosen.min, Math.min(chosen.max, Math.round((temperaturePreview + temperatureDirection * chosen.step)*100)/100))
+    }
+    function startTemperature(direction) {
+        if (!canAct || !chosen.can_temperature || chosen.target === null || chosen.target === undefined) return
+        temperatureEntity=chosen.id; temperatureDemo=demo; temperatureOriginal=chosen.target
+        temperaturePreview=chosen.target; temperatureDirection=direction; adjustingTemperature=true
+        advanceTemperature(); temperatureRepeat.stop(); temperatureRepeat.interval=450; temperatureRepeat.repeat=false; temperatureRepeat.start()
+    }
+    function finishTemperature() {
+        temperatureRepeat.stop()
+        var valid=adjustingTemperature && chosen.id===temperatureEntity && demo===temperatureDemo && canAct && chosen.target===temperatureOriginal && temperaturePreview!==temperatureOriginal
+        var value=temperaturePreview; adjustingTemperature=false
+        if(valid) setTemperature(value)
+    }
+    function cancelTemperature() { temperatureRepeat.stop(); adjustingTemperature=false }
     onConfiguredChanged: if (configured && demo) demo = false
     function startDemo() {
         demoDevices = [
-            {id:"demo.stue", name:"Varmepumpe stue", state:"heat", available:true, current:21.2, target:22, unit:"°C", can_temperature:true, min:16, max:30, step:0.5, modes:["off","heat","cool","dry","fan_only","auto"], fan_modes:["auto","quiet","1","2","3"], fan:"auto", swing_modes:["auto","swing","1","2"], swing:"auto", swing_horizontal_modes:[], swing_horizontal:""},
-            {id:"demo.etasje", name:"Varmepumpe 2. etasje", state:"heat", available:true, current:19.1, target:20, unit:"°C", can_temperature:true, min:16, max:30, step:0.5, modes:["off","heat","cool","auto"], fan_modes:["auto","quiet","1","2"], fan:"quiet", swing_modes:["auto","swing"], swing:"auto", swing_horizontal_modes:[], swing_horizontal:""}
+            {id:"demo.stue", name:"Varmepumpe stue", state:"heat", available:true, current:21.2, target:22, unit:"°C", can_temperature:true, min:16, max:30, step:0.5, modes:["off","heat","cool","dry","fan_only","auto"], fan_modes:["1","2","3","4","5"], fan:"3", swing_modes:["auto","swing","1","2"], swing:"auto", swing_horizontal_modes:["auto","swing","left_1","left_2","middle","right_1","right_2","wide"], swing_horizontal:"auto"},
+            {id:"demo.etasje", name:"Varmepumpe 2. etasje", state:"heat", available:true, current:19.1, target:20, unit:"°C", can_temperature:true, min:16, max:30, step:0.5, modes:["off","heat","cool","auto"], fan_modes:["1","2","3","4","5"], fan:"2", swing_modes:["auto","swing","1","2"], swing:"auto", swing_horizontal_modes:["auto","swing","left_1","left_2","middle","right_1","right_2","wide"], swing_horizontal:"auto"}
         ]; demoIndex = 0; demo = true
     }
     function demoSet(key, value) {
@@ -37,7 +64,7 @@ Item {
         else lighting.climateOption(chosen.id,kind,value)
     }
     function labelMode(value) {
-        var names = {"off":"Av", "heat":"Varme", "cool":"Kjøling", "auto":"Auto", "heat_cool":"Varme/kjøling", "dry":"Avfukting", "fan_only":"Kun vifte"}
+        var names = {"off":"Av", "heat":"Varme", "cool":"Kjøling", "auto":"Auto", "heat_cool":"Varme/kjøling", "dry":"Avfukting", "fan_only":"Kun vifte", "swing":"Pendling", "left":"Venstre", "right":"Høyre", "up":"Opp", "down":"Ned", "left_1":"Venstre 1", "left_2":"Venstre 2", "right_1":"Høyre 1", "right_2":"Høyre 2", "middle":"Midt", "wide":"Full bredde"}
         return names[value] || value || "–"
     }
     Row {
@@ -80,7 +107,7 @@ Item {
             ScrollBar.vertical: Basic.ScrollBar { policy:ScrollBar.AsNeeded; width:9*panel.unit
                 contentItem:Rectangle { implicitWidth:6*panel.unit; radius:3*panel.unit; color:"#805522"; opacity:parent.active?1:.55 } }
             Column {
-                width:parent.width; spacing:8*panel.unit
+                width:parent.width; spacing:6*panel.unit
                 Text { width:parent.width; text:panel.chosen.id===undefined ? "Velg en varmepumpe" : panel.chosen.name
                     color:"#ffd580"; font.pixelSize:20*panel.unit; elide:Text.ElideRight }
                 Text { width:parent.width; wrapMode:Text.WordWrap; color:"#ad8754"; font.pixelSize:12*panel.unit
@@ -90,18 +117,18 @@ Item {
                     Text { color:"#f6cd85"; font.pixelSize:18*panel.unit
                         text:"INNE  "+(panel.chosen.current===null || panel.chosen.current===undefined ? "–" : panel.chosen.current+" "+panel.chosen.unit) }
                     Text { color:"#f6cd85"; font.pixelSize:18*panel.unit
-                        text:"ØNSKET  "+(panel.chosen.target===null || panel.chosen.target===undefined ? "–" : panel.chosen.target+" "+panel.chosen.unit) }
+                        text:"ØNSKET  "+(panel.chosen.target===null || panel.chosen.target===undefined ? "–" : (panel.adjustingTemperature ? panel.temperaturePreview : panel.chosen.target)+" "+panel.chosen.unit) }
                 }
                 Row {
                     visible:panel.chosen.can_temperature===true; spacing:8*panel.unit
                     Basic.Button { objectName:"climate-temp-down"; text:"−"; width:64*panel.unit; height:36*panel.unit; enabled:panel.canAct && panel.chosen.target-panel.chosen.step>=panel.chosen.min
                         background:Rectangle { color:parent.down?"#543819":"#171008"; border.color:"#a97a39"; opacity:parent.enabled?1:.4 }
                         contentItem:Text { text:parent.text; color:"#ffd580"; font.pixelSize:22*panel.unit; horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter }
-                        onClicked:panel.setTemperature(Math.round((panel.chosen.target-panel.chosen.step)*100)/100) }
+                        onPressed:panel.startTemperature(-1); onReleased:panel.finishTemperature(); onCanceled:panel.cancelTemperature() }
                     Basic.Button { objectName:"climate-temp-up"; text:"+"; width:64*panel.unit; height:36*panel.unit; enabled:panel.canAct && panel.chosen.target+panel.chosen.step<=panel.chosen.max
                         background:Rectangle { color:parent.down?"#543819":"#171008"; border.color:"#a97a39"; opacity:parent.enabled?1:.4 }
                         contentItem:Text { text:parent.text; color:"#ffd580"; font.pixelSize:22*panel.unit; horizontalAlignment:Text.AlignHCenter; verticalAlignment:Text.AlignVCenter }
-                        onClicked:panel.setTemperature(Math.round((panel.chosen.target+panel.chosen.step)*100)/100) }
+                        onPressed:panel.startTemperature(1); onReleased:panel.finishTemperature(); onCanceled:panel.cancelTemperature() }
                     Text { anchors.verticalCenter:parent.verticalCenter; color:"#ad8754"; font.pixelSize:12*panel.unit; text:"Juster ønsket temperatur" }
                 }
                 Repeater {
@@ -113,7 +140,7 @@ Item {
                         required property var modelData
                         visible:modelData.choices.length>0; width:parent.width; spacing:3*panel.unit
                         Text { text:parent.modelData.title; color:"#d8ac69"; font.pixelSize:12*panel.unit }
-                        Basic.ComboBox { id:option; objectName:"climate-option-"+parent.modelData.kind; width:parent.width; height:37*panel.unit
+                        Basic.ComboBox { id:option; objectName:"climate-option-"+parent.modelData.kind; width:parent.width; height:32*panel.unit
                             model:parent.modelData.choices; enabled:panel.canAct
                             currentIndex:Math.max(-1,model.indexOf(parent.modelData.current))
                             displayText:currentIndex<0 ? "Velg …" : panel.labelMode(currentText)
@@ -126,7 +153,9 @@ Item {
                                 background:Rectangle { color:parent.highlighted?"#3a2916":"#171008" } }
                             popup:Basic.Popup { y:option.height; width:option.width; implicitHeight:Math.min(contentItem.implicitHeight,180*panel.unit); padding:1
                                 background:Rectangle { color:"#171008"; border.color:"#805522" }
-                                contentItem:ListView { clip:true; implicitHeight:contentHeight; model:option.popup.visible?option.delegateModel:null; currentIndex:option.highlightedIndex } }
+                                contentItem:ListView { objectName:"climate-popup-list-"+option.parent.modelData.kind; clip:true; implicitHeight:contentHeight; model:option.popup.visible?option.delegateModel:null; currentIndex:option.highlightedIndex
+                                    ScrollBar.vertical:Basic.ScrollBar { policy:ScrollBar.AsNeeded; width:7*panel.unit
+                                        contentItem:Rectangle { implicitWidth:5*panel.unit; radius:2*panel.unit; color:"#a7783b" } } } }
                             onActivated:panel.setOption(parent.modelData.kind,currentText)
                         }
                     }

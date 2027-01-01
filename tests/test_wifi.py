@@ -93,7 +93,7 @@ class WifiTests(unittest.TestCase):
             engine.load(QUrl.fromLocalFile(str(ROOT/'qml'/'Main.qml')))
             self.assertTrue(engine.rootObjects())
             window=engine.rootObjects()[0]
-            radio.setValue('mode',8); window.setProperty('smartPage','Wi-Fi'); QTest.qWait(100)
+            radio.setValue('mode',8); window.setProperty('adminVisible',True); radio.admin.unlock('admin'); window.findChild(QObject,'admin-panel').setProperty('page','Wi-Fi'); QTest.qWait(100)
             def click(name):
                 item=find_item(window.contentItem(),name)
                 self.assertIsNotNone(item,name)
@@ -105,7 +105,7 @@ class WifiTests(unittest.TestCase):
             click('wifi-key-a')
             password=find_item(window.contentItem(),'wifiPassword')
             self.assertEqual(password.property('text'),'a')
-            window.setProperty('smartPage','Lys'); QTest.qWait(20)
+            window.findChild(QObject,'admin-panel').setProperty('page','Bilde'); QTest.qWait(20)
             self.assertEqual(password.property('text'),'')
             window.close(); radio.timer.stop(); store.close(); QTest.qWait(20)
 
@@ -120,8 +120,8 @@ class WifiTests(unittest.TestCase):
             engine.load(QUrl.fromLocalFile(str(ROOT/'qml'/'Main.qml')))
             self.assertTrue(engine.rootObjects())
             window=engine.rootObjects()[0]
-            radio.setValue('mode',8); window.setProperty('smartPage','Wi-Fi'); QTest.qWait(50)
-            self.assertIn('IKKE TILGJENGELIG', window.findChild(QObject,'smartDataSource').property('text'))
+            radio.setValue('mode',8); window.setProperty('adminVisible',True); radio.admin.unlock('admin'); window.findChild(QObject,'admin-panel').setProperty('page','Wi-Fi'); QTest.qWait(50)
+            self.assertIn('ikke tilgjengelig', window.findChild(QObject,'wifiStatus').property('text').lower())
             self.assertFalse(window.findChild(QObject,'wifiScan').property('enabled'))
             window.close(); radio.timer.stop(); store.close(); QTest.qWait(20)
 

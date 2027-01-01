@@ -52,7 +52,7 @@ Item {
         contentItem:Column {
             spacing:12*panel.unit; width:490*panel.unit
             Text { width:parent.width; wrapMode:Text.WordWrap; color:"#eac48a"; font.pixelSize:14*panel.unit
-                text:"1. Koble radioen til nettverket under Wi-Fi. Home Assistant må være installert og startet på denne radioen.\n\n2. Åpne Home Assistant og opprett din egen eierkonto, eller logg inn om den allerede er satt opp. Legg til enhetene dine der.\n\n3. Opprett en langvarig tilgangsnøkkel under brukerprofil → Sikkerhet i Home Assistant.\n\n4. Gå tilbake hit, lim inn nøkkelen og trykk Koble til. Bruk tastatur ved innskriving. Del aldri nøkkelen." }
+                text:"1. Koble radioen til nettverket under Administrator → Wi-Fi. Home Assistant må være installert og startet på denne radioen.\n\n2. Åpne Home Assistant og opprett din egen eierkonto, eller logg inn om den allerede er satt opp. Legg til enhetene dine der.\n\n3. Opprett en langvarig tilgangsnøkkel under brukerprofil → Sikkerhet i Home Assistant.\n\n4. Gå tilbake hit, lim inn nøkkelen og trykk Koble til. Bruk tastatur ved innskriving. Del aldri nøkkelen." }
             HomeButton { objectName:"home-open-local"; text:"Åpne Home Assistant på radioen"; onClicked:{ panel.setupMessage=panel.radio.openLocalHomeAssistant() ? "Nettleseren er åpnet. Hvis siden ikke svarer, må Home Assistant startes først." : "Kunne ikke åpne nettleseren. Åpne http://127.0.0.1:8123 på radioen." } }
             Text { width:parent.width; wrapMode:Text.WordWrap; text:panel.setupMessage; color:"#ad8754"; font.pixelSize:12*panel.unit }
         }

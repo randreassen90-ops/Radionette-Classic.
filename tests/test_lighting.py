@@ -6,7 +6,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from PySide6.QtCore import QPointF, Qt, QUrl
+from PySide6.QtCore import QObject, QPointF, Qt, QUrl
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtTest import QTest
@@ -220,7 +220,9 @@ class LightingTests(unittest.TestCase):
             QTest.mouseRelease(window,Qt.MouseButton.LeftButton,pos=end)
             self.assertTrue(until(lambda:any("brightness_pct" in payload for _,payload in Handler.commands)))
             self.assertTrue(until(lambda:not radio.ha.lighting.busy))
-            window.setProperty("smartPage","Scener")
+            window.setProperty("adminVisible",True)
+            self.assertTrue(radio.admin.unlock("admin"))
+            window.findChild(QObject,"admin-panel").setProperty("page","Scener")
             self.assertTrue(until(lambda:find(window.contentItem(),"ha-entity-scene.kveld") is not None))
             click(find(window.contentItem(),"ha-entity-scene.kveld"))
             self.assertTrue(until(lambda:any(path.endswith("/scene/turn_on") for path,_ in Handler.commands)))

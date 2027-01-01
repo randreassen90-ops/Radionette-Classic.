@@ -225,6 +225,8 @@ class UiTests(unittest.TestCase):
         self.radio.setValue("enabled_modes", list(MODE_IDS))
         self.radio.setValue("mode", 8)
         self.window.setProperty("smartPage", "Lys")
+        self.assertNotIn("Wi-Fi", self.window.property("smartTabs").toVariant())
+        self.assertNotIn("Scener", self.window.property("smartTabs").toVariant())
         self.assertFalse(self.radio.admin.unlocked)
         self.window.setProperty("adminVisible", True)
         admin = self.window.findChild(QObject, "admin-panel")

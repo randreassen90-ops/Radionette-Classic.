@@ -41,7 +41,7 @@ Item {
         Row {
             visible:radio.admin.unlocked; spacing:6*panel.unit; height:visible ? 39*panel.unit : 0
             Repeater {
-                model:["Bilde","Skjermer","Lysstyrke","Hjem","Passord"]
+                model:["Bilde","Skjermer","Lysstyrke","Hjem","Wi-Fi","Scener","Passord"]
                 delegate:AdminButton {
                     required property string modelData
                     objectName:"admin-tab-"+modelData; label:modelData
@@ -61,6 +61,19 @@ Item {
         }
         DisplayCalibration { visible:radio.admin.unlocked && panel.page==="Bilde"; width:parent.width; height:visible?270*panel.unit:0; unit:panel.unit; radio:panel.radio; automaticSave:true }
         ScreenSettings { visible:radio.admin.unlocked && panel.page==="Skjermer"; width:parent.width; height:visible?300*panel.unit:0; unit:panel.unit; radio:panel.radio }
+        WifiControl { objectName:"wifiControl"; visible:radio.admin.unlocked && panel.page==="Wi-Fi"; width:parent.width; height:visible?330*panel.unit:0; unit:panel.unit; wifi:radio.wifi }
+        LightControl { objectName:"adminScenes"; visible:radio.admin.unlocked && panel.page==="Scener" && radio.ha.configured; width:parent.width; height:visible?330*panel.unit:0; unit:panel.unit; lighting:radio.ha.lighting; sceneMode:true }
+        Column {
+            visible:radio.admin.unlocked && panel.page==="Scener" && !radio.ha.configured; width:parent.width; height:visible?170*panel.unit:0; spacing:12*panel.unit
+            Text { text:"S C E N E R  ·  S I M U L E R I N G"; color:"#ffd580"; font.pixelSize:18*panel.unit }
+            Text { text:"Koble til Home Assistant for faktiske scener."; color:"#ad8754"; font.pixelSize:13*panel.unit }
+            Row { spacing:8*panel.unit
+                Repeater { model:["Hjemme","Borte","Kveld","Natt"]
+                    delegate:AdminButton { required property string modelData; objectName:"admin-demo-scene-"+modelData; label:modelData; enabled:radio.stateMap.home.online; opacity:enabled?1:.5
+                        color:radio.stateMap.home.scene===modelData?"#3a2916":"#171008"; onClicked:radio.homeCommand("scene",modelData) }
+                }
+            }
+        }
         HomeSetup { objectName:"homeSetup"; visible:radio.admin.unlocked && panel.page==="Hjem"; width:parent.width; height:visible?330*panel.unit:0; unit:panel.unit; radio:panel.radio }
         Column {
             visible:radio.admin.unlocked && panel.page==="Lysstyrke"; width:parent.width; height:visible?290*panel.unit:0; spacing:10*panel.unit
