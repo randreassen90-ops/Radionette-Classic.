@@ -117,11 +117,20 @@ class Soloist(QObject):
                 playback=decorations.get('playback') or {}
                 duration=playback.get('duration_ms'); self._duration=int(duration) if type(duration) in (int, float) and 0 < duration < 86400000 else 0
                 self._cover=''
+                best_size = -1
+                sizes = {'small': 0, 'default': 1, 'large': 2, 'xlarge': 3}
                 for image in (decorations.get('visual_identity') or {}).get('cover', []):
-                    url=image.get('url', '') if isinstance(image,dict) else ''
-                    parsed=urlsplit(url)
-                    if parsed.scheme == 'https' and parsed.netloc == 'i.scdn.co' and parsed.path.startswith('/image/'):
-                        self._cover=url; break
+                    if not isinstance(image, dict):
+                        continue
+                    url = image.get('url', '')
+                    if not isinstance(url, str):
+                        continue
+                    parsed = urlsplit(url)
+                    size = sizes.get(image.get('size'), -1)
+                    if (parsed.scheme == 'https' and parsed.netloc == 'i.scdn.co'
+                            and parsed.path.startswith('/image/')
+                            and (not self._cover or size > best_size)):
+                        self._cover, best_size = url, size
                 if kind=='playback_state': self._set_position(event.get('position'))
                 else: self._position=0; self._position_time=time.monotonic()
                 creators=decorations.get('creators') or []

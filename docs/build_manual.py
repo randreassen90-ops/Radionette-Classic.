@@ -10,7 +10,7 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 from reportlab.platypus.tableofcontents import TableOfContents
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "output" / "pdf" / "Radionette_installasjon_og_tilkobling_v29.pdf"
+OUT = ROOT / "output" / "pdf" / "Radionette_installasjon_og_tilkobling_v30.pdf"
 OUT.parent.mkdir(parents=True, exist_ok=True)
 pdfmetrics.registerFont(TTFont("Arial", "C:/Windows/Fonts/arial.ttf"))
 pdfmetrics.registerFont(TTFont("ArialBold", "C:/Windows/Fonts/arialbd.ttf"))
@@ -303,13 +303,35 @@ story += [
     step(1, "Bla til Nettradio. Trykk et favorittnavn for å spille. Venstre vriknapp eller mellomrom styrer spill/pause; lydutgang kan velges i F12."),
     step(2, "Skriv minst to tegn og trykk Søk. Trykk kanalnavnet i resultatet for å spille uten å lagre; + Lagre legger til en favoritt. Ferdig, Escape eller pil opp/ned lukker søkefokus."),
     P("Søket sendes til Radio Browser og krever internett. Favorittene lagres lokalt. Strømmer kan være utilgjengelige eller endre adresse. Katalogen er testet mot en lokal testtjeneste, ikke verifisert direkte på Pi.", "WarnR"),
-    page(), P("24a  Spotify Soloist og QR-kode", "HeadingR"),
-    Image(str(ROOT / "docs" / "images" / "manual_spotify_oppsett.png"), width=168*mm, height=91*mm, kind="proportional"),
-    step(1, "Velg Smarthjem → Spotify. Skann QR-koden med telefonen for Spotifys offisielle veiledning. Den åpner en nettside og logger deg ikke automatisk inn."),
-    step(2, "Spotify oppgir at Premium kreves for å opprette en personlig Soloist-nøkkel. Last ned Soloist fra Spotify, lagre nøkkelen etter deres oppskrift og start programmet lokalt med --ws 127.0.0.1:9090."),
-    step(3, "Velg Radionette i Spotify-appen. Trykk Koble til Soloist på smarthjemsiden. Spiller nå viser tittel, artist og omslag når Soloist oppgir disse. Venstre knott styrer avspilling og volum når Spotify er aktiv."),
-    P("Soloist er ikke med i overføringspakken. Spotify-lyden bruker foreløpig egen utgang og går ikke gjennom Radionettes EQ. Installasjon og faktisk lyd på Pi er ikke testet. Del aldri Spotify-nøkkelen.", "WarnR"),
-    page(), P("24b  Vær, Spiller nå og Bluetooth", "HeadingR"),
+    page(), title("24a  Spotify - oppsett på Windows"),
+    P("Denne fremgangsmåten gjelder PC-testen. På Raspberry Pi brukes en annen lydrute som ennå ikke er installert eller testet. Du trenger en Spotify-konto og må selv installere Soloist og VB-CABLE."),
+    sub("Første gang: installer programvare"),
+    step(1, 'Åpne <link href="https://developer.spotify.com/personal/documentation/soloist/tutorials/getting-started" color="#8f5a16">Spotifys offisielle Soloist-veiledning</link>. Spotify krever Premium for å opprette en personlig Soloist-nøkkel. Lagre nøkkelen privat med Spotifys oppsett; ikke skriv den i chat eller prosjektfiler.'),
+    step(2, 'Last ned Windows-utgaven av Soloist direkte fra Spotify. Bruk din egen kopi; programmet og nøkkelen følger ikke med Radionette eller Pi-pakken.'),
+    step(3, 'Last ned <link href="https://vb-audio.com/Cable/" color="#8f5a16">VB-CABLE fra produsenten</link>. Pakk ut ZIP-filen og kjør VBCABLE_Setup_x64.exe som administrator. Trykk Install Driver. Produsenten anbefaler å starte PC-en på nytt etter installasjonen.'),
+    step(4, "Kontroller Windows → Innstillinger → System → Lyd etter installasjonen. Velg den vanlige fysiske høyttaleren som standardutgang; VB-CABLE kan ellers overta standardvalget."),
+    sub("Start Spotify gjennom Radionette"),
+    step(1, "Åpne prosjektmappen på PC-en og dobbeltklikk Start-Spotify-EQ.bat. Den velger CABLE Input for Soloist. Første gang kan du bli bedt om banen til soloist.exe. La vinduet være åpent."),
+    step(2, "Start Radionette. Gå til Smarthjem → Spotify. Velg en fysisk høyttaler, for eksempel Jabra SPEAK 510, og trykk Aktiver Spotify-EQ. Trykk deretter Koble til Soloist."),
+    step(3, "Åpne Spotify på PC eller telefon. Velg Radionette PC i enhetslisten og start en sang. I Spiller nå vises tittel, artist og tilgjengelig omslag. Begynn med lavt Spotify-volum og øk gradvis."),
+    P("Etter at Radionette lukkes må du foreløpig velge høyttaler og aktivere Spotify-EQ på nytt. Ikke velg CABLE Input som fysisk høyttalerutgang.", "WarnR"),
+    page(), title("24b  Spotify - lydrute og testing"),
+    sub("Slik går lyden på Windows"),
+    table([
+        ["Trinn", "Funksjon"],
+        ["Spotify / Soloist", "Spiller Spotify Connect og sender lyd til CABLE Input."],
+        ["VB-CABLE", "Overfører lyden internt til CABLE Output på samme PC."],
+        ["Radionettes lydmotor", "Equalizer, bass, mellomtone og diskant behandler lydstrømmen. Spektrum og VU viser behandlet signal."],
+        ["Valgt høyttaler", "Radionette sender behandlet lyd til valgt fysisk Windows-utgang, for eksempel Jabra."]
+    ], [48*mm, 120*mm]),
+    sub("Kontroller at det virker"),
+    step(1, "På Spotify-siden skal det stå Spotify-lyd via equalizer når signal mottas. Bytt til Spectrum og Stereo; søyler og visere skal følge musikken."),
+    step(2, "Åpne Equalizer og prøv en profil eller endre ett bånd. Sammenlign lyden ved samme volum og sett tilbake til Flat etter testen hvis ønskelig."),
+    step(3, "Hvis det er stille: kontroller at Soloist ble startet med Start-Spotify-EQ.bat, at Radionette PC er valgt i Spotify, at Spotify-EQ er aktiv og at riktig fysisk høyttaler er valgt."),
+    P("Testoppsettet begrenser Radionettes utgang til 20 %. Volumet i Spotify påvirker signalet før denne grensen. Bufferen gir omtrent 0,4 sekunders forsinkelse. Ved hakk: kontroller belastning, USB-tilkobling og at siste versjon av appen kjører."),
+    P("De smaleste bassøylene kan bygge på estimater mellom målte frekvenser. Manglende energi i en sang kan også gi lave utslag. VU-viserne reagerer raskere når nivået stiger og faller roligere tilbake; lydbufferen kan gi tidsforskjell mot lyden. Målerne er ikke kalibrerte instrumenter.", "SmallR"),
+    P("Windows-oppsettet er prøvd med Spotify og Jabra SPEAK 510. Raspberry Pi, JAB6 og Spotify-lydruten på Pi er ikke testet. En separat Pi-løsning må settes opp og testes før bruk.", "WarnR"),
+    page(), P("24c  Vær, Spiller nå og Bluetooth", "HeadingR"),
     sub("Vær fra Home Assistant"),
     step(1, "Velg hjemmets plassering i Home Assistant og legg til Meteorologisk institutt (Met.no) under Innstillinger → Enheter og tjenester. Koble deretter Radionette til Home Assistant."),
     step(2, "Hvis det finnes én værkilde, brukes den automatisk. Har du flere, åpne F12 og velg under Værkilde fra Home Assistant. Værskjermen viser kilde, enheter og sist oppdatert."),
@@ -350,7 +372,7 @@ story += [
     step(1, "Hold høyre vriknapp, nummer 5, inne. På PC kan du også trykke F8 eller velge Sett radio i hvile i F12-panelet."),
     step(2, "Lokal lyd og nettradio stoppes, og programmet viser svart skjerm. Kilden beholdes for et senere, nytt avspillingsvalg."),
     step(3, "Berør skjermen, trykk en tast, bruk en encoder eller send en fjernkontrollkommando for å vekke radioen. Første handling vekker bare. Oppstartsbildet vises og deretter klokken, uten at musikken starter automatisk."),
-    P("Spotify Soloist tilbyr ikke en egen stop-kommando: appen sender pause og deaktivering av aktiv enhet. Dette er ikke testet med faktisk Spotify-konto eller Raspberry Pi.", "SmallR"),
+    P("Spotify Soloist tilbyr ikke en egen stop-kommando: appen sender pause og deaktivering av aktiv enhet. Dette er prøvd med Spotify på Windows, men ikke med Raspberry Pi.", "SmallR"),
     sub("Hva er fysisk slått av?"),
     P("Svart bilde er implementert i programvaren. Det er ikke bekreftet at skjermens baklys eller strøm slås av. JAB6-forsterkeren styres ikke fysisk ennå. Raspberry Pi, Radionette og Home Assistant fortsetter i bakgrunnen.", "WarnR"),
     sub("Pi på hele døgnet"),
@@ -433,7 +455,7 @@ def footer(canvas, doc):
     canvas.drawString(20*mm, h-11*mm, "RADIONETTE  /  SYMFONI SUPER DX")
     canvas.setFont("Arial", 7)
     canvas.setFillColor(dark)
-    canvas.drawRightString(w-20*mm, h-11*mm, "INSTALLASJON  |  0.29")
+    canvas.drawRightString(w-20*mm, h-11*mm, "INSTALLASJON  |  0.30")
     canvas.setStrokeColor(gold)
     canvas.line(20*mm, 16*mm, w-20*mm, 16*mm)
     canvas.setFont("Arial", 7.5)

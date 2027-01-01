@@ -52,6 +52,17 @@ class EqualizerTests(unittest.TestCase):
                 expected_db = 20*np.log10(np.abs(response / response[1]))
                 np.testing.assert_allclose(measured_db, expected_db, atol=.15)
 
+    def test_vu_meter_has_fast_attack_and_slower_release(self):
+        eq = Equalizer(); eq.set_volume(100)
+        sample = np.full((4800, 2), .4, dtype=np.float32)
+        output = eq.process(sample)
+        measured = np.sqrt(np.mean(output.astype(np.float64)**2, axis=0))
+        self.assertTrue(np.all(eq.rms > measured*.65))
+        before = eq.rms.copy()
+        eq.process(np.zeros_like(sample))
+        self.assertTrue(np.all(eq.rms > before*.65))
+        self.assertTrue(np.all(eq.rms < before))
+
     def test_volume_and_bypass_change_smoothly(self):
         eq=Equalizer(); eq.configure([6]*10); eq.set_volume(100)
         x=np.full((4096,2), .1, dtype=np.float32)

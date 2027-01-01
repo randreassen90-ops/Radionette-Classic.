@@ -1,6 +1,6 @@
 # Nettradio, Spotify, vær og Spiller nå
 
-Dette er funksjoner som kan prøves på Windows med testdata, men som ennå ikke er ferdig testet mot Raspberry Pi, reelle strømmer, Spotify-konto eller fysisk lydutstyr.
+Funksjonene kan prøves på Windows. Spotify Soloist og Windows-lydruten er prøvd med Spotify-konto og Jabra; Raspberry Pi og øvrig fysisk radioutstyr er ikke testet.
 
 ## Nettradio og favoritter
 
@@ -20,7 +20,7 @@ Radionette kan koble seg til en **allerede installert og startet** offisiell Spo
 3. Etter Spotifys førstegangsoppsett, start Soloist i samme brukerøkt med et valgfritt enhetsnavn og lokal kontroll, for eksempel `soloist --device-name "Radionette" --ws 127.0.0.1:9090`. Dersom programmet ikke ligger i PATH, bruk banen til den installerte kjørbare filen slik Spotify beskriver.
 4. På telefonen: åpne Spotify på samme nett, åpne enhetslisten og velg Radionette. I Radionette: åpne **Smarthjem → Spotify → Koble til Soloist**. Spiller nå viser tittel, artist, varighet og omslag når Soloist sender dette. Venstre knott styrer avspilling og volum når Spotify er aktiv og lokal lyd ikke spiller. N/P hopper i Spotify utenfor nettradioskjermen.
 
-**Viktig om lyden:** Soloist spiller via sin egen systemlydutgang. Den er ikke koblet inn i Radionettes DSP/equalizer eller VU/spektrum. Ikke anta at Spotify går gjennom EQ. Lyden kan eventuelt rutes via et fremtidig testet oppsett, men det finnes ikke nå. Andre lydkilder og Soloist kan spille samtidig; stopp den ene før du starter den andre. På Pi må selve installasjonen, innloggingen, API-et, lydutgang og volum kontrolleres fysisk. Spotify Soloists lokale kontroll har ikke egen autentisering: bind bare til `127.0.0.1`, ikke til hjemmenettet eller internett. Radionette lagrer ikke Spotify-passord eller API-nøkkel.
+**Viktig om lyden:** På Windows kan Soloist rutes gjennom Radionettes EQ og signalmålere via VB-CABLE. Dette må settes opp og aktiveres separat, se [Spotify-lyd på Windows](SPOTIFY_LYD_WINDOWS.md). Uten denne ruten går Soloist utenom EQ. Når lokal lyd eller nettradio klargjøres, avsluttes Spotify-EQ-ruten. På Pi må lydruting, installasjon, innlogging og utstyr fortsatt testes. Soloists lokale kontroll har ikke egen autentisering: bind bare til `127.0.0.1`, ikke til hjemmenettet eller internett. Radionette lagrer ikke Spotify-passord eller API-nøkkel.
 
 ## Bluetooth
 

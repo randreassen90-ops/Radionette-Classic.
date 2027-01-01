@@ -19,3 +19,6 @@ remote-secrets/
 android/.gradle/
 android/local.properties
 android/**/build/
+
+# Local downloads and diagnostics (may contain licensed binaries or private data)
+tmp/

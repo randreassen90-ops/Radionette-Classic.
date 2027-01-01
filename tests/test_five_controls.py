@@ -81,6 +81,9 @@ class FiveControlsTests(unittest.TestCase):
                 with patch.object(solo, 'toggle') as toggle, patch.object(solo, 'setVolume') as volume:
                     radio.encoderEvent(1, 'short', 0); toggle.assert_called_once()
                     radio.encoderEvent(1, 'rotate', 1); volume.assert_called_once_with(42)
+                    radio.command('left')
+                    volume.assert_called_with(38)
+                    self.assertEqual(radio.overlay, 'SPOTIFY VOLUM|38%')
                     radio.setValue('mode', 10)
                     radio.encoderEvent(1, 'short', 0)
                     self.assertEqual(toggle.call_count, 2)
@@ -88,6 +91,33 @@ class FiveControlsTests(unittest.TestCase):
                 self.assertNotIn(11, radio.state['enabled_modes'])
             finally:
                 radio.timer.stop(); store.close()
+
+    def test_spotify_does_not_produce_simulated_spectrum(self):
+        with tempfile.TemporaryDirectory() as td:
+            store = Settings(Path(td) / 'settings.sqlite3'); radio = Radio(store)
+            try:
+                radio.soloist._connected = True
+                radio.soloist._active = True
+                radio.soloist._playing = True
+                radio.tick()
+                self.assertTrue(radio.stateMap['spotifyActive'])
+                self.assertFalse(radio.stateMap['signalLive'])
+                self.assertTrue(all(value == 0 for value in radio.spectrum))
+            finally:
+                radio.timer.stop(); store.close()
+
+    def test_spotify_picks_largest_valid_artwork(self):
+        from radionette.soloist import Soloist
+        solo = Soloist()
+        solo._on_message(json.dumps({'type': 'track_changed', 'item': {'decorations': {
+            'visual_identity': {'cover': [
+                {'size': 'small', 'url': 'https://i.scdn.co/image/small'},
+                {'size': 'xlarge', 'url': 'https://evil.example/image/fake'},
+                {'size': 'large', 'url': 'https://i.scdn.co/image/large'},
+                {'size': 'xlarge', 'url': 'https://i.scdn.co/image/xlarge'},
+                {'size': 'default', 'url': 'https://i.scdn.co/image/default'},
+            ]}}}}))
+        self.assertEqual(solo.cover, 'https://i.scdn.co/image/xlarge')
 
     def test_met_forecast_maps_missing_values_without_fabrication(self):
         data = {'properties':{'timeseries':[{'time':'2026-01-01T12:00:00Z','data':{

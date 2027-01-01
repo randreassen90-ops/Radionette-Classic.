@@ -22,6 +22,6 @@ Item {
                 }
             }
         }
-        Text { width:parent.width; horizontalAlignment:Text.AlignHCenter; wrapMode:Text.WordWrap; text:"Soloist bruker egen lydutgang. Radionettes EQ er ikke koblet til denne lydveien ennå."; color:"#a4773d"; font.pixelSize:12*panel.unit }
+        Text { width:parent.width; horizontalAlignment:Text.AlignHCenter; wrapMode:Text.WordWrap; text:panel.radio.stateMap.signalLive ? "SPOTIFY-LYD GÅR GJENNOM EQUALIZER" : "AKTIVER SPOTIFY-EQ UNDER SMARTHJEM"; color:"#a4773d"; font.pixelSize:12*panel.unit }
     }
 }

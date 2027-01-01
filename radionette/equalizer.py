@@ -70,6 +70,11 @@ class Equalizer:
         self.spectrum = [0.0] * 64
         self.limited = False
         self._grid = 2 * np.pi * np.geomspace(10, self.rate * .499, 512) / self.rate
+        self._cached_parameters = None
+        self._cached_sos = None
+        self._cached_preamp = 10 ** (-3 / 20)
+        self._analysis_since_update = 0
+        self._spectrum_layout = None
 
     def configure(self, gains, enabled=True, bass=0, treble=0, q_values=None, mid=0):
         if len(gains) != 10 or not all(math.isfinite(float(v)) for v in gains):
@@ -91,6 +96,7 @@ class Equalizer:
         self.analysis = np.zeros((0, 2), dtype=np.float32)
         self.rms.fill(0)
         self.spectrum = [0.0] * 64
+        self._analysis_since_update = 0
 
     def process(self, samples):
         x = np.asarray(samples, dtype=np.float64)
@@ -105,12 +111,23 @@ class Equalizer:
             smoothing = 1 - math.exp(-n / (0.05 * self.rate))
             self.current += (self.target - self.current) * smoothing
             self.current_q += (self.target_q - self.current_q) * smoothing
-            sos = coefficients(self.current[1:11], self.current[0], self.current[11], q=self.current_q, rate=self.rate, mid=self.current[12])
-            # Dense logarithmic grid catches narrow low-frequency boosts.
-            _, response = sosfreqz(sos, worN=self._grid)
-            peak = max(1.0, float(np.max(np.abs(response))))
-            target_preamp = 10 ** (-3 / 20) / peak
-            filtered, self.zi = sosfilt(sos, chunk, axis=0, zi=self.zi)
+            # Snap to the target after smoothing has converged, allowing the
+            # steady-state coefficients and headroom estimate to be reused.
+            if np.max(np.abs(self.current - self.target)) < 1e-5:
+                self.current[:] = self.target
+            if np.max(np.abs(self.current_q - self.target_q)) < 1e-5:
+                self.current_q[:] = self.target_q
+            parameters = np.concatenate((self.current, self.current_q))
+            if self._cached_parameters is None or not np.array_equal(parameters, self._cached_parameters):
+                self._cached_sos = coefficients(self.current[1:11], self.current[0], self.current[11], q=self.current_q, rate=self.rate, mid=self.current[12])
+                # Recalculate headroom whenever filters change; retain the dense
+                # grid so narrow boosts remain included in the estimate.
+                _, response = sosfreqz(self._cached_sos, worN=self._grid)
+                peak = max(1.0, float(np.max(np.abs(response))))
+                self._cached_preamp = 10 ** (-3 / 20) / peak
+                self._cached_parameters = parameters.copy()
+            target_preamp = self._cached_preamp
+            filtered, self.zi = sosfilt(self._cached_sos, chunk, axis=0, zi=self.zi)
             ramp = 1 - np.exp(-np.arange(1, n+1) / (0.05 * self.rate))
             preamps = self.preamp + (target_preamp - self.preamp) * ramp
             volumes = self.volume + (self.target_volume - self.volume) * ramp
@@ -120,13 +137,36 @@ class Equalizer:
             result[start:start+n] = np.clip(output, -.98, .98)
         out = result.astype(np.float32)
         if len(out):
-            weight = math.exp(-len(out) / (self.rate * .3))
-            self.rms = weight*self.rms + (1-weight)*np.sqrt(np.mean(out.astype(np.float64)**2, axis=0))
-            self.analysis = np.concatenate((self.analysis, out))[-4096:]
-            if len(self.analysis) >= 2048:
+            measured = np.sqrt(np.mean(out.astype(np.float64)**2, axis=0))
+            # Quicker attack makes the needles respond promptly; slower release
+            # keeps them readable without changing the audio signal.
+            times = np.where(measured > self.rms, .08, .3)
+            weight = np.exp(-len(out) / (self.rate * times))
+            self.rms = weight*self.rms + (1-weight)*measured
+            self.analysis = np.concatenate((self.analysis, out))[-16384:]
+            self._analysis_since_update += len(out)
+            if len(self.analysis) >= 2048 and self._analysis_since_update >= self.rate // 12:
+                self._analysis_since_update = 0
                 mono = self.analysis.mean(axis=1)
                 fft = np.abs(np.fft.rfft(mono * np.hanning(len(mono)))) / (len(mono)/2)
-                freqs = np.fft.rfftfreq(len(mono), 1/self.rate)
-                edges = np.geomspace(20, 20000, 65)
-                self.spectrum = [float(np.clip((20*math.log10(float(np.max(fft[(freqs>=edges[i]) & (freqs<edges[i+1])], initial=0))+1e-7)+65)/60, 0, 1)) for i in range(64)]
+                if self._spectrum_layout is None or self._spectrum_layout[0] != len(mono):
+                    freqs = np.fft.rfftfreq(len(mono), 1/self.rate)
+                    edges = np.geomspace(20, 20000, 65)
+                    bounds = np.searchsorted(freqs, edges)
+                    nonempty = np.flatnonzero(bounds[1:] > bounds[:-1])
+                    self._spectrum_layout = (len(mono), bounds, nonempty, freqs, edges)
+                _, bounds, nonempty, freqs, edges = self._spectrum_layout
+                values = np.zeros(64)
+                if len(nonempty):
+                    starts = bounds[nonempty]
+                    # Nonempty logarithmic bands are contiguous in FFT bins.
+                    ends = bounds[nonempty + 1]
+                    values[nonempty] = np.maximum.reduceat(fft, np.r_[starts, ends[-1]])[:-1]
+                # Bands narrower than one FFT bin use a linear estimate from
+                # adjacent measured bins, rather than displaying false zeros.
+                empty = np.flatnonzero(bounds[1:] == bounds[:-1])
+                if len(empty):
+                    centers = np.sqrt(edges[empty] * edges[empty + 1])
+                    values[empty] = np.interp(centers, freqs, fft)
+                self.spectrum = np.clip((20*np.log10(values + 1e-7)+65)/60, 0, 1).tolist()
         return out

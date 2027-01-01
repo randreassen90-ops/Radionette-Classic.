@@ -62,6 +62,8 @@ class Radio(QObject):
         self.encoders = EncoderRouter(self.encoder_action, self.state.get("encoder_bindings") or DEFAULT_BINDINGS)
         self.encoders.on_press = self._encoder_press
         self.audio = None
+        self._spotify_audio = None
+        self._spotify_audio_status = "Spotify-EQ er ikke aktivert."
         self._audio_files = []
         self._audio_device = ""
         self._audio_max_percent = 20
@@ -260,7 +262,10 @@ class Radio(QObject):
 
     @Slot(str)
     def selectAudioOutput(self, device_id):
-        self._audio_device = device_id if any(device["id"] == device_id for device in self._audio_outputs) else ""
+        selected = device_id if any(device["id"] == device_id for device in self._audio_outputs) else ""
+        if selected != self._audio_device and self._spotify_audio:
+            self.stopSpotifyAudio()
+        self._audio_device = selected
         self._audio_setup_status = "Trykk Klargjør lyd for å bruke valgene."
         self.changed.emit()
 
@@ -281,9 +286,45 @@ class Radio(QObject):
             self._audio_setup_status = "Trykk Klargjør lyd for å bruke valgene."
             self.changed.emit()
 
+    @Property(str, notify=changed)
+    def spotifyAudioStatus(self):
+        return self._spotify_audio.status if self._spotify_audio else self._spotify_audio_status
+
+    @Slot()
+    def startSpotifyAudio(self):
+        if self._spotify_audio and self._spotify_audio.available:
+            return
+        try:
+            from .spotify_audio import SpotifyAudio
+            selected = bytes.fromhex(self._audio_device) if self._audio_device else b''
+            bridge = SpotifyAudio(selected, self._audio_max_percent, self)
+            if self._spotify_audio:
+                self._spotify_audio.close()
+                self._spotify_audio.deleteLater()
+            self._spotify_audio = bridge
+            if self.audio and self.audio.playing:
+                self.audio.stop()
+            bridge.changed.connect(self.changed)
+            self._sync_audio_eq()
+            self._spotify_audio_status = bridge.status
+        except (ValueError, OSError) as exc:
+            self._spotify_audio_status = str(exc)
+        self.changed.emit()
+
+    @Slot()
+    def stopSpotifyAudio(self):
+        if self._spotify_audio:
+            self._spotify_audio.close()
+            self._spotify_audio.deleteLater()
+            self._spotify_audio = None
+        self._spotify_audio_status = "Spotify-EQ er avslått."
+        self.changed.emit()
+
     def configure_audio(self, files, device_id, max_percent=20):
         from .audio import LocalAudio
         candidate = LocalAudio(files, device_id, max_percent, self)
+        if self._spotify_audio:
+            self.stopSpotifyAudio()
         if self.audio:
             self.audio.changed.disconnect(self.changed)
             self.audio.close()
@@ -322,6 +363,8 @@ class Radio(QObject):
             self.flash("NETTRADIO", "LYDUTGANG MANGLER")
             self.changed.emit()
             return False
+        if self._spotify_audio:
+            self.stopSpotifyAudio()
         if self.audio:
             self.audio.changed.disconnect(self.changed)
             self.audio.close()
@@ -433,6 +476,7 @@ class Radio(QObject):
         result["encoder_bindings"] = self.encoders.bindings
         result["trackInfo"] = list(TRACKS[result["track"] % len(TRACKS)])
         result["coverUrl"] = ""
+        result["spotifyActive"] = self._spotify_selected()
         result["displayRealMedia"] = bool(self.audio)
         result.update(audioActive=bool(self.audio), audioAvailable=bool(self.audio and self.audio.available), audioProgress=0.0, audioDuration="3:24", audioStatus="Simulert avspilling", audioLimit=0)
         result["eqFrequencies"] = list(FREQUENCIES)
@@ -451,6 +495,11 @@ class Radio(QObject):
             result["vuLevels"] = [float(clamp((20*math.log10(float(v)+1e-7)+50)/50, 0, 1)) for v in self.audio.eq.rms]
         result["clock"], result["date"] = oslo_clock()
         if self._spotify_selected():
+            bridge = self._spotify_audio
+            live = bool(bridge and bridge.available and bridge._received_any and self._soloist.playing)
+            result["signalLive"] = live
+            if live:
+                result["vuLevels"] = [float(clamp((20*math.log10(float(v)+1e-7)+50)/50, 0, 1)) for v in bridge.rms]
             result["trackInfo"] = [self._soloist.track or "Spotify", self._soloist.artist or "SPOTIFY SOLOIST", self._soloist.album or "Spotify Connect"]
             result["playing"] = self._soloist.playing
             result["audioProgress"] = self._soloist.progress
@@ -498,10 +547,16 @@ class Radio(QObject):
             if target_mode in self.state["enabled_modes"] and self.state["mode"] != target_mode:
                 self.setValue("mode", target_mode)
                 self.modeNavigated.emit(1)
-        if self.audio:
+        if self._spotify_selected() and self._spotify_audio and self._spotify_audio.available:
+            raw = self._spotify_audio.spectrum if self._soloist.playing and self._spotify_audio._received_any else [0.] * 64
+            count = self.state["bands"]
+            target = [raw[min(63, int(i*64/count))] for i in range(count)]
+        elif self.audio:
             raw = self.audio.eq.spectrum if self.audio.playing and self.audio.available else [0.] * 64
             count = self.state["bands"]
             target = [raw[min(63, int(i*64/count))] for i in range(count)]
+        elif self._spotify_selected():
+            target = [0.] * self.state["bands"]
         else:
             target = demo_spectrum(self.elapsed, self.state["bands"], self.state["playing"])
         if len(target) != len(self._spectrum):
@@ -698,6 +753,8 @@ class Radio(QObject):
     def _sync_audio_eq(self):
         if self.audio:
             self.audio.configure_equalizer(self.state["eq_gains"], self.state["eq_enabled"], self.state["bass"], self.state["treble"], self.state["eq_qs"], self.state["mid"])
+        if self._spotify_audio:
+            self._spotify_audio.configure_equalizer(self.state["eq_gains"], self.state["eq_enabled"], self.state["bass"], self.state["treble"], self.state["eq_qs"], self.state["mid"])
 
     def eq_action(self, action, delta=1):
         state = self.state
@@ -807,7 +864,7 @@ class Radio(QObject):
                 self.eq_action(*eq_keys[key]); return
         if self._spotify_selected() and s["mode"] != 10:
             if key in ("left", "right"):
-                if self._soloist.connected: self._soloist.setVolume(int(clamp(self._soloist.volume + (2 if key == "right" else -2), 0, 100)))
+                self.encoder_action("volume", 1 if key == "right" else -1)
                 return
             if key == "space":
                 if self._soloist.connected: self._soloist.toggle()
@@ -894,6 +951,7 @@ def main():
             print(f"Kunne ikke starte lyd: {exc}", file=sys.stderr)
             store.close()
             return 2
+    app.aboutToQuit.connect(radio.stopSpotifyAudio)
     app.aboutToQuit.connect(radio.closeAudio)
     app.aboutToQuit.connect(radio.ha.disconnectFrom)
     engine = QQmlApplicationEngine()

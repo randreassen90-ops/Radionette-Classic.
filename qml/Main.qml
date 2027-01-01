@@ -120,9 +120,17 @@ Window {
         Connections { target: radio; function onModeNavigated(direction) { slideAnimation.stop(); slideAnimation.from=direction*root.width; slideAnimation.start() } }
         Canvas {
             id: canvas; objectName: "canvas"; anchors.fill: parent; renderTarget: Canvas.Image
+            property double lastSpectrumPaint: 0
+            function requestFrame() {
+                var now = Date.now()
+                if (radio.stateMap.mode !== 1 || now - lastSpectrumPaint >= 100) {
+                    lastSpectrumPaint = now
+                    requestPaint()
+                }
+            }
             Connections {
                 target: radio
-                function onFrameChanged() { canvas.requestPaint() }
+                function onFrameChanged() { canvas.requestFrame() }
                 function onChanged() { canvas.requestPaint() }
                 function onOverlayChanged() { canvas.requestPaint() }
             }
@@ -148,7 +156,7 @@ Window {
                     for(var i=0;i<n;i++){var px=150+i*900/n, bw=900/n-3;for(var k=0;k<31;k++){if(k/31<vals[i]){ctx.fillStyle=k>24?bright:k>12?"#d99b42":"#8e5b24";ctx.fillRect(px,440-k*9,bw,6)}}ctx.fillStyle=bright;ctx.fillRect(px,440-pk[i]*279,bw,2)}
                     line(150,456,1050,456,gold,1);var labels=["20","50","100","200","500","1k","2k","5k","10k","20k"]
                     for(var j=0;j<labels.length;j++)txt(labels[j],150+j*100,477,12,gold,"sans-serif")
-                    if(!s.audioActive) foot("S I M U L E R T   L Y D")
+                    if(!s.audioActive && !s.signalLive) foot(s.spotifyActive ? "SPOTIFY · SIGNAL IKKE TILKOBLET" : "S I M U L E R T   L Y D")
                 } else if(s.mode===2){
                     title("N O W  P L A Y I N G");ctx.fillStyle="#16100b";ctx.fillRect(220,169,250,250);ctx.strokeStyle="#815624";ctx.strokeRect(220,169,250,250);scale(345,340,80,30);txt("R",345,275,71,gold);txt("R A D I O N E T T E",345,375,10,gold,"sans-serif")
                     txt(s.trackInfo[0],520,222,35,bright,"sans-serif","left");txt(s.trackInfo[1],520,269,15,gold,"sans-serif","left");txt(s.trackInfo[2],520,303,15,"#9c7847","serif","left");txt(s.playing?"▶":"Ⅱ",535,374,22,bright,"sans-serif");line(575,374,990,374,"#60401f",4);line(575,374,575+415*(s.displayRealMedia?s.audioProgress:(t%204)/204),374,bright,4);txt(s.radioActive?"DIREKTE":s.audioDuration,990,406,12,dim,"sans-serif","right");foot(s.displayRealMedia?s.audioStatus:"S I M U L E R T   A V S P I L L I N G")
@@ -163,7 +171,7 @@ Window {
                         ctx.strokeStyle="#594020";ctx.lineWidth=1;ctx.strokeRect(px-198,187,396,246)
                         scale(px,py,155,36)
                         txt("VU",px,318,26,gold)
-                        var level=s.audioActive?(s.signalLive?s.vuLevels[i]:0):(s.playing?.25+.5*Math.abs(Math.sin(t*(i?1.4:1.7))*.7+Math.sin(t*3.3)*.3):0)
+                        var level=(s.audioActive || s.signalLive)?(s.signalLive?s.vuLevels[i]:0):s.spotifyActive?0:(s.playing?.25+.5*Math.abs(Math.sin(t*(i?1.4:1.7))*.7+Math.sin(t*3.3)*.3):0)
                         var a=Math.PI+Math.max(0,Math.min(1,level))*Math.PI
                         // Needle and its solid, directional hub rotate as one assembly.
                         ctx.save();ctx.translate(px,py);ctx.rotate(a)
@@ -176,11 +184,11 @@ Window {
                         ctx.restore()
                         txt(i?"RIGHT":"LEFT",px,460,12,gold,"sans-serif")
                     }
-                    if(!s.audioActive) foot("S I M U L E R T   L Y D")
+                    if(!s.audioActive && !s.signalLive) foot(s.spotifyActive ? "SPOTIFY · SIGNAL IKKE TILKOBLET" : "S I M U L E R T   L Y D")
                 } else if(s.mode===9){
                     title("E Q U A L I Z E R")
                     txt(s.eq_profile+(s.eqDirty?" *":"")+"   ·   "+(s.eq_enabled?"PÅ":"AV"),600,112,20,bright,"sans-serif")
-                    txt(s.audioActive?(s.radioActive?"NETTRADIO · DIGITAL SIGNALBEHANDLING":"LOKAL LYD · DIGITAL SIGNALBEHANDLING"):"INGEN LYDKILDE · F12: VELG LYD",600,157,12,dim,"sans-serif")
+                    txt(s.signalLive && s.spotifyActive ? "SPOTIFY · DIGITAL SIGNALBEHANDLING" : s.audioActive?(s.radioActive?"NETTRADIO · DIGITAL SIGNALBEHANDLING":"LOKAL LYD · DIGITAL SIGNALBEHANDLING"):"INGEN LYDKILDE · F12: VELG LYD",600,157,12,dim,"sans-serif")
                     for(var j=0;j<=2;j++){var yy=225+j*90;line(122,yy,1078,yy,j===1?"#b98540":"#4b3219",j===1?1.5:1);txt(j===0?"+6":j===1?"0":"-6",94,yy,13,gold,"sans-serif")}
                     for(var i=0;i<10;i++){var x=165+i*97, y=315-s.eq_gains[i]*15, selected=i===s.eq_band;line(x,225,x,405,"#4b3219",2);ctx.fillStyle=selected?bright:"#a77435";ctx.fillRect(x-15,y-6,30,12);var f=s.eqFrequencies[i];txt(f>=1000?(f/1000)+"k":f,x,438,15,selected?bright:gold,"sans-serif");txt((s.eq_gains[i]>0?"+":"")+Number(s.eq_gains[i]).toFixed(1),x,468,13,selected?bright:dim,"sans-serif")}
                     txt(s.eqEditQ ? "JUSTERER BÅNDBREDDE" : "JUSTERER NIVÅ",600,515,14,gold,"sans-serif")
@@ -205,7 +213,7 @@ Window {
             }
         }
         Item {
-            anchors.fill:parent; visible:radio.stateMap.mode===2 && radio.stateMap.coverUrl!==""
+            anchors.fill:parent; visible:radio.stateMap.mode===2 && radio.stateMap.coverUrl!=="" && radio.overlay===""
             property real unit:Math.min(width/1200,height/600)
             Image { x:(parent.width-1200*parent.unit)/2+220*parent.unit; y:(parent.height-600*parent.unit)/2+169*parent.unit; width:250*parent.unit; height:250*parent.unit; source:radio.stateMap.coverUrl; fillMode:Image.PreserveAspectFit; smooth:true }
         }
@@ -251,6 +259,7 @@ Window {
                     SpotifySetup {
                         objectName:"spotifySetup"; anchors.fill:parent; unit:smartView.unit; radio:root.radioBridge
                         visible:root.smartPage==="Spotify"
+                        onNavigationFocusRequested: if(!root.adminVisible && !root.panelVisible && !root.startupVisible && radio.stateMap.mode===8 && root.smartPage==="Spotify") keyTarget.forceActiveFocus()
                     }
                     ScreenSettings {
                         objectName:"screenSettings"
