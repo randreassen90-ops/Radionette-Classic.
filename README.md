@@ -8,6 +8,15 @@ Administrator → Wi-Fi lar deg søke etter og koble til synlige åpne eller WPA
 
 En detaljert guide fra Windows til Pi finnes i [PC til Raspberry Pi](docs/PC_TIL_RASPBERRY_PI.md). Overføringspakken er et lokalt øyeblikksbilde, og kan bygges på nytt med `python scripts/build_pi_transfer.py` etter kodeendringer.
 
+## Finn frem i prosjektet
+
+- `run-windows.bat` starter appen på PC, og `Start-Spotify-EQ.bat` starter det separate Spotify-oppsettet.
+- `output/pdf/` inneholder gjeldende PDF-manual. `output/Radionette-Pi-overforing.zip` er pakken for første installasjon på Pi.
+- `docs/` inneholder detaljerte veiledninger, `radionette/` programkoden, `qml/` skjermbildene og `tests/` testene.
+- Tidligere manualutgaver som fantes på denne PC-en er arkivert i `backups/eldre-manualer/`. Arkivet er lokalt og lastes ikke opp til GitHub; tidligere versjoner som var med i Git kan også hentes fra historikken.
+
+Mappen `tmp/spotify-soloist/` kan inneholde den lokale Spotify-installasjonen som oppstartsskriptet bruker. Ikke slett hele `tmp/` uten først å kontrollere Spotify-oppsettet. Egne bilder, sikkerhetskopier og innstillinger ligger separat.
+
 ## Norsk installasjons- og tilkoblingsmanual
 
 [Åpne PDF-manualen](output/pdf/Radionette_installasjon_og_tilkobling_v33.pdf) for Windows, Raspberry Pi 5, tilkoblingsforslag for Waveshare 9533, Geekworm G469 og WONDOM JAB6, Home Assistant, Hue, Reolink, Zaptec og testing. Radioen er planlagt uten batteri. Manualen inneholder kildeangitte produktbilder, et delt referansebilde av radiokabinettet og skjematiske koblingsillustrasjoner. Maskinvareforslaget er ikke verifisert på fysisk utstyr. Manualen kan oppdateres med `docs/build_manual.py` på Windows med ReportLab og Pillow installert separat; de skjematiske bildene genereres av `docs/build_wiring_images.py`.
