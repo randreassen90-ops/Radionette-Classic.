@@ -1,5 +1,6 @@
 """Generate the Radionette installation manual (requires reportlab and Pillow)."""
 from pathlib import Path
+import re
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -10,7 +11,7 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 from reportlab.platypus.tableofcontents import TableOfContents
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "output" / "pdf" / "Radionette_installasjon_og_tilkobling_v32.pdf"
+OUT = ROOT / "output" / "pdf" / "Radionette_installasjon_og_tilkobling_v33.pdf"
 OUT.parent.mkdir(parents=True, exist_ok=True)
 pdfmetrics.registerFont(TTFont("Arial", "C:/Windows/Fonts/arial.ttf"))
 pdfmetrics.registerFont(TTFont("ArialBold", "C:/Windows/Fonts/arialbd.ttf"))
@@ -54,10 +55,11 @@ from visual_manual import ManualCover, hardware_pages, wiring_pages, system_diag
 story = [ManualCover(), page()]
 
 toc = TableOfContents()
-toc.levelStyles = [ParagraphStyle(name="ContentsEntry", fontName="Arial", fontSize=9.2, leading=10.0, leftIndent=3*mm, firstLineIndent=-3*mm, textColor=dark, spaceBefore=0)]
+toc.levelStyles = [ParagraphStyle(name="ContentsEntry", fontName="Arial", fontSize=9.4, leading=12.5, leftIndent=3*mm, firstLineIndent=-3*mm, textColor=dark, spaceBefore=0)]
 toc.tableStyle = [("LEFTPADDING", (0,0), (-1,-1), 0), ("RIGHTPADDING", (0,0), (-1,-1), 0), ("TOPPADDING", (0,0), (-1,-1), .3), ("BOTTOMPADDING", (0,0), (-1,-1), .3)]
 toc.dotsMinLevel = 0
-story += [P("Innhold", "TitleR"), P("Trykk på en overskrift for å åpne kapitlet. Sidetallene er oppdatert automatisk.", "SmallR"), Spacer(1, 4*mm), toc, page()]
+story += [P("Innhold", "TitleR"), P("Utvalgte kapitler: trykk på en linje for å åpne siden. Alle kapitler finnes også i PDF-leserens bokmerker.", "SmallR"), Spacer(1, 4*mm), toc, page()]
+intro_insertion = len(story)
 
 story += [
     title("Enlinjeskjema - hele radioen"),
@@ -88,8 +90,8 @@ story += [
         ["Når", "Dette gjør du", "Hvor i manualen"],
         ["Nå", "Bli kjent med skjermene og prøv appen på Windows.", "Bruk radioen / kapittel 2"],
         ["Når kabinettet åpnes", "Mål skjermåpning, dybde og festepunkter. Velg skjerm og høyttalere etter faktiske mål.", "Kabinettoversikt / kapittel 3"],
-        ["Når Raspberry Pi kommer", "Installer systemet og test skjerm og app før mer maskinvare kobles til.", "Kapittel 15-16"],
-        ["Før endelig sammenkobling", "Kontroller strøm, GPIO, JAB6, høyttalere og kontaktretning mot faktisk utstyr.", "Kapittel 4-5 og 13-14"],
+        ["Når Raspberry Pi kommer", "Installer systemet og test skjerm og lyd før mer maskinvare kobles til.", "Installasjon 01-11 / 24d"],
+        ["Før endelig sammenkobling", "Kontroller strøm, GPIO, JAB6, høyttalere og kontaktretning mot faktisk utstyr.", "Kobling 01b / 5a / 13-14"],
         ["Etter installasjon", "Koble til Home Assistant, Hue og Zigbee én enhet av gangen og dokumenter resultatet.", "Kapittel 7, 8 og 19"]
     ], [34*mm, 91*mm, 43*mm]),
     sub("Hva er sikkert, og hva er fortsatt et forslag?"),
@@ -153,11 +155,18 @@ story += [
     page()
 ]
 
-story += [title("1  Les dette først"), P("Denne manualen hjelper deg fra dagens Windows-simulator til en fremtidig installasjon. Raspberry Pi 5 Model B med 4 GB er valgt. Elektronikken og Pi-installasjonen er ennå ikke testet i prosjektet."), sub("Status for delene"), table([
+# Bring the roadmap immediately after the contents, before diagrams and wiring.
+intro_start = next(i for i, item in enumerate(story) if isinstance(item, Paragraph) and item.getPlainText() == "Start her - veien fra idé til ferdig radio")
+intro_end = next(i for i in range(intro_start, len(story)) if isinstance(story[i], PageBreak)) + 1
+roadmap = story[intro_start:intro_end]
+del story[intro_start:intro_end]
+story[intro_insertion:intro_insertion] = roadmap
+
+story += [title("1  Prosjektstatus og sikkerhet"), P("Denne manualen hjelper deg fra dagens Windows-simulator til en fremtidig installasjon. Raspberry Pi 5 Model B med 4 GB er valgt. Elektronikken og Pi-installasjonen er ennå ikke testet i prosjektet."), sub("Status for delene"), table([
  ["Del", "Status"], ["Windows / Radionette", "Starter og er testet. Lokal lyd og EQ er implementert og testet på Windows; uten aktiv lyd er enkelte visninger simulert."], ["Home Assistant / Hue / Reolink", "Klient er testet mot lokale testtjenester; ekte bridge, kamera og server gjenstår."], ["Raspberry Pi 5 / JAB6", "Maskinvare valgt. Valgfri GPIO-driver er implementert, men ikke fysisk testet. Lyd, DSP, automatisk oppstart og kontrollert avslutning er ikke ferdig integrert."], ["Fem Waveshare-enkodere", "Planlagt: Waveshare 9533. GPIO-driver er testet med simulerte pinner; fysisk montering er ikke testet."],
  ], [53*mm, 115*mm]), sub("Anbefalt rekkefølge"), P("1. Test programmet på Windows.  2. Klargjør Pi og skjerm.  3. Installer Home Assistant valgfritt.  4. Legg til Hue og kamera.  5. Fullfør separat gjennomgang av strøm, encodere og JAB6.  6. Bygg og test ett grensesnitt om gangen."), P("Arbeid på nettspenning, strømforsyning og effektforsterker må utføres av person med nødvendig kompetanse. Slå av og koble fra alle forsyninger før kabling. Bekreft spenninger og polarisering før oppstart.", "WarnR"), sub("Symboler og begreper"), P("GPIO er datamaskinens digitale tilkoblinger. Fysisk pinnenummer beskriver plasseringen på 40-pinners kontakten; BCM/GPIO er signalets nummer. De to numrene er ikke like. I²S er digital lyd, ikke strømforsyning."), page()]
 
-story += [title("2  Start og test på Windows"), sub("På denne PC-en"), step(1, "Åpne prosjektmappen Radionette og dobbeltklikk <b>run-windows.bat</b>."), step(2, "Bruk pil opp/ned for å bytte skjerm, venstre/høyre for volum, F11 for fullskjerm og F12 for simulatorpanelet. F5 viser oppstarten på nytt."), step(3, "I F12-panelet kan du prøve fem simulerte encodere og ulike sensorverdier. Smarthjem uten Home Assistant er simulert."), P("Hvis .venv mangler, installer Python 3.12 (64-bit), åpne PowerShell i prosjektmappen og kjør:"), code("py -3.12 -m venv .venv\n.\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt\n.\\run-windows.bat"), sub("Automatisk test"), code('.\\.venv\\Scripts\\python.exe -m unittest discover -s tests -p "test_*.py"'), P("Forvent avslutning med OK. Testene bruker lokalt opprettede testtjenester og verifiserer ikke at fysisk utstyr virker."), sub("Enkel funksjonskontroll"), bullet("Bla gjennom skjermene og kontroller at logo, klokke og gyllen grafikk vises uten avkutting."), bullet("Prøv simulatorens dreie- og trykkhendelser og kontroller at skjerm- og volumvalg reagerer."), bullet("Kontroller at simulerte sensorer ikke forveksles med faktiske målinger."), P("Uten aktivert lydkilde er avspilling, volum, spektrum og VU simulert. Bluetooth er simulert. Radioen er planlagt uten batteri. F12 kan lukkes med Escape.", "WarnR"), page()]
+story += [title("2  Start og test på Windows"), sub("På denne PC-en"), step(1, "Åpne prosjektmappen Radionette og dobbeltklikk <b>run-windows.bat</b>."), step(2, "Bruk pil opp/ned for å bytte skjerm, venstre/høyre for volum, F11 for fullskjerm og F12 for simulatorpanelet. F5 viser oppstarten på nytt."), step(3, "I F12-panelet kan du prøve fem simulerte encodere og ulike sensorverdier. Smarthjem uten Home Assistant er simulert."), P("Hvis .venv mangler, installer Python 3.12 (64-bit), åpne PowerShell i prosjektmappen og kjør:"), code("py -3.12 -m venv .venv\n.\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt\n.\\run-windows.bat"), sub("Automatisk test"), code('.\\.venv\\Scripts\\python.exe -m unittest discover -s tests -p "test_*.py"'), P("Forvent avslutning med OK. Testene bruker lokalt opprettede testtjenester og verifiserer ikke at fysisk utstyr virker."), sub("Enkel funksjonskontroll"), bullet("Bla gjennom skjermene og kontroller at logo, klokke og gyllen grafikk vises uten avkutting."), bullet("Prøv simulatorens dreie- og trykkhendelser og kontroller at skjerm- og volumvalg reagerer."), bullet("Kontroller at simulerte sensorer ikke forveksles med faktiske målinger."), P("Uten en aktiv lydkilde er enkelte visninger simulert. Bluetooth-mottak fra telefon er simulert; Bluetooth-høyttaler som lydutgang er forberedt, men ikke testet på Pi. Radioen er planlagt uten batteri. F12 kan lukkes med Escape.", "WarnR"), page()]
 
 story += [title("3  Raspberry Pi 5 og oversikt"), P("Valgt datamaskin: Raspberry Pi 5 Model B, 4 GB (SC1111). Bruk Raspberry Pi OS 64-bit med grafisk skrivebord, lagringsmedium, kjøling og egnet USB-C-forsyning. Offisiell 27 W forsyning er et naturlig utgangspunkt; følg kravene for faktisk tilkoblet utstyr."), sub("Planlagt signalvei"), table([
  ["Fra", "Til", "Status"], ["Fem encodere", "Pi 40-pinners GPIO: A, B og trykk per encoder", "Valgfri driver; utestet på Pi"], ["Pi", "JAB6 I²S-inngang J6: klokker og lyddata", "Må kontrolleres og testes"], ["JAB6 høyttalerutganger", "Høyttalere etter valgt kanal- og DSP-oppsett", "Må prosjekteres"], ["Berøringsskjerm", "Pi skjermgrensesnitt + eventuell USB for berøring", "Avhenger av skjermmodell"], ["Hue Bridge / Reolink", "Hjemmenettverk → Home Assistant → Radionette", "Programvare forberedt"], ["Forsyning Pi / JAB6", "Separate riktige forsyninger for hver enhet", "Må prosjekteres"],
@@ -307,14 +316,14 @@ story += [
 
 story += [
     page(), title("24  Nettradio, Spotify og vær"),
-    P("Her finner du de nye sidene. Lokale lydfiler og nettradio som spilles i Radionette går gjennom appens equalizer. Spotify Soloist og Bluetooth har andre begrensninger, beskrevet på de neste sidene."),
+    P("Lokale lydfiler og nettradio som spilles i Radionette går gjennom appens equalizer. Spotify Soloist og Bluetooth har egne forutsetninger, beskrevet på de neste sidene."),
     sub("Søk og lagre nettradio"),
     Image(str(ROOT / "docs" / "images" / "manual_nettradio.png"), width=168*mm, height=91*mm, kind="proportional"),
     step(1, "Bla til Nettradio. Trykk et favorittnavn for å spille. Venstre vriknapp eller mellomrom styrer spill/pause; lydutgang kan velges i F12."),
     step(2, "Skriv minst to tegn og trykk Søk. Trykk kanalnavnet i resultatet for å spille uten å lagre; + Lagre legger til en favoritt. Ferdig, Escape eller pil opp/ned lukker søkefokus."),
     P("Søket sendes til Radio Browser og krever internett. Favorittene lagres lokalt. Strømmer kan være utilgjengelige eller endre adresse. Katalogen er testet mot en lokal testtjeneste, ikke verifisert direkte på Pi.", "WarnR"),
     page(), title("24a  Spotify - oppsett på Windows"),
-    P("Denne fremgangsmåten gjelder PC-testen. På Raspberry Pi brukes en annen lydrute som ennå ikke er installert eller testet. Du trenger en Spotify-konto og må selv installere Soloist og VB-CABLE."),
+    P("Denne fremgangsmåten gjelder PC-testen. Spotify gjennom Radionettes EQ på Raspberry Pi er ennå ikke implementert eller testet. Du trenger en Spotify-konto og må selv installere Soloist og VB-CABLE."),
     sub("Første gang: installer programvare"),
     step(1, 'Åpne <link href="https://developer.spotify.com/personal/documentation/soloist/tutorials/getting-started" color="#8f5a16">Spotifys offisielle Soloist-veiledning</link>. Spotify krever Premium for å opprette en personlig Soloist-nøkkel. Lagre nøkkelen privat med Spotifys oppsett; ikke skriv den i chat eller prosjektfiler.'),
     step(2, 'Last ned Windows-utgaven av Soloist direkte fra Spotify. Bruk din egen kopi; programmet og nøkkelen følger ikke med Radionette eller Pi-pakken.'),
@@ -341,7 +350,7 @@ story += [
     P("Testoppsettet begrenser Radionettes utgang til 20 %. Volumet i Spotify påvirker signalet før denne grensen. Bufferen gir omtrent 0,4 sekunders forsinkelse. Ved hakk: kontroller belastning, USB-tilkobling og at siste versjon av appen kjører."),
     P("De smaleste bassøylene kan bygge på estimater mellom målte frekvenser. Manglende energi i en sang kan også gi lave utslag. VU-viserne reagerer raskere når nivået stiger og faller roligere tilbake; lydbufferen kan gi tidsforskjell mot lyden. Målerne er ikke kalibrerte instrumenter.", "SmallR"),
     P("Windows-oppsettet er prøvd med Spotify og Jabra SPEAK 510. Raspberry Pi, JAB6 og Spotify-lydruten på Pi er ikke testet. En separat Pi-løsning må settes opp og testes før bruk.", "WarnR"),
-    page(), P("24c  Vær, Spiller nå og Bluetooth", "HeadingR"),
+    page(), title("24c  Vær, Spiller nå og Bluetooth"),
     sub("Vær fra Home Assistant"),
     step(1, "Velg hjemmets plassering i Home Assistant og legg til Meteorologisk institutt (Met.no) under Innstillinger → Enheter og tjenester. Koble deretter Radionette til Home Assistant."),
     step(2, "Hvis det finnes én værkilde, brukes den automatisk. Har du flere, åpne F12 og velg under Værkilde fra Home Assistant. Værskjermen viser kilde, enheter og sist oppdatert."),
@@ -378,7 +387,7 @@ story += [
     step(3, "Under Bilde justeres bredde, høyde og plassering. Endringene lagres automatisk. Skjermer styrer rekkefølge og utvalg; Lysstyrke justerer lyset."),
     step(4, "Velg Passord, oppgi gjeldende passord og et nytt passord på 8–128 tegn to ganger. Trykk Endre, og bytt midlertidig passord før vanlig bruk. Lukk låser menyen igjen."),
     P("Passordet beskytter bare den lokale adminmenyen; det erstatter ikke operativsystemets, Home Assistants eller Spotifys sikkerhet. Etter fem feil forsøk venter du 30 sekunder. Personer med tilgang til operativsystemet kan tilbakestille passordet.", "WarnR"),
-    page(), P("25a  Engangsoppsett og glemt passord", "HeadingR"),
+    page(), title("25a  Engangsoppsett og glemt passord"),
     sub("Engangsoppsett når skjermen er montert"),
     step(1, "Lukk Radionette. På Windows dobbeltklikker du setup-screen-windows.bat i prosjektmappen. På Pi åpner du Terminal i prosjektmappen og kjører:"),
     code("sh scripts/setup_display.sh --fullscreen"),
@@ -468,7 +477,10 @@ class ManualDocTemplate(SimpleDocTemplate):
             key = "chapter-%03d" % self._chapter_counter
             self.canv.bookmarkPage(key)
             self.canv.addOutlineEntry(name, key, level=0, closed=False)
-            self.notify("TOCEntry", (0, name, self.page, key))
+            # Keep the printed contents readable; the PDF outline retains all headings.
+            highlights = ("Start her -", "Enlinjeskjema -", "Bli kjent med", "Kobling 01b", "Innkjøpsliste - deler", "Installasjon 01 -", "Slik brukes", "Kabinettet -", "24a ", "24c ", "24d ", "5a ", "5b ")
+            if name.startswith(highlights) or re.match(r"^\d+\s", name):
+                self.notify("TOCEntry", (0, name, self.page, key))
 
 def footer(canvas, doc):
     canvas.saveState()
@@ -480,7 +492,7 @@ def footer(canvas, doc):
     canvas.drawString(20*mm, h-11*mm, "RADIONETTE  /  SYMFONI SUPER DX")
     canvas.setFont("Arial", 7)
     canvas.setFillColor(dark)
-    canvas.drawRightString(w-20*mm, h-11*mm, "INSTALLASJON  |  0.32")
+    canvas.drawRightString(w-20*mm, h-11*mm, "INSTALLASJON  |  0.33")
     canvas.setStrokeColor(gold)
     canvas.line(20*mm, 16*mm, w-20*mm, 16*mm)
     canvas.setFont("Arial", 7.5)

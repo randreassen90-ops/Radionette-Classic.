@@ -130,7 +130,7 @@ PAGES = [
 ('step','4. Logg inn med Home Assistant-brukernavnet og passordet du opprettet. Telefonappen bruker vanlig innlogging; den langvarige nøkkelen på forrige side er for Radionette.'),
 ('warn','127.0.0.1 på telefonen betyr telefonen selv, ikke Pi. Lokal HTTP er ukryptert; bruk et betrodd hjemmenett. Tilgang utenfra krever separat fjernaksess. Når Pi er av, er Home Assistant på den utilgjengelig.')]),
 ('Installasjon 20 - Test lyd, omstart og neste steg', [
-('step','1. Test først med HDMI-lyd eller kompatibel USB-lydutgang. Sett nivået lavt på både lydutgang og eventuell ekstern forsterker. I Radionette: trykk F12, velg utgang og en lokal lydfil, trykk Klargjør lyd og deretter Spill.'),
+('step','1. Test med en paret Bluetooth-høyttaler, HDMI-lyd eller en kompatibel USB-lydutgang. Se Bluetooth-kapittelet for paring. Sett nivået lavt. I Radionette: F12 → velg utgang → Velg testtone eller lydfil → Klargjør lyd → Spill. Testtonen er lav og varer tre sekunder.'),
 ('step','2. Lukk panelet og bla til Equalizer. Prøv Q/A for bånd, W/S for nivå og E for på/av. Sammenlign mens den samme lyden spiller. Lokale filer og klargjort nettradio gjennom appens lydmotor påvirkes.'),
 ('step','3. Avslutt Pi normalt fra skrivebordets meny, start igjen og vent på at Docker og Home Assistant er klare. Start Radionette manuelt hvis nødvendig. Kontroller en kjent sensor og lyd på nytt.'),
 ('step','4. Sikkerhetskopier den valgte Home Assistant-datamappen på et beskyttet sted. Noter hvilke tester som faktisk fungerte, og ta vare på feilmeldinger uten passord eller tilgangsnøkler.'),
@@ -163,7 +163,9 @@ def pdf_flowables(title, P, page, code):
     from reportlab.lib.units import mm
     out=[]
     for index,(heading,entries) in enumerate(PAGES):
-        out.append(title(heading) if index == 0 else P(heading, 'HeadingR'))
+        # Every installation step gets a PDF bookmark; the printed contents
+        # deliberately lists only the start of this detailed section.
+        out.append(title(heading))
         if index == 0:
             out.append(Image(str(Path(__file__).parent/'images'/'manual_pc_pi.png'),width=165*mm,height=37*mm))
             out.append(P('Finn frem: 01-06 klargjør Windows og kortet · 07-11 starter Pi og Radionette · 12-16 installerer Docker og Home Assistant · 17-21 setter opp hjemmet og tester.', 'SmallR'))

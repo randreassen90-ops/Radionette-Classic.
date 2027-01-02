@@ -322,7 +322,7 @@ Har du Home Assistant på en annen maskin, krever Radionettes klient HTTPS med g
 
 ## Installasjon 20 - Test lyd, omstart og neste steg
 
-1. Test først med HDMI-lyd eller kompatibel USB-lydutgang. Sett nivået lavt på både lydutgang og eventuell ekstern forsterker. I Radionette: trykk F12, velg utgang og en lokal lydfil, trykk Klargjør lyd og deretter Spill.
+1. Test med en paret Bluetooth-høyttaler, HDMI-lyd eller en kompatibel USB-lydutgang. Se Bluetooth-kapittelet for paring. Sett nivået lavt. I Radionette: F12 → velg utgang → Velg testtone eller lydfil → Klargjør lyd → Spill. Testtonen er lav og varer tre sekunder.
 
 2. Lukk panelet og bla til Equalizer. Prøv Q/A for bånd, W/S for nivå og E for på/av. Sammenlign mens den samme lyden spiller. Lokale filer og klargjort nettradio gjennom appens lydmotor påvirkes.
 

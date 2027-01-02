@@ -248,5 +248,5 @@ class ManualCover(Flowable):
         c.drawString(2*mm, 45*mm, 'RASPBERRY PI 5  /  WAVESHARE  /  G469  /  JAB6')
         c.setFillColor(colors.HexColor('#51463c'))
         c.setFont('Arial', 9)
-        c.drawString(2*mm, 35*mm, 'Rebuilt by Robert Andreassen  |  Arbeidsmanual 0.24')
+        c.drawString(2*mm, 35*mm, 'Rebuilt by Robert Andreassen  |  Arbeidsmanual 0.33')
         c.drawString(2*mm, 28*mm, 'Modellbilder og prinsippskjemaer er merket ved hver figur.')
