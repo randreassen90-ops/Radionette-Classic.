@@ -123,7 +123,7 @@ Window {
             property double lastSpectrumPaint: 0
             function requestFrame() {
                 var now = Date.now()
-                if (radio.stateMap.mode !== 1 || now - lastSpectrumPaint >= 100) {
+                if (radio.stateMap.mode !== 1 || now - lastSpectrumPaint >= 50) {
                     lastSpectrumPaint = now
                     requestPaint()
                 }
@@ -153,9 +153,18 @@ Window {
                 } else if(s.mode===1){
                     title("S P E C T R U M")
                     var vals=radio.spectrum, pk=radio.peaks, n=vals.length
-                    for(var i=0;i<n;i++){var px=150+i*900/n, bw=900/n-3;for(var k=0;k<31;k++){if(k/31<vals[i]){ctx.fillStyle=k>24?bright:k>12?"#d99b42":"#8e5b24";ctx.fillRect(px,440-k*9,bw,6)}}ctx.fillStyle=bright;ctx.fillRect(px,440-pk[i]*279,bw,2)}
-                    line(150,456,1050,456,gold,1);var labels=["20","50","100","200","500","1k","2k","5k","10k","20k"]
-                    for(var j=0;j<labels.length;j++)txt(labels[j],150+j*100,477,12,gold,"sans-serif")
+                    // Batch the luminous gold segments to keep rendering light.
+                    for(var g=0;g<3;g++){
+                        ctx.fillStyle=g===2?bright:g===1?"#d99b42":"#8e5b24";ctx.beginPath()
+                        for(var i=0;i<n;i++){var px=150+i*900/n,bw=900/n-3;for(var k=0;k<31;k++){
+                            var group=k>24?2:k>12?1:0
+                            if(group===g && k/31<vals[i])ctx.rect(px,440-k*9,bw,6)
+                        }}ctx.fill()
+                    }
+                    ctx.fillStyle=bright;ctx.beginPath();for(var i=0;i<n;i++){var px=150+i*900/n,bw=900/n-3;ctx.rect(px,440-pk[i]*279,bw,2)}ctx.fill()
+                    line(150,456,1050,456,gold,1);var freqs=[20,50,100,200,500,1000,2000,5000,10000,20000]
+                    var labels=["20","50","100","200","500","1k","2k","5k","10k","20k"]
+                    for(var j=0;j<labels.length;j++)txt(labels[j],150+900*Math.log(freqs[j]/20)/Math.log(1000),477,12,gold,"sans-serif")
                     if(!s.audioActive && !s.signalLive) foot(s.spotifyActive ? "SPOTIFY · SIGNAL IKKE TILKOBLET" : "S I M U L E R T   L Y D")
                 } else if(s.mode===2){
                     title("N O W  P L A Y I N G");ctx.fillStyle="#16100b";ctx.fillRect(220,169,250,250);ctx.strokeStyle="#815624";ctx.strokeRect(220,169,250,250);scale(345,340,80,30);txt("R",345,275,71,gold);txt("R A D I O N E T T E",345,375,10,gold,"sans-serif")
@@ -170,6 +179,11 @@ Window {
                         ctx.strokeStyle="#b1803e";ctx.lineWidth=2;ctx.strokeRect(px-205,180,410,260)
                         ctx.strokeStyle="#594020";ctx.lineWidth=1;ctx.strokeRect(px-198,187,396,246)
                         scale(px,py,155,36)
+                        var markings=[[-40,.2],[-20,.6],[-10,.8],[0,1.0]]
+                        for(var m=0;m<markings.length;m++){
+                            var mark=Math.PI+markings[m][1]*Math.PI
+                            txt(markings[m][0],px+Math.cos(mark)*125,py+Math.sin(mark)*125,10,gold,"serif")
+                        }
                         txt("VU",px,318,26,gold)
                         var level=(s.audioActive || s.signalLive)?(s.signalLive?s.vuLevels[i]:0):s.spotifyActive?0:(s.playing?.25+.5*Math.abs(Math.sin(t*(i?1.4:1.7))*.7+Math.sin(t*3.3)*.3):0)
                         var a=Math.PI+Math.max(0,Math.min(1,level))*Math.PI
@@ -432,6 +446,7 @@ Ingen ekte videostrøm er tilkoblet." : "Velg et simulert kamera.") :
                 }
                 Button { text:"Oppdater lydutganger"; onClicked:radio.refreshAudioOutputs() }
                 Button { objectName:"chooseAudioFiles"; text:"Velg lydfil(er) …"; onClicked:audioFileDialog.open() }
+                Button { objectName:"chooseTestTone"; text:"Velg testtone"; onClicked:radio.selectTestTone() }
                 Label { width:parent.width; wrapMode:Text.Wrap; text:radio.selectedAudioFiles.length ? radio.selectedAudioFiles.join("\n") : "Ingen filer valgt"; color:"#b58c58" }
                 Button { objectName:"prepareAudio"; text:"Klargjør lyd"; enabled:radio.selectedAudioOutput!=="" && radio.selectedAudioFiles.length>0; onClicked:radio.prepareAudio() }
                 Label { width:parent.width; wrapMode:Text.Wrap; text:radio.audioSetupStatus; color:"#eac48a" }

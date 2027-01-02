@@ -53,21 +53,58 @@ class SpotifyAudioTests(unittest.TestCase):
                 bridge.close()
             self.assertFalse(bridge._thread.isRunning())
 
-    def test_spectrum_bands_match_reference_calculation(self):
+    def test_spectrum_bands_match_multiresolution_reference(self):
         eq = Equalizer(); eq.set_volume(100)
-        t = np.arange(9600) / 48000
+        t = np.arange(12000) / 48000
         tone = .1*np.sin(2*np.pi*1000*t)
         eq.process(np.column_stack((tone, tone)))
-        mono = eq.analysis.mean(axis=1)
-        fft = np.abs(np.fft.rfft(mono*np.hanning(len(mono))))/(len(mono)/2)
-        freqs = np.fft.rfftfreq(len(mono), 1/48000)
         edges = np.geomspace(20, 20000, 65)
         reference = []
         for i in range(64):
+            center = np.sqrt(edges[i]*edges[i+1])
+            pcm = eq.analysis if center < 350 else eq.analysis[-2048:]
+            mono = pcm.mean(axis=1)
+            fft = np.abs(np.fft.rfft(mono*np.hanning(len(mono))))/(len(mono)/2)
+            freqs = np.fft.rfftfreq(len(mono), 1/48000)
             band = fft[(freqs>=edges[i]) & (freqs<edges[i+1])]
-            amplitude = float(np.max(band)) if len(band) else float(np.interp(np.sqrt(edges[i]*edges[i+1]), freqs, fft))
-            reference.append(float(np.clip((20*np.log10(amplitude+1e-7)+65)/60,0,1)))
+            amplitude = float(np.max(band)) if len(band) else float(np.interp(center, freqs, fft))
+            reference.append(float(np.clip((20*np.log10(amplitude+1e-7)+80)/75,0,1)))
         np.testing.assert_allclose(eq.spectrum, reference, atol=1e-12)
+
+    def test_quiet_upper_frequencies_are_visible_without_invented_signal(self):
+        edges = np.geomspace(20, 20000, 65)
+        for frequency in (6000, 10000, 16000):
+            with self.subTest(frequency=frequency):
+                eq = Equalizer(); eq.set_volume(20)
+                t = np.arange(24000) / 48000
+                tone = .02 * np.sin(2*np.pi*frequency*t)
+                eq.process(np.column_stack((tone, tone)))
+                band = int(np.searchsorted(edges, frequency) - 1)
+                self.assertGreater(eq.spectrum[band], .1)
+                eq.process(np.zeros((18000, 2), dtype=np.float32))
+                self.assertLess(eq.spectrum[band], .01)
+
+    def test_spectrum_tracks_fast_high_frequency_transients(self):
+        eq = Equalizer(); eq.set_volume(100)
+        eq.process(np.zeros((24000, 2), dtype=np.float32))
+        t = np.arange(2400)/48000
+        tone = .2*np.sin(2*np.pi*4000*t)
+        eq.process(np.column_stack((tone, tone)))
+        edges = np.geomspace(20, 20000, 65)
+        band = int(np.searchsorted(edges, 4000) - 1)
+        active = eq.spectrum[band]
+        self.assertGreater(active, .6)
+        eq.process(np.zeros((2400, 2), dtype=np.float32))
+        self.assertLess(eq.spectrum[band], active*.25)
+
+    def test_opposite_phase_stereo_remains_visible(self):
+        eq = Equalizer(); eq.set_volume(100)
+        t = np.arange(10000)/48000
+        tone = .15*np.sin(2*np.pi*1000*t)
+        eq.process(np.column_stack((tone, -tone)))
+        edges = np.geomspace(20, 20000, 65)
+        band = int(np.searchsorted(edges, 1000) - 1)
+        self.assertGreater(eq.spectrum[band], .5)
 
     def test_low_frequency_bands_use_measured_signal_not_empty_bins(self):
         eq = Equalizer(); eq.set_volume(100)

@@ -37,6 +37,7 @@ class AudioSetupTests(unittest.TestCase):
         self.radio.closeAudio()
         if audio:
             wait_until(lambda: audio.player.mediaStatus() == QMediaPlayer.MediaStatus.NoMedia)
+        self.radio.cleanupTestTone()
         self.radio.timer.stop()
         self.store.close()
         deadline = time.monotonic() + 4
@@ -60,6 +61,15 @@ class AudioSetupTests(unittest.TestCase):
         radio.prepareAudio()
         self.assertIsNone(radio.audio)
 
+    def test_builtin_tone_is_selected_without_starting_audio(self):
+        self.radio.selectTestTone()
+        self.assertEqual(self.radio.selectedAudioFiles, ["testtone.wav"])
+        self.assertTrue(Path(self.radio._audio_files[0]).is_file())
+        self.assertIsNone(self.radio.audio)
+        self.assertTrue(self.path.exists())
+        self.radio.selectTestTone()
+        self.assertEqual(self.radio.selectedAudioFiles, ["testtone.wav"])
+
     def test_qml_has_file_dialog_and_output_controls(self):
         engine = QQmlApplicationEngine()
         engine.rootContext().setContextProperty("radio", self.radio)
@@ -71,7 +81,7 @@ class AudioSetupTests(unittest.TestCase):
             QTest.qWait(150)
             QTest.keyClick(window, Qt.Key.Key_F12)
             self.assertTrue(window.property("panelVisible"))
-            for name in ("audioFileDialog", "audioOutputChoice", "chooseAudioFiles", "prepareAudio", "playAudio", "audioVolume"):
+            for name in ("audioFileDialog", "audioOutputChoice", "chooseAudioFiles", "chooseTestTone", "prepareAudio", "playAudio", "audioVolume"):
                 self.assertIsNotNone(window.findChild(QObject, name), name)
             self.assertFalse(window.findChild(QObject, "prepareAudio").property("enabled"))
             if self.radio.audioOutputs:

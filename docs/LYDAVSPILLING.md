@@ -53,6 +53,8 @@ Programvolumet 0-100 skaleres til maksimalt **20 % av Qt-lydstrømmens lineære 
 
 Når lokal lyd er aktiv, behandles strømmen av digital EQ, bass, mellomtone og diskant, og spektrum og VU viser den behandlede strømmen før utgangsgrensen. Uten lokal lyd er disse visningene simulert. Se [equalizerveiledningen](EQUALIZER.md). JAB6s DSP, Bluetooth og Spotify styres ikke av denne adapteren. Nettradio behandles av samme lydmotor når den er valgt. Musikkfilen og lydutgangen aktiveres bare etter eksplisitt valg i appen eller ved oppstart; ingen avspilling starter automatisk.
 
+En paret Bluetooth-høyttaler kan brukes som systemlydutgang dersom Pi og Qt støtter den; se [Bluetooth-test](BLUETOOTH_HOYTTALER_PI.md). Dette er noe annet enn Bluetooth-mottak fra telefon, som ikke er implementert. Pi-lydutgangen er ikke fysisk testet.
+
 
 ## Nettradio
 

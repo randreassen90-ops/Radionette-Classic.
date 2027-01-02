@@ -60,7 +60,7 @@ class EqualizerTests(unittest.TestCase):
         self.assertTrue(np.all(eq.rms > measured*.65))
         before = eq.rms.copy()
         eq.process(np.zeros_like(sample))
-        self.assertTrue(np.all(eq.rms > before*.65))
+        np.testing.assert_allclose(eq.rms / before, np.exp(-.1/.22), atol=1e-5)
         self.assertTrue(np.all(eq.rms < before))
 
     def test_volume_and_bypass_change_smoothly(self):

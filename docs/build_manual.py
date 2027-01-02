@@ -10,7 +10,7 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 from reportlab.platypus.tableofcontents import TableOfContents
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "output" / "pdf" / "Radionette_installasjon_og_tilkobling_v31.pdf"
+OUT = ROOT / "output" / "pdf" / "Radionette_installasjon_og_tilkobling_v32.pdf"
 OUT.parent.mkdir(parents=True, exist_ok=True)
 pdfmetrics.registerFont(TTFont("Arial", "C:/Windows/Fonts/arial.ttf"))
 pdfmetrics.registerFont(TTFont("ArialBold", "C:/Windows/Fonts/arialbd.ttf"))
@@ -349,8 +349,23 @@ story += [
     sub("Hva spiller nå?"),
     P("Spiller nå er en generell visning. Fil- og radiometadata samt innebygde omslag vises når Qt mottar dem. Hvis kilden mangler informasjon, brukes filnavn, kanalnavn eller reservebilde. Spotify-tittel, artist og eventuelt omslag vises fra Soloist når disse er tilgjengelige."),
     sub("Bluetooth"),
-    P("Bluetooth i F12 er fortsatt simulert. Telefon → Bluetooth-mottak → Radionettes EQ → forsterker er ønsket signalvei, men mottak, ruting og lyd er ikke implementert eller testet på fysisk Pi ennå. Unngå å anta at direkte Bluetooth til forsterkeren bruker programvarens EQ.", "WarnR"),
+    P("Bluetooth-mottak fra telefon er fortsatt simulert. Det er noe annet enn å bruke en paret Bluetooth-høyttaler som lydutgang fra Pi; se neste side. Direkte Bluetooth til forsterkeren bruker ikke Radionettes EQ.", "WarnR"),
     P("Mer detaljert veiledning: docs/LYDKILDER_OG_VAER.md."),
+]
+
+story += [
+    page(), title("24d  Første lydtest med Bluetooth-høyttaler"),
+    P("Bruk en Bluetooth-høyttaler til å teste Pi før JAB6 og høyttalere er montert. Dette er forberedt, men ennå ikke testet på fysisk Raspberry Pi. Du trenger Pi OS med skrivebord, skjerm, mus og tastatur."),
+    step(1, "Sett Bluetooth-høyttaleren i paringsmodus etter høyttalerens egen veiledning. Koble den fra telefonen hvis den allerede er opptatt."),
+    step(2, "På Pi-skrivebordet: klikk Bluetooth-symbolet på oppgavelinjen, velg legg til enhet, velg høyttaleren og bekreft paring. Menytekster kan variere mellom OS-versjoner."),
+    step(3, "Klikk lydsymbolet på oppgavelinjen og velg høyttaleren som lydutgang. Begynn med lavt volum og kontroller gjerne først lyd fra en annen app."),
+    step(4, "Start Radionette og trykk F12. Under Lokal lyd og equalizer: trykk Oppdater lydutganger og velg høyttaleren, eventuelt systemets standardutgang hvis den peker til høyttaleren."),
+    step(5, "Trykk Velg testtone, Klargjør lyd og Spill. Øk appvolumet forsiktig. Den lave tonen varer tre sekunder, blir laget midlertidig og spilles ikke automatisk. Prøv en egen musikkfil eller nettradio hvis den er vanskelig å høre."),
+    step(6, "Lukk panelet med ×. Bla til equalizer, spektrum og VU. Test musikk og bytt skjerm mens du lytter. Bluetooth kan gi forsinkelse mellom visning og lyd."),
+    sub("Hvis du ikke hører lyd"),
+    P("Kontroller at høyttaleren er tilkoblet Pi, riktig utgang er valgt både i OS og Radionette, og at system-, høyttaler- og appvolum ikke er null. Oppdater utganger og klargjør på nytt. Test med en lokal fil. Ikke alle Qt-lydformater og høyttalere er verifisert på Pi."),
+    P("Lokale filer og nettradio via Radionettes lydmotor bruker EQ også til Bluetooth-utgang. Spotify gjennom EQ på Pi og Bluetooth-mottak fra telefon er ikke implementert eller testet. I²S og JAB6 trengs ikke til denne testen.", "WarnR"),
+    P('Detaljert veiledning: docs/BLUETOOTH_HOYTTALER_PI.md. <link href="https://pip-assets.raspberrypi.com/categories/1259-audio-camera-and-display/documents/RP-008124-WP-1-Choosing%20an%20Audio%20option.pdf" color="#8f5a16">Raspberry Pis informasjon om lyd og Bluetooth</link>.', "SmallR"),
 ]
 
 story += [
@@ -465,7 +480,7 @@ def footer(canvas, doc):
     canvas.drawString(20*mm, h-11*mm, "RADIONETTE  /  SYMFONI SUPER DX")
     canvas.setFont("Arial", 7)
     canvas.setFillColor(dark)
-    canvas.drawRightString(w-20*mm, h-11*mm, "INSTALLASJON  |  0.31")
+    canvas.drawRightString(w-20*mm, h-11*mm, "INSTALLASJON  |  0.32")
     canvas.setStrokeColor(gold)
     canvas.line(20*mm, 16*mm, w-20*mm, 16*mm)
     canvas.setFont("Arial", 7.5)

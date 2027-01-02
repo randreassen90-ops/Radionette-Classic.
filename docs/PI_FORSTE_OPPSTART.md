@@ -57,6 +57,8 @@ Følg [SLZB-06M-veiledningen](SMLIGHT_SLZB_06M.md) for LAN, separat 5 V USB-C el
 
 ## 4. Test lyd og equalizer
 
+**Enkleste første lydtest:** Bruk en Bluetooth-høyttaler og følg [Bluetooth-høyttaler på Pi](BLUETOOTH_HOYTTALER_PI.md). Du kan velge testtone direkte i F12 uten kommandoer. USB-lyd og HDMI-lyd er andre muligheter. Fysisk Pi-test gjenstår.
+
 1. Koble til en fungerende lokal USB-lydutgang eller HDMI-lyd og bekreft den først i Raspberry Pi OS. Start Radionette og trykk F12. Velg riktig lydutgang.
 2. Velg en lokal lydfil med **Velg lydfil(er)**. Alternativt kan du opprette et lavt tresekunders testsignal med `python -m radionette.i2s_test_tone ~/radionette-test.wav` fra aktivert prosjektmiljø. Kommandoen spiller ikke av og overskriver ikke eksisterende fil.
 3. Trykk **Klargjør lyd**, så **Spill**, og øk appvolumet forsiktig. Kontrollér riktig lydutgang, systemvolum, pause og avspilling. Ved klargjøring starter appen pauset på volum 0. Utgangsgrensen er 20 % av Qt-strømmens lineære nivå som standard, ikke en garanti for trygt lydnivå.

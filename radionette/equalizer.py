@@ -74,7 +74,7 @@ class Equalizer:
         self._cached_sos = None
         self._cached_preamp = 10 ** (-3 / 20)
         self._analysis_since_update = 0
-        self._spectrum_layout = None
+        self._spectrum_layout = {}
 
     def configure(self, gains, enabled=True, bass=0, treble=0, q_values=None, mid=0):
         if len(gains) != 10 or not all(math.isfinite(float(v)) for v in gains):
@@ -140,33 +140,49 @@ class Equalizer:
             measured = np.sqrt(np.mean(out.astype(np.float64)**2, axis=0))
             # Quicker attack makes the needles respond promptly; slower release
             # keeps them readable without changing the audio signal.
-            times = np.where(measured > self.rms, .08, .3)
+            times = np.where(measured > self.rms, .05, .22)
             weight = np.exp(-len(out) / (self.rate * times))
             self.rms = weight*self.rms + (1-weight)*measured
             self.analysis = np.concatenate((self.analysis, out))[-16384:]
             self._analysis_since_update += len(out)
-            if len(self.analysis) >= 2048 and self._analysis_since_update >= self.rate // 12:
+            if len(self.analysis) >= 2048 and self._analysis_since_update >= self.rate // 20:
                 self._analysis_since_update = 0
-                mono = self.analysis.mean(axis=1)
-                fft = np.abs(np.fft.rfft(mono * np.hanning(len(mono)))) / (len(mono)/2)
-                if self._spectrum_layout is None or self._spectrum_layout[0] != len(mono):
-                    freqs = np.fft.rfftfreq(len(mono), 1/self.rate)
-                    edges = np.geomspace(20, 20000, 65)
-                    bounds = np.searchsorted(freqs, edges)
-                    nonempty = np.flatnonzero(bounds[1:] > bounds[:-1])
-                    self._spectrum_layout = (len(mono), bounds, nonempty, freqs, edges)
-                _, bounds, nonempty, freqs, edges = self._spectrum_layout
-                values = np.zeros(64)
-                if len(nonempty):
-                    starts = bounds[nonempty]
-                    # Nonempty logarithmic bands are contiguous in FFT bins.
-                    ends = bounds[nonempty + 1]
-                    values[nonempty] = np.maximum.reduceat(fft, np.r_[starts, ends[-1]])[:-1]
-                # Bands narrower than one FFT bin use a linear estimate from
-                # adjacent measured bins, rather than displaying false zeros.
-                empty = np.flatnonzero(bounds[1:] == bounds[:-1])
-                if len(empty):
-                    centers = np.sqrt(edges[empty] * edges[empty + 1])
-                    values[empty] = np.interp(centers, freqs, fft)
-                self.spectrum = np.clip((20*np.log10(values + 1e-7)+65)/60, 0, 1).tolist()
+                # Long window resolves bass; short window makes mids and treble
+                # respond quickly instead of waiting for the full bass window.
+                low = self._spectrum_amplitudes(self.analysis)
+                high = self._spectrum_amplitudes(self.analysis[-2048:])
+                edges = np.geomspace(20, 20000, 65)
+                centers = np.sqrt(edges[:-1] * edges[1:])
+                values = np.where(centers < 350, low, high)
+                # Show weaker real signals at normal listening levels. This is
+                # display scaling only; the samples sent to the output are unchanged.
+                self.spectrum = np.clip((20*np.log10(values + 1e-7)+80)/75, 0, 1).tolist()
         return out
+
+    def _spectrum_amplitudes(self, samples):
+        """Logarithmic bands from real stereo PCM, including narrow bass bins."""
+        size = len(samples)
+        cached = self._spectrum_layout.get(size)
+        if cached is None:
+            freqs = np.fft.rfftfreq(size, 1/self.rate)
+            edges = np.geomspace(20, 20000, 65)
+            bounds = np.searchsorted(freqs, edges)
+            nonempty = np.flatnonzero(bounds[1:] > bounds[:-1])
+            empty = np.flatnonzero(bounds[1:] == bounds[:-1])
+            cached = (np.hanning(size)[:, None], freqs, edges, bounds, nonempty, empty)
+            if len(self._spectrum_layout) >= 10:
+                self._spectrum_layout.clear()
+            self._spectrum_layout[size] = cached
+        window, freqs, edges, bounds, nonempty, empty = cached
+        transformed = np.fft.rfft(samples * window, axis=0)
+        # Combine channel energy so opposite-phase stereo does not disappear.
+        fft = np.sqrt(np.mean(np.abs(transformed)**2, axis=1)) / (size/2)
+        values = np.zeros(64)
+        if len(nonempty):
+            starts = bounds[nonempty]
+            ends = bounds[nonempty + 1]
+            values[nonempty] = np.maximum.reduceat(fft, np.r_[starts, ends[-1]])[:-1]
+        if len(empty):
+            centers = np.sqrt(edges[empty] * edges[empty + 1])
+            values[empty] = np.interp(centers, freqs, fft)
+        return values

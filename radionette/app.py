@@ -4,6 +4,7 @@ import math
 import os
 import re
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -65,6 +66,7 @@ class Radio(QObject):
         self._spotify_audio = None
         self._spotify_audio_status = "Spotify-EQ er ikke aktivert."
         self._audio_files = []
+        self._test_audio_temp = None
         self._audio_device = ""
         self._audio_max_percent = 20
         self._audio_outputs = []
@@ -89,7 +91,7 @@ class Radio(QObject):
         self._peaks = [0.] * self.state["bands"]
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
-        self.timer.start(50)
+        self.timer.start(33)
         if self.state["mode"] == 7:
             QTimer.singleShot(0, self._refresh_met)
 
@@ -285,6 +287,27 @@ class Radio(QObject):
             self._audio_files = paths
             self._audio_setup_status = "Trykk Klargjør lyd for å bruke valgene."
             self.changed.emit()
+
+    @Slot()
+    def selectTestTone(self):
+        """Create a quiet test file in an app-owned temporary directory."""
+        try:
+            from .i2s_test_tone import write_tone
+            if self._test_audio_temp is None:
+                self._test_audio_temp = tempfile.TemporaryDirectory(prefix="radionette-test-")
+            path = Path(self._test_audio_temp.name) / "testtone.wav"
+            if not path.exists():
+                write_tone(path)
+            self._audio_files = [str(path)]
+            self._audio_setup_status = "Testtone valgt. Velg lydutgang og trykk Klargjør lyd."
+        except OSError as exc:
+            self._audio_setup_status = f"Kunne ikke lage testtone: {exc}"
+        self.changed.emit()
+
+    def cleanupTestTone(self):
+        if self._test_audio_temp is not None:
+            self._test_audio_temp.cleanup()
+            self._test_audio_temp = None
 
     @Property(str, notify=changed)
     def spotifyAudioStatus(self):
@@ -562,8 +585,8 @@ class Radio(QObject):
         if len(target) != len(self._spectrum):
             self._spectrum, self._peaks = [0.] * len(target), [0.] * len(target)
         for i, v in enumerate(target):
-            self._spectrum[i] += (v - self._spectrum[i]) * (.55 if v > self._spectrum[i] else .16)
-            self._peaks[i] = max(self._spectrum[i], self._peaks[i] - .007)
+            self._spectrum[i] += (v - self._spectrum[i]) * (.85 if v > self._spectrum[i] else .35)
+            self._peaks[i] = max(self._spectrum[i], self._peaks[i] - .025)
         if self._overlay and time.monotonic() > self._until:
             self._overlay = ""
             self.overlayChanged.emit()
@@ -953,6 +976,7 @@ def main():
             return 2
     app.aboutToQuit.connect(radio.stopSpotifyAudio)
     app.aboutToQuit.connect(radio.closeAudio)
+    app.aboutToQuit.connect(radio.cleanupTestTone)
     app.aboutToQuit.connect(radio.ha.disconnectFrom)
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("radio", radio)

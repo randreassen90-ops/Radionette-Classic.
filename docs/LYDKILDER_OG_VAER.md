@@ -26,6 +26,8 @@ Radionette kan koble seg til en **allerede installert og startet** offisiell Spo
 
 Bluetooth i F12 er fortsatt bare **simulering**. Det finnes foreløpig ikke ferdig mottak fra telefon gjennom Radionettes lydmotor. Målet er telefon → Bluetooth-mottak på Pi → Radionettes EQ og volum → JAB6. Automatisk systemruting som går direkte til lydutgangen kan omgå EQ eller gi dobbelt lyd, og må ikke fremstilles som gjennomført. Dette må utvikles, konfigureres og testes på fysisk Pi med faktisk telefon og lydutgang før det kan kalles fungerende.
 
+Dette gjelder **mottak fra telefon**, ikke lyd ut til en Bluetooth-høyttaler. Pi kan i prinsippet bruke en paret høyttaler som systemlydutgang, og lokal lyd/nettradio via Radionettes lydmotor vil da gå gjennom EQ. Følg [testveiledningen](BLUETOOTH_HOYTTALER_PI.md); funksjonen er ennå ikke testet på fysisk Pi. Spotify-ruting på Pi er ikke implementert.
+
 ## Spiller nå
 
 Skjermen er generell. Med lokal lyd eller nettradio kan Qt vise tittel, artist, album og innebygd omslag som kilden faktisk leverer. Hvis tittel mangler, brukes filnavn eller kanalnavn; hvis omslag mangler, vises Radionettes reservebilde. Ingen automatisk nettbasert musikksøk eller lydgjenkjenning utføres. Med tilkoblet og aktiv Soloist kan tittel og artist vises fra Soloists lokale meldinger; Spotify-omslag kan vises når Soloist oppgir en støttet bildeadresse. Bluetooth-metadata er ikke implementert. Demoopplysninger er merket som simulert.
