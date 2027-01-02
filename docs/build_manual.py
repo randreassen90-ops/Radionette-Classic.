@@ -10,7 +10,7 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 from reportlab.platypus.tableofcontents import TableOfContents
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "output" / "pdf" / "Radionette_installasjon_og_tilkobling_v30.pdf"
+OUT = ROOT / "output" / "pdf" / "Radionette_installasjon_og_tilkobling_v31.pdf"
 OUT.parent.mkdir(parents=True, exist_ok=True)
 pdfmetrics.registerFont(TTFont("Arial", "C:/Windows/Fonts/arial.ttf"))
 pdfmetrics.registerFont(TTFont("ArialBold", "C:/Windows/Fonts/arialbd.ttf"))
@@ -49,7 +49,7 @@ def table(rows, widths):
     t.setStyle(TableStyle([("BACKGROUND", (0,0), (-1,0), colors.HexColor("#332a22")), ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.white, light]), ("VALIGN", (0,0), (-1,-1), "TOP"), ("LEFTPADDING", (0,0), (-1,-1), 6), ("RIGHTPADDING", (0,0), (-1,-1), 6), ("TOPPADDING", (0,0), (-1,-1), 4), ("BOTTOMPADDING", (0,0), (-1,-1), 4), ("LINEBELOW", (0,0), (-1,0), .7, gold)]))
     return t
 
-from visual_manual import ManualCover, hardware_pages, wiring_pages, system_diagram
+from visual_manual import ManualCover, hardware_pages, wiring_pages, system_diagram, complete_one_line_diagram
 
 story = [ManualCover(), page()]
 
@@ -58,6 +58,16 @@ toc.levelStyles = [ParagraphStyle(name="ContentsEntry", fontName="Arial", fontSi
 toc.tableStyle = [("LEFTPADDING", (0,0), (-1,-1), 0), ("RIGHTPADDING", (0,0), (-1,-1), 0), ("TOPPADDING", (0,0), (-1,-1), .3), ("BOTTOMPADDING", (0,0), (-1,-1), .3)]
 toc.dotsMinLevel = 0
 story += [P("Innhold", "TitleR"), P("Trykk på en overskrift for å åpne kapitlet. Sidetallene er oppdatert automatisk.", "SmallR"), Spacer(1, 4*mm), toc, page()]
+
+story += [
+    title("Enlinjeskjema - hele radioen"),
+    P("Samlet forslag fra nettstrøm til høyttalere, vriknapper, skjerm og smarthjem. En linje kan stå for flere ledere. Kabling, kortrevisjon og dimensjonering må kontrolleres mot faktisk utstyr."),
+    complete_one_line_diagram(),
+    P("S1: Skjermkabel og berørings-USB avhenger av valgt modell. S2: I²S til J6 med signaljord; Pi og JAB6 får separate strømforsyninger. S3: G469 fordeler 3,3 V, GND og GPIO til fem encodere. S4: Hver høyttaler kobles til riktig utgang med eget lederpar etter valgt JAB6-modus.", "SmallR"),
+    P("Skjemaet er et prinsippforslag, ikke et ferdig verifisert koblingsskjema. Ikke koble høyttalerminus til jord eller sammen uten at JAB6-dokumentasjonen for valgt modus uttrykkelig tillater det. Kontaktretning, sikring, dimensjonering og nettspenningsdelen må gjennomgås før montering.", "WarnR"),
+    P('Detaljer: «Kobling 01b» for enkodere, «Kobling 02» og kapittel 5a for I²S, kapittel 13-14 for strøm. Se <link href="https://www.raspberrypi.com/products/27w-power-supply/" color="#8f5a16">Pi-forsyning</link> og <link href="https://www.audiophonics.fr/en/amplifier-boards/wondom-aa-ja33288-jab6-p-22461.html" color="#8f5a16">JAB6 spesifikasjoner</link>.', "SmallR"),
+    page(),
+]
 
 story += hardware_pages(title, P, page)
 story += wiring_pages(title, sub, P, page)
@@ -455,7 +465,7 @@ def footer(canvas, doc):
     canvas.drawString(20*mm, h-11*mm, "RADIONETTE  /  SYMFONI SUPER DX")
     canvas.setFont("Arial", 7)
     canvas.setFillColor(dark)
-    canvas.drawRightString(w-20*mm, h-11*mm, "INSTALLASJON  |  0.30")
+    canvas.drawRightString(w-20*mm, h-11*mm, "INSTALLASJON  |  0.31")
     canvas.setStrokeColor(gold)
     canvas.line(20*mm, 16*mm, w-20*mm, 16*mm)
     canvas.setFont("Arial", 7.5)

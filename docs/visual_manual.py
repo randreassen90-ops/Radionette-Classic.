@@ -114,6 +114,63 @@ def system_diagram():
     return d
 
 
+def complete_one_line_diagram():
+    """System-level proposal; lines represent connections, not individual pins."""
+    d = Drawing(475, 478)
+    d.add(Rect(3, 4, 469, 470, rx=8, ry=8, strokeColor=colors.HexColor('#ded4c4'), fillColor=colors.white))
+    power = colors.HexColor('#a16a24')
+    signal = colors.HexColor('#23685f')
+    network = colors.HexColor('#396a85')
+    speaker = colors.HexColor('#75483c')
+    def box(x, y, w, h, heading, lines, color=GOLD):
+        d.add(Rect(x,y,w,h,rx=4,ry=4,strokeColor=color,fillColor=PAPER,strokeWidth=1))
+        d.add(String(x+7,y+h-14,heading,fontName='ArialBold',fontSize=8,fillColor=INK))
+        for i, line in enumerate(lines):
+            d.add(String(x+7,y+h-27-i*11,line,fontName='Arial',fontSize=7.2,fillColor=INK))
+    def wire(points, color, dashed=False):
+        for a,b in zip(points, points[1:]):
+            d.add(Line(a[0],a[1],b[0],b[1],strokeColor=color,strokeWidth=1.6,
+                       strokeDashArray=[4,3] if dashed else None))
+    box(181,440,113,28,'230 V~ NETT',[],power)
+    wire([(238,440),(238,426),(85,426),(85,417)],power)
+    wire([(238,426),(388,426),(388,417)],power)
+    wire([(238,426),(238,417)],power,True)
+    box(14,382,145,35,'PI-FORSYNING',['5,1 V USB-C / 27 W'],power)
+    box(174,382,129,35,'SKJERMSTRØM',['Egen, hvis skjermen krever'],power)
+    box(316,382,143,35,'JAB6-FORSYNING',['32-48 V DC, dimensjoneres'],power)
+    wire([(86,382),(86,338)],power)
+    wire([(238,382),(238,338)],power,True)
+    wire([(388,382),(388,338)],power)
+    d.add(String(35,355,'USB-C',fontName='Arial',fontSize=7,fillColor=power))
+    d.add(String(320,355,'DC til J21',fontName='Arial',fontSize=7,fillColor=power))
+    box(14,286,145,52,'RASPBERRY PI 5',['Radionette + Home Assistant','Aktiv kjøler til Pi-viftekontakt'],signal)
+    box(174,286,129,52,'BERØRINGSSKJERM',['HDMI + USB for berøring','Tilkobling avhenger av modell'],signal)
+    box(316,286,143,52,'WONDOM JAB6',['I²S inn J6 / DSP','Forsterker, kanaler velges'],speaker)
+    wire([(159,312),(174,312)],signal)
+    d.add(String(160,322,'S1',fontName='ArialBold',fontSize=7,fillColor=signal))
+    wire([(145,286),(145,265),(305,265),(305,312),(316,312)],signal)
+    d.add(String(166,268,'S2  I²S: BCLK / LRCLK / DATA / GND',fontName='Arial',fontSize=7,fillColor=signal))
+    box(14,185,145,48,'G469 KOBLINGSBRETT',['GPIO, 3,3 V og GND','Pinnefordeling: se eget skjema'],signal)
+    wire([(60,286),(60,233)],signal)
+    d.add(String(65,247,'S3  GPIO + 3,3 V / GND',fontName='Arial',fontSize=7,fillColor=signal))
+    box(14,91,145,46,'5 × WAVESHARE 9533',['Hver: SIA, SIB, SW, VCC, GND'],signal)
+    wire([(86,185),(86,137)],signal)
+    d.add(String(91,157,'5 separate tilkoblinger',fontName='Arial',fontSize=6.8,fillColor=signal))
+    box(316,185,143,48,'HØYTTALERE',['L / R / eventuell bass','Eget lederpar per utgang'],speaker)
+    wire([(388,286),(388,233)],speaker)
+    d.add(String(365,247,'S4  Høyttalerutganger',fontName='Arial',fontSize=7,fillColor=speaker))
+    box(174,185,129,48,'FORSTERKER-HVILE',['Mulig styring senere','Ikke fysisk tilkoblet'],colors.HexColor('#9a8d7d'))
+    box(174,91,129,46,'HJEMMETS NETTVERK',['Ruter / Wi-Fi eller Ethernet'],network)
+    box(316,91,143,46,'SMARTHJEM',['SMLight / Hue / kamera m.m.','Egne forsyninger etter utstyr'],network)
+    wire([(159,296),(166,296),(166,114),(174,114)],network,True)
+    wire([(303,114),(316,114)],network,True)
+    d.add(String(177,148,'LAN / Wi-Fi',fontName='Arial',fontSize=7,fillColor=network))
+    d.add(String(15,56,'Gull: strøm   Grønn: styring / digital lyd   Brun: høyttaler   Blå stiplet: nettverk',fontName='Arial',fontSize=7.4,fillColor=INK))
+    d.add(String(15,40,'Stiplet gull: valgfri skjermforsyning. Linjekryss uten koblingspunkt er ikke forbundet.',fontName='Arial',fontSize=7.2,fillColor=INK))
+    d.add(String(15,24,'Prinsippskjema: hver linje kan representere flere ledere. Ingen batteri eller lading.',fontName='ArialBold',fontSize=7.3,fillColor=INK))
+    return d
+
+
 def audio_diagram():
     d=Drawing(475,247)
     d.add(Rect(3,5,469,235,rx=9,ry=9,strokeColor=colors.HexColor('#ded4c4'),fillColor=colors.white))

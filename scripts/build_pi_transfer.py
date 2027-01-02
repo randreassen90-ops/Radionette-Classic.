@@ -17,7 +17,7 @@ FILES = [
     'docs/REOLINK.md', 'docs/RASPBERRY_PI_GPIO_I2S.md',
     'docs/ANDROID_FJERNKONTROLL.md', 'docs/FJERNHJELP_OG_EIERSKIFTE.md',
     'scripts/remote_update.py', 'scripts/setup_display.sh',
-    'output/pdf/Radionette_installasjon_og_tilkobling_v30.pdf',
+    'output/pdf/Radionette_installasjon_og_tilkobling_v31.pdf',
 ]
 for directory, patterns in [('radionette', ('*.py',)), ('qml', ('*.qml',)), ('assets', ('*.png', '*.jpg', '*.jpeg', '*.svg'))]:
     for pattern in patterns:

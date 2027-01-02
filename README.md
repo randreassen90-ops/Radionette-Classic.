@@ -10,7 +10,7 @@ En detaljert guide fra Windows til Pi finnes i [PC til Raspberry Pi](docs/PC_TIL
 
 ## Norsk installasjons- og tilkoblingsmanual
 
-[Åpne PDF-manualen](output/pdf/Radionette_installasjon_og_tilkobling_v30.pdf) for Windows, Raspberry Pi 5, tilkoblingsforslag for Waveshare 9533, Geekworm G469 og WONDOM JAB6, Home Assistant, Hue, Reolink, Zaptec og testing. Radioen er planlagt uten batteri. Manualen inneholder kildeangitte produktbilder, et delt referansebilde av radiokabinettet og skjematiske koblingsillustrasjoner. Maskinvareforslaget er ikke verifisert på fysisk utstyr. Manualen kan oppdateres med `docs/build_manual.py` på Windows med ReportLab og Pillow installert separat; de skjematiske bildene genereres av `docs/build_wiring_images.py`.
+[Åpne PDF-manualen](output/pdf/Radionette_installasjon_og_tilkobling_v31.pdf) for Windows, Raspberry Pi 5, tilkoblingsforslag for Waveshare 9533, Geekworm G469 og WONDOM JAB6, Home Assistant, Hue, Reolink, Zaptec og testing. Radioen er planlagt uten batteri. Manualen inneholder kildeangitte produktbilder, et delt referansebilde av radiokabinettet og skjematiske koblingsillustrasjoner. Maskinvareforslaget er ikke verifisert på fysisk utstyr. Manualen kan oppdateres med `docs/build_manual.py` på Windows med ReportLab og Pillow installert separat; de skjematiske bildene genereres av `docs/build_wiring_images.py`.
 
 [Første oppstart på Raspberry Pi](docs/PI_FORSTE_OPPSTART.md) beskriver installasjon og test av Home Assistant, lyd, EQ og Zaptec steg for steg. Brukerveiledningen finnes også i PDF-manualens kapittel 15–19.
 
